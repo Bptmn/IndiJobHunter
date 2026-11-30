@@ -382,7 +382,10 @@ def test_a_lost_database_password_stops_on_enter_with_nothing_changed(
     before = repository.env_file.read_bytes()
     done = repository.start("\n", VOLUME_EXISTS="indijobhunter_database")
     assert done.returncode == 1
+    # The question says where such a database comes from, the stop how to keep it or step aside.
+    assert "outside this folder" in " ".join(done.stdout.split())
     assert "Stopped: nothing was changed." in done.stderr
+    assert "COMPOSE_PROJECT_NAME=<a name>" in done.stderr
     assert repository.env_file.read_bytes() == before
     assert not any("compose down" in call or "compose up" in call for call in repository.calls())
 

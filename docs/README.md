@@ -601,7 +601,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 
 - **What a machine needs**: Docker with Compose 2.24 or later, Git and an OpenRouter key; on a server, a domain and a reverse proxy with HTTPS.
 - **One compose file** (`docker-compose.yml`), the same on a laptop and on a server, with three services:
-  - `db`: Postgres, its data in a volume;
+  - `db`: Postgres, its data in a Docker volume, outside the clone's folder, which every copy on a machine shares unless it names a project of its own ([where the data lives](deployment.md#where-the-data-lives));
   - `api`: built from `Dockerfile` at the root (Python, a two-stage uv build, an unprivileged user);
   - `web`: built from `web/Dockerfile`, the built files served by nginx with its Content-Security-Policy.
 
