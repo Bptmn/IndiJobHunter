@@ -144,7 +144,8 @@ export interface paths {
          *     list too). A value equal to its default is no longer stored, so it follows the code again. The
          *     result is checked as a run would check its sources before anything is kept; where the runs'
          *     memory and results go is the CLI's alone (the API's runs keep them in its database), refused
-         *     by the parameters.
+         *     by the parameters, as is the daily run's first day, `daily_run_due_from`, which the code draws
+         *     when the daily run is switched on or moved.
          */
         patch: operations["change_settings_settings_patch"];
         trace?: never;

@@ -410,7 +410,7 @@
           "parameters"
         ],
         "summary": "Change Settings",
-        "description": "Change the settings the body names, laid over those in force as the user's changes are over\nthe defaults of the code: a mapping changes key by key, any other value is replaced whole (a\nlist too). A value equal to its default is no longer stored, so it follows the code again. The\nresult is checked as a run would check its sources before anything is kept; where the runs'\nmemory and results go is the CLI's alone (the API's runs keep them in its database), refused\nby the parameters.",
+        "description": "Change the settings the body names, laid over those in force as the user's changes are over\nthe defaults of the code: a mapping changes key by key, any other value is replaced whole (a\nlist too). A value equal to its default is no longer stored, so it follows the code again. The\nresult is checked as a run would check its sources before anything is kept; where the runs'\nmemory and results go is the CLI's alone (the API's runs keep them in its database), refused\nby the parameters, as is the daily run's first day, `daily_run_due_from`, which the code draws\nwhen the daily run is switched on or moved.",
         "operationId": "change_settings_settings_patch",
         "requestBody": {
           "content": {

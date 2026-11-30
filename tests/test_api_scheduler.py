@@ -216,6 +216,31 @@ def test_a_daily_run_switched_on_before_its_time_runs_that_day(
     assert scheduler.start_due_runs() == ["run-1"]
 
 
+def test_a_daily_run_stored_with_no_first_day_runs_any_day(
+    store, runs, results, run_log, clock
+) -> None:
+    # As every row with the daily run on was stored before the first day existed.
+    settings = yaml.safe_load(store.settings_path.read_text("utf-8"))
+    del settings["daily_run_due_from"]
+    store.settings_path.write_text(yaml.safe_dump(settings, allow_unicode=True), "utf-8")
+    assert store.load_settings().daily_run_due_from is None
+    scheduler = _scheduler(store, runs, results, run_log, clock)
+    clock.now = clock.now.replace(hour=7, minute=0)
+    assert scheduler.start_due_runs() == ["run-1"]
+
+
+def test_a_restart_the_day_the_daily_run_is_switched_on_late_catches_nothing_up(
+    store, runs, results, run_log, clock
+) -> None:
+    _change_settings(store, daily_run_enabled=False)
+    clock.now = clock.now.replace(hour=10)
+    _change_settings(store, now=clock.now, daily_run_enabled=True)
+    # A new process, as after a redeployment: nothing of the first one's memory.
+    after_restart = _scheduler(store, runs, results, run_log, clock)
+    assert after_restart.start_due_runs() == []
+    assert results.skipped == []
+
+
 def test_a_time_moved_before_now_waits_for_the_next_day(
     store, runs, results, run_log, clock
 ) -> None:

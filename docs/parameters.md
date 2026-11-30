@@ -114,7 +114,7 @@ When the list changes, the sources that search by keyword read the last day agai
 
 ## The settings
 
-One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time (with its first day, `daily_run_due_from`, which the code draws when it is switched on or moved: [api](api.md#the-daily-run)), the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
+One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time, the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
 
 ### Defaults and overrides
 
@@ -127,6 +127,7 @@ Every setting has a default in the code, and one only: [`config/defaults/setting
 | `relevance_prefilter.threshold` | 5 | The light relevance filter: offers rated below the threshold (0 to 10) are excluded. An offer rated on the summary its source lists is rated again on its full text and its source's facts, after its detail page, with the same threshold. |
 | `daily_run_enabled` | false | Whether the API starts the daily run ([API](api.md#the-daily-run)); runs on demand stay. Off until the user switches it on, as a run spends their model credit. |
 | `daily_run_time` | `07:00` | Time of the daily run, in `time_zone`, without an offset. |
+| `daily_run_due_from` | none: any day | The daily run's first day, in `time_zone`, never sent: drawn by the code when the daily run is switched on or moved (its time or `time_zone`), today while that time is still to come, else tomorrow, and cleared when it is switched off, so a change never starts a run at once ([API](api.md#the-daily-run)). |
 | `time_zone` | none: UTC | The user's time zone, an IANA name (`Europe/Paris`), which the time of the daily run, the morning report's and the inbox's offers new today follow; the interface saves the browser's at the first visit, the Settings page changes it. A name the system does not know is refused. A country does not give it (the United States hold six), so it is not taken from the profile. |
 | `min_score_shown` | 50 | The inbox hides the offers left to review scored below it (50 to 100: an offer scored under 50, `MIN_SCORE_KEPT`, is never stored); they stay stored, and one the user decided on always shows. |
 | `archive_after_days` | 15 | The inbox moves an offer found longer ago to its archive, whatever its status but applied (1 to 15, `MAX_ARCHIVE_AFTER_DAYS`). |
@@ -152,6 +153,7 @@ The API has no settings file: its settings live in its database, the single row 
 - `PATCH /settings` takes only the fields that change, laid over the settings in force as these are over the defaults, checks the result's sources as a run would (`check_source_and_sink_options`), and stores only what differs from the defaults ([API](api.md#parameters)). The interface sends each change alone, so a default no field changed keeps following the code, even in a page loaded before a new version.
 - A change reads and writes the row in one transaction that holds it (`change_settings`): two changes at once, the language switched while a switch saves, both apply.
 - It refuses the CLI's fields, `output_dir` and `sinks`: the API keeps its runs' results in its database and adds its own output to each run, so neither is stored and the settings' outputs read as none (`CLI_ONLY_SETTINGS`, [outputs](outputs.md)).
+- It refuses `daily_run_due_from` too, which the code draws from the daily run's changes (`SET_BY_THE_CODE_SETTINGS`, below).
 - `PUT /me/language` changes the language the same way, for the interface's switch ([API](api.md#user)).
 - The settings name the sources and the models, never a key: the secrets stay in `.env` ([environment](#environment)).
 

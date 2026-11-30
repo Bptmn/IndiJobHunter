@@ -16,6 +16,7 @@ from indijobhunter.config.settings import (
     Settings,
     default_settings,
     load_settings,
+    settings_with_changes,
     with_daily_run_due_from,
 )
 from indijobhunter.domain.items import RemotePolicy
@@ -299,6 +300,23 @@ def test_a_moved_time_draws_the_first_day_again_another_change_keeps_it() -> Non
     assert after(daily_run_time=time(9, 0)).daily_run_due_from == date(2026, 3, 11)
     assert after(daily_run_time=time(18, 0)).daily_run_due_from == date(2026, 3, 10)
     assert after(min_score_shown=70).daily_run_due_from == date(2026, 3, 1)
+
+
+def test_a_time_zone_changed_moves_the_daily_run_too() -> None:
+    # On in New York since long ago; at 12:00 in Paris (06:00 there) Paris is chosen, past 07:00.
+    on = _daily_run(True).model_copy(
+        update={"time_zone": "America/New_York", "daily_run_due_from": date(2026, 3, 1)}
+    )
+    to_paris = on.model_copy(update={"time_zone": "Europe/Paris"})
+    noon_in_paris = datetime(2026, 3, 10, 12, 0, tzinfo=PARIS)
+    moved = with_daily_run_due_from(on, to_paris, noon_in_paris)
+    assert moved.daily_run_due_from == date(2026, 3, 11)
+
+
+def test_the_daily_run_s_first_day_is_refused_from_a_change() -> None:
+    with pytest.raises(ConfigError) as refused:
+        settings_with_changes(_daily_run(True), {"daily_run_due_from": "2099-01-01"})
+    assert [issue.field for issue in refused.value.issues] == ["daily_run_due_from"]
 
 
 def test_a_daily_run_switched_off_has_no_first_day() -> None:

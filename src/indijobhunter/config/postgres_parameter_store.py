@@ -19,7 +19,6 @@ from indijobhunter.config.parameter_store import ProfileNotFoundError, RunParame
 from indijobhunter.config.profile import Profile
 from indijobhunter.config.settings import (
     CLI_ONLY_SETTINGS,
-    SET_BY_THE_CODE_SETTINGS,
     Settings,
     overrides_of,
     settings_from,
@@ -118,12 +117,6 @@ class PostgresParameterStore:
         if fixed := sorted(set(changes) & set(CLI_ONLY_SETTINGS)):
             issues = [
                 ConfigIssue(field=name, message="set in the CLI's file only") for name in fixed
-            ]
-            raise ConfigError(SETTINGS_SOURCE, issues)
-        if drawn := sorted(set(changes) & set(SET_BY_THE_CODE_SETTINGS)):
-            issues = [
-                ConfigIssue(field=name, message="drawn from the daily run's changes, never sent")
-                for name in drawn
             ]
             raise ConfigError(SETTINGS_SOURCE, issues)
         # One transaction on the one row, locked from its read to its write: two changes at once

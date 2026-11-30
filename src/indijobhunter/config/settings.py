@@ -21,6 +21,7 @@ from pydantic import Field, ValidationError, field_validator
 from pydantic_core import InitErrorDetails
 
 from indijobhunter.config.base import DEFAULT_LANGUAGE, Language, StrictModel
+from indijobhunter.config.errors import ConfigError, ConfigIssue
 from indijobhunter.config.loader import read_yaml_mapping, validate_config_data
 from indijobhunter.domain.output import MIN_SCORE_KEPT
 
@@ -287,7 +288,14 @@ def settings_with_changes(
     now: datetime | None = None,
 ) -> Settings:
     """`settings` with `changes` laid over them, as the overrides are over the defaults, and the
-    daily run's first day drawn from them (`with_daily_run_due_from`, at `now`)."""
+    daily run's first day drawn from them (`with_daily_run_due_from`, at `now`, the clock's
+    unless given). A change that names a setting the code sets itself is refused whole."""
+    if drawn := sorted(set(changes) & set(SET_BY_THE_CODE_SETTINGS)):
+        issues = [
+            ConfigIssue(field=name, message="drawn from the daily run's changes, never sent")
+            for name in drawn
+        ]
+        raise ConfigError(source, issues)
     data = _with_changes(settings.model_dump(mode="json"), changes)
     changed = validate_config_data(source, Settings, data)
     return with_daily_run_due_from(settings, changed, now or datetime.now(UTC))
@@ -295,14 +303,18 @@ def settings_with_changes(
 
 def with_daily_run_due_from(before: Settings, after: Settings, now: datetime) -> Settings:
     """`after` with the first day its daily run may take place when the change switched it on or
-    moved its time: today while that time is still to come in the user's time zone, else
-    tomorrow. A change then never starts a run at once (the scheduler would start a day's run
-    whose time has passed, as it does after a restart); a day missed later, the app off at its
-    time, is still caught up. Switched off, it has no first day."""
+    moved it (its time, or the time zone that time is in): today while that time is still to
+    come in the user's time zone, else tomorrow. A change then never starts a run at once (the
+    scheduler would start a day's run whose time has passed, as it does after a restart); a day
+    missed later, the app off at its time, is still caught up. Switched off, it has no first
+    day."""
     if not after.daily_run_enabled:
         return after.model_copy(update={"daily_run_due_from": None})
-    switched_on = after.daily_run_enabled and not before.daily_run_enabled
-    moved = after.daily_run_enabled and after.daily_run_time != before.daily_run_time
+    switched_on = not before.daily_run_enabled
+    moved = (after.daily_run_time, after.time_zone_in_force) != (
+        before.daily_run_time,
+        before.time_zone_in_force,
+    )
     if not (switched_on or moved):
         return after
     local = now.astimezone(ZoneInfo(after.time_zone_in_force))
