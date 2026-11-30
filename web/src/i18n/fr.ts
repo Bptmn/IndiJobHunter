@@ -675,7 +675,7 @@ export const fr: Messages = {
         list: false,
         answer: [
           "Quelques centimes : un passage du jour avec une dizaine de mots-clés a coûté 0,05 à 0,09 $ avec les modèles par défaut, pour environ 500 offres lues sur les sites.",
-          "Le premier passage ne connaît encore aucune offre et remonte des jours que tu as choisis en le lançant : un peu plus cher pour le dernier jour, jusqu’à environ un dollar pour une semaine. Le premier passage après un changement de ton profil juge à nouveau les offres du dernier jour que ton ancien profil écartait : un peu plus cher aussi.",
+          "Le premier passage ne connaît encore aucune offre : il lit le dernier jour, ou les jours que tu as choisis si tu l’as lancé depuis la dernière étape de bienvenue, un peu plus cher pour le dernier jour, jusqu’à environ un dollar pour une semaine. Le premier passage après un changement de ton profil juge à nouveau les offres du dernier jour que ton ancien profil écartait : un peu plus cher aussi.",
           "Même aux limites (10 mots-clés, 5 lieux, une semaine en arrière), les sites ne publient qu’un certain nombre d’offres : un tel passage reste autour d’un dollar, et sous dix si chaque offre passait tous les filtres.",
           "Les modèles choisis dans Paramètres pèsent autant que le volume : un modèle plus cher peut multiplier le coût par 20 ou plus. Le coût de chaque passage est dans l’Historique.",
         ],

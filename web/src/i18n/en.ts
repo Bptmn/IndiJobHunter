@@ -693,7 +693,7 @@ export const en = {
         list: false,
         answer: [
           "A few cents: a day's run with about 10 keywords cost $0.05 to $0.09 with the default models, for about 500 offers read on the sites.",
-          "The first run knows none of the offers yet and reads back the days you chose when you started it: a little more costly for the last day, up to about a dollar for a week. The first run after a change of your profile judges again the last day's offers your former profile set aside: a little more costly too.",
+          "The first run knows none of the offers yet: it reads the last day, or the days you chose if you started it from the last welcome step, a little more costly for the last day, up to about a dollar for a week. The first run after a change of your profile judges again the last day's offers your former profile set aside: a little more costly too.",
           "Even at the limits (10 keywords, 5 places, a week read back), the sites publish only so many offers: such a run stays around a dollar, and under ten if every offer passed every filter.",
           "The models chosen in Settings weigh as much as the volume: a costlier model can multiply the cost by 20 or more. Each run's cost is in History.",
         ],

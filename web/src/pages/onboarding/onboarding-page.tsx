@@ -167,15 +167,17 @@ function FirstRunStep() {
   // How far back the first run reads: the last day, as every later run reads a site with nothing
   // read yet, unless the user chooses more, a week at most. This run's own: never a setting.
   const [days, setDays] = useState(DEFAULT_LOOKBACK_DAYS);
-  // The onboarding ends here: a later visit to the Search criteria has nothing guessed to point at,
-  // and the Keywords page starts without the onboarding's suggestions.
+  // The onboarding ends once the first run starts, or is left for later: a later visit to the Search
+  // criteria has nothing guessed to point at, and the Keywords page starts without the onboarding's
+  // suggestions. Not before: going back a step keeps them.
   const forgetKeywordsProposal = useForgetKeywordsProposal();
-  useEffect(() => {
+  const endOnboarding = () => {
     rememberCriteriaGuessed(false);
     forgetKeywordsProposal();
-  }, [forgetKeywordsProposal]);
-  const start = () => startRun.mutate({ lookback_days: days }, { onSuccess: () => navigate("/offers") });
-  const steps = <OnboardingSteps page="firstRun" busy={startRun.isPending} onNext={start} />;
+    navigate("/offers");
+  };
+  const start = () => startRun.mutate({ lookback_days: days }, { onSuccess: endOnboarding });
+  const steps = <OnboardingSteps page="firstRun" busy={startRun.isPending} onNext={start} onLater={endOnboarding} />;
   return (
     <Page title={text.readyTitle}>
       <div className="flex max-w-3xl flex-col gap-5">

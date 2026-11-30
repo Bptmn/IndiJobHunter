@@ -130,6 +130,17 @@ describe("the onboarding's last step, the first run", () => {
     await waitFor(() => expect(location()).toBe("/offers"));
     expect(runsStarted()).toHaveLength(0);
   });
+
+  it("keeps what the onboarding guessed until it ends, so going back a step loses nothing", async () => {
+    sessionStorage.setItem("indijobhunter.criteria-guessed", "1");
+    renderFirstRunStep();
+    expect(await screen.findAllByRole("button", { name: text.back })).toHaveLength(2);
+    expect(sessionStorage.getItem("indijobhunter.criteria-guessed")).toBe("1");
+
+    fireEvent.click(screen.getAllByRole("button", { name: text.later })[0]!);
+    await waitFor(() => expect(location()).toBe("/offers"));
+    expect(sessionStorage.getItem("indijobhunter.criteria-guessed")).toBeNull();
+  });
 });
 
 describe("a profile that could not be loaded", () => {

@@ -6,7 +6,7 @@
  * the left), and leads to the next (on the right) once the page saved what changed (`onNext`,
  * which stays on the page when a field is wrong). Going back saves first too (`saveBeforeBack`): a
  * text typed and not saved yet is still there when the user comes back to the step. On the last
- * step, the right starts the first run, or leaves it for later.
+ * step, the right starts the first run, or leaves it for later (`onLater`).
  */
 import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import { useEffect } from "react";
@@ -32,11 +32,14 @@ export function OnboardingSteps({
   page,
   busy = false,
   onNext,
+  onLater,
   saveBeforeBack,
 }: {
   page: OnboardingPage;
   busy?: boolean;
   onNext: () => void;
+  /** The last step's "Later": ends the onboarding without a run. */
+  onLater?: () => void;
   /** Saves what the step holds; true once saved (false keeps the user on the step). */
   saveBeforeBack?: () => Promise<boolean>;
 }) {
@@ -89,7 +92,7 @@ export function OnboardingSteps({
         )}
         {page === "firstRun" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="lg" variant="secondary" onClick={() => navigate("/offers")}>
+            <Button size="lg" variant="secondary" onClick={onLater}>
               {text.later}
             </Button>
             <Button size="lg" disabled={busy} onClick={onNext}>
