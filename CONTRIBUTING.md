@@ -60,7 +60,8 @@ does not make it free.
 
 - From a branch of your fork into `main`: one change per pull request, a commit per point, with a
   conventional subject (`fix(sources): ...`, `docs: ...`).
-- The checks pass: CI runs them all on every pull request.
+- The checks pass: CI runs them all on every pull request (a first-time contributor's run waits
+  until a maintainer approves it).
 - The page of `docs/` that describes the part is updated in the same pull request, in English; a
   lasting choice goes to `docs/decisions.md` with its reason.
 - A change to what an install stores (a migration, memory emptied) says so in the pull request,

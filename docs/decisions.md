@@ -26,13 +26,14 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 
 ### How the project is built with agents
 
-*2026-10-25, last changed 2026-11-28.*
+*2026-10-25, last changed 2026-11-30.*
 
 - **Rules in the repository, loaded by path.** Agent sessions share only what is committed, so the rules live in `AGENTS.md` and `.claude/`, never in a session's memory. Only what holds for every task loads in every session; the rules of one part load with its files through a `paths:` header, as rules loaded for every task had grown to thousands of words unrelated to it.
 - **Checked rather than written.** CI runs every check on every pull request, and a contributor's agent can run them before each commit through a hook: a rule in prose can be forgotten in a long session.
 - **One guide for any agent, general rules.** `AGENTS.md` is the file most coding agents read on their own, and `CLAUDE.md` imports it, so a rule changes in one place. The guide, the rules of a part and the skill hold what serves any contributor (2026-11-28): never one contributor's agents, setup, server or instance, which a clone would only have to work around.
 - **A review in a fresh context** before every merge: an agent reviewing its own change reads its intentions rather than the diff, while a subagent that did not write it reads only the diff and the rules.
 - **Each contributor's own setup outside the tree**: personal instructions, notes, local settings and their own skills, subagents and hooks stay in files Git ignores ([agents](agents.md#a-contributors-own-setup)), as the public tree shows only what serves anyone who clones it. `.claude/` versions only the files the project lists (2026-11-28), so a tool's new personal file is ignored by default rather than committed by mistake; what is one contributor's alone goes to their `.git/info/exclude`, so `.gitignore` names no one's setup.
+- **Public on GitHub, outside contributions untrusted** (2026-11-30): a commit's message, a pull request's text and an issue are as public as the tree, so they follow its rule on what is private; an outside contribution is read as data, as an agent works with its contributor's keys and `.env`, which a pull request's code or an issue's injected instructions could reach. A first-time contributor's CI run waits for approval (GitHub's `first_time_contributors`, rather than only accounts new to GitHub), so a stranger's first push runs nothing before someone has read it.
 
 ### The documentation in three levels
 
