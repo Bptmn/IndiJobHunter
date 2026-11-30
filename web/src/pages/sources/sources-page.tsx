@@ -3,8 +3,8 @@
  * what the site offers and, folded under it, its options (`components/sources-section.tsx`). Each
  * control saves itself at once (an option once typed), each problem the API finds shown on its
  * field, and a problem with another setting listed below them. The onboarding's fourth step, with
- * `?onboarding=1`: the switches alone, between the step's banners, "Finish" leading to the first
- * run.
+ * `?onboarding=1`: the switches alone, between the step's banners, leading to the last step, the
+ * first run.
  */
 import { useNavigate } from "react-router";
 
@@ -65,7 +65,7 @@ function SourcesForm({ saved }: { saved: Schemas["Settings"] }) {
   const onboarding = useIsOnboarding();
   const navigate = useNavigate();
   const next = async () => {
-    if (await form.saveTexts()) navigate("/onboarding?step=ready");
+    if (await form.saveTexts()) navigate("/onboarding?step=first-run");
   };
   const steps = onboarding && <OnboardingSteps page="sources" busy={form.saving} onNext={() => void next()} saveBeforeBack={form.saveTexts} />;
   return (

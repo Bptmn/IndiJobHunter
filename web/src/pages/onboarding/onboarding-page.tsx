@@ -1,16 +1,18 @@
 /**
  * The first visit, before the profile exists: a profile of one's own in four steps (the LinkedIn
  * profile, checked, or the same fields filled by hand; then the search criteria, the keywords and
- * the sources pages as steps 2 to 4), ending here on "start a run". Once the first step saved the
- * profile, the keywords are asked for in the background, ready when their step comes.
+ * the sources pages as steps 2 to 4), then the first run, step 5, here: how far back it reads,
+ * then start it. Once the first step saved the profile, the keywords are asked for in the
+ * background, ready when their step comes.
  */
-import { PencilLine, Play } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, type Schemas } from "@/api/client";
-import { FormSection } from "@/components/form";
+import { CostNote } from "@/components/cost-note";
+import { FormSection, LabelledSlider } from "@/components/form";
 import { forgetKeptState, useKeptState } from "@/hooks/use-kept-state";
 import { IdentityFields } from "@/components/identity-fields";
 import { LinkedinImport } from "@/components/linkedin-import";
@@ -20,6 +22,7 @@ import { ProfileLoadFailed } from "@/components/profile-gate";
 import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n";
+import { DEFAULT_LOOKBACK_DAYS, MAX_LOOKBACK_DAYS } from "@/lib/caps";
 import { errorText } from "@/lib/error-text";
 import { rememberCriteriaGuessed } from "@/lib/guessed-criteria";
 import { withImported } from "@/lib/imported-identity";
@@ -45,13 +48,13 @@ export function OnboardingPage() {
   if (profile.isPending) return <Page title={messages.pages.onboarding}>{null}</Page>;
   // A failed request with nothing loaded is not a missing profile (null).
   if (profile.data === undefined && profile.isError) return <ProfileLoadFailed title={messages.pages.onboarding} onRetry={() => void profile.refetch()} />;
-  // A profile exists: only the closing screen may remain. Not while the profile is being created
-  // here, whose answer leads to the next step itself.
+  // A profile exists: only the last step, the first run, may remain. Not while the profile is being
+  // created here, whose answer leads to the next step itself.
   const creating = !startOwn.isIdle;
   // Back to the first step once the profile exists: the Profile page, as a step.
   if (profile.data && step === "profile" && !creating) return <Navigate to="/profile?onboarding=1" replace />;
-  if (profile.data && step !== "ready" && !creating) return <Navigate to="/offers" replace />;
-  if (step === "ready" && profile.data) return <Ready />;
+  if (profile.data && step !== "first-run" && !creating) return <Navigate to="/offers" replace />;
+  if (step === "first-run" && profile.data) return <FirstRunStep />;
   return <OwnProfileForm start={startOwn} />;
 }
 
@@ -156,11 +159,14 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
   );
 }
 
-function Ready() {
+function FirstRunStep() {
   const messages = useMessages();
   const text = messages.onboarding;
   const navigate = useNavigate();
   const startRun = useStartRun();
+  // How far back the first run reads: the last day, as every later run reads a site with nothing
+  // read yet, unless the user chooses more, a week at most. This run's own: never a setting.
+  const [days, setDays] = useState(DEFAULT_LOOKBACK_DAYS);
   // The onboarding ends here: a later visit to the Search criteria has nothing guessed to point at,
   // and the Keywords page starts without the onboarding's suggestions.
   const forgetKeywordsProposal = useForgetKeywordsProposal();
@@ -168,24 +174,26 @@ function Ready() {
     rememberCriteriaGuessed(false);
     forgetKeywordsProposal();
   }, [forgetKeywordsProposal]);
+  const start = () => startRun.mutate({ lookback_days: days }, { onSuccess: () => navigate("/offers") });
+  const steps = <OnboardingSteps page="firstRun" busy={startRun.isPending} onNext={start} />;
   return (
     <Page title={text.readyTitle}>
-      <div className="flex max-w-3xl flex-col gap-5 rounded-4xl bg-brand-soft p-6 md:p-8">
-        <p>{text.readyText}</p>
-        <div className="flex flex-wrap items-center gap-4">
-          <Button
-            size="lg"
-            disabled={startRun.isPending}
-            onClick={() => startRun.mutate(undefined, { onSuccess: () => navigate("/offers") })}
-          >
-            <Play aria-hidden />
-            {messages.run.start}
-          </Button>
-          <Button size="lg" variant="secondary" onClick={() => navigate("/offers")}>
-            {text.later}
-          </Button>
-        </div>
+      <div className="flex max-w-3xl flex-col gap-5">
+        {steps}
+        <FormSection title={text.firstRunWindow}>
+          <LabelledSlider
+            id="first-run-days"
+            label={text.firstRunDays}
+            hint={text.firstRunDaysHint}
+            min={1}
+            max={MAX_LOOKBACK_DAYS}
+            slider={{ value: days, onChange: setDays, onCommit: setDays, field: { errors: [] } }}
+            valueText={messages.shownOffers.days}
+          />
+          <CostNote text={messages.costNote.firstRun} />
+        </FormSection>
         {startRun.isError && <StartRunError error={startRun.error} />}
+        {steps}
       </div>
     </Page>
   );

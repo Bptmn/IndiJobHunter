@@ -162,7 +162,8 @@ export type SliderField = {
   value: number;
   onChange: (value: number) => void;
   onCommit: (value: number) => void;
-  field: { errors: string[]; save: FieldSave };
+  /** Its problems and its save; no save for a value kept on the page (the first run's days). */
+  field: { errors: string[]; save?: FieldSave };
 };
 
 /**
