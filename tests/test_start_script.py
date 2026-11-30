@@ -53,6 +53,18 @@ case "$*" in
 esac
 """
 OPENER = '#!/bin/bash\necho "opened $*" >>"$LOG"\n'
+# OpenRouter's key check: the key comes on curl's input, as its configuration, never in its
+# arguments. It answers 401 for the key REFUSED_KEY names, 200 for any other, and nothing at all
+# while OpenRouter is unreachable.
+CURL = """#!/bin/bash
+echo "curl $*" >>"$LOG"
+config=$(cat)
+key=${config#*Bearer }
+key=${key%\\"*}
+echo "key checked: $key" >>"$LOG"
+[ -z "${OPENROUTER_UNREACHABLE:-}" ] || { printf 000; exit 7; }
+if [ "$key" = "${REFUSED_KEY:-}" ]; then printf 401; else printf 200; fi
+"""
 
 
 def kill_process_group(script: subprocess.Popen[Any]) -> None:
@@ -77,7 +89,12 @@ class Repository:
         self.log = tmp_path / "calls.log"
         self.bin = tmp_path / "bin"
         self.bin.mkdir()
-        for name, script in (("docker", DOCKER), ("open", OPENER), ("xdg-open", OPENER)):
+        for name, script in (
+            ("docker", DOCKER),
+            ("curl", CURL),
+            ("open", OPENER),
+            ("xdg-open", OPENER),
+        ):
             (self.bin / name).write_text(script, "utf-8")
             (self.bin / name).chmod(0o755)
         self.elsewhere = tmp_path / "elsewhere"
@@ -340,6 +357,56 @@ def test_an_existing_env_is_rewritten_whole_and_for_its_owner_only(repository: R
         ".env.example",
         "start.sh",
     ]
+
+
+def keys_checked(repository: Repository) -> list[str]:
+    return [
+        call.removeprefix("key checked: ")
+        for call in repository.calls()
+        if call.startswith("key checked")
+    ]
+
+
+def test_a_key_openrouter_refuses_is_asked_again_at_a_terminal(repository: Repository) -> None:
+    repository.env_file.write_text("OPENROUTER_API_KEY=revoked-key\n", "utf-8")
+    done = repository.start("new-key\n", REFUSED_KEY="revoked-key")
+    assert done.returncode == 0, done.stderr
+    assert "OpenRouter refuses your key" in done.stdout
+    assert "OpenRouter accepts the key" in done.stdout
+    assert repository.value("OPENROUTER_API_KEY") == "new-key"
+    assert keys_checked(repository) == ["revoked-key", "new-key"]
+    # The key reaches curl on its input, never among its arguments, nor through a proxy.
+    curl_calls = [call for call in repository.calls() if call.startswith("curl ")]
+    assert curl_calls and not any("revoked-key" in call or "new-key" in call for call in curl_calls)
+    assert all("--noproxy *" in call for call in curl_calls)
+
+
+def test_a_refused_key_kept_with_enter_starts_the_app_with_a_warning(
+    repository: Repository,
+) -> None:
+    repository.env_file.write_text("OPENROUTER_API_KEY=revoked-key\n", "utf-8")
+    done = repository.start("\n", REFUSED_KEY="revoked-key")
+    assert done.returncode == 0, done.stderr
+    assert repository.value("OPENROUTER_API_KEY") == "revoked-key"
+    assert "OpenRouter refuses the key in .env" in done.stderr
+    assert "BUILDX=1 compose up -d --build --wait" in repository.calls()
+
+
+def test_a_refused_key_with_no_terminal_warns_and_starts_the_app(repository: Repository) -> None:
+    repository.env_file.write_text("OPENROUTER_API_KEY=revoked-key\n", "utf-8")
+    done = repository.start(REFUSED_KEY="revoked-key")
+    assert done.returncode == 0, done.stderr
+    assert "OpenRouter refuses the key in .env" in done.stderr
+    assert repository.value("OPENROUTER_API_KEY") == "revoked-key"
+    assert "BUILDX=1 compose up -d --build --wait" in repository.calls()
+
+
+def test_openrouter_out_of_reach_asks_nothing_and_starts_the_app(repository: Repository) -> None:
+    repository.env_file.write_text("OPENROUTER_API_KEY=a-key\n", "utf-8")
+    done = repository.start(OPENROUTER_UNREACHABLE="1")
+    assert done.returncode == 0, done.stderr
+    assert "could not be reached" in done.stdout
+    assert "BUILDX=1 compose up -d --build --wait" in repository.calls()
 
 
 def test_a_lost_database_password_with_its_volume_still_there_stops_everything(
