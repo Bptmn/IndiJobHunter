@@ -1,0 +1,306 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { en as messages } from "@/i18n/en";
+import { OffersPage } from "@/pages/offers/offers-page";
+import { user } from "@/test/user";
+import { answerApi, json, sentRequests } from "@/test/fake-api";
+
+const published = new Date().toISOString();
+
+function inboxOffer(offerId: string, title: string, score: number) {
+  return {
+    offer_id: offerId,
+    title,
+    score,
+    published_at: published,
+    sources: ["codeur"],
+    client: null,
+    daily_rate_min: null,
+    daily_rate_max: null,
+    budget_min: null,
+    budget_max: null,
+    duration: null,
+    remote_policy: "full_remote",
+    tracking: "to_review",
+    is_new: true,
+    archived: false,
+  };
+}
+
+// Two offers a run found today, neither opened yet; the fake API remembers which one is opened.
+let offers = [inboxOffer("o1", "First offer", 80), inboxOffer("o2", "Second offer", 70)];
+
+function detailOf(offerId: string) {
+  const summary = offers.find((offer) => offer.offer_id === offerId);
+  return {
+    offer: {
+      offer_id: offerId,
+      run_id: "run-1",
+      title: summary?.title,
+      published_at: published,
+      sources: ["codeur"],
+      urls_by_source: {},
+      candidate: { candidate_id: offerId, source: "codeur", title: summary?.title, text: "An offer.", published_at: published, facts: {} },
+      status: "qualified",
+      score: { score: summary?.score, criteria: [] },
+    },
+    summary,
+    tracking: { status: "to_review", reason: null, note: null, updated_at: null },
+  };
+}
+
+function renderInbox(answer: (request: Request) => Response | Promise<Response> = answerInbox) {
+  offers = offers.map((offer) => ({ ...offer, is_new: true }));
+  answerApi(answer);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TooltipProvider>
+        <MemoryRouter initialEntries={["/offers"]}>
+          <OffersPage />
+        </MemoryRouter>
+      </TooltipProvider>
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+/** The fake API's answers: the inbox, each offer, and what the page reads beside them. */
+function answerInbox(request: Request): Response {
+  const path = new URL(request.url).pathname;
+  if (path === "/profile") return json({ identity: { name: "Sam Example" } });
+  if (path === "/offers") {
+    return json({
+      offers,
+      total: offers.length,
+      counts: { to_review: 2, interested: 0, applied: 0, dismissed: 0, archived: 0 },
+      filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] },
+    });
+  }
+  if (path.endsWith("/opened")) {
+    const offerId = path.split("/")[2];
+    offers = offers.map((offer) => (offer.offer_id === offerId ? { ...offer, is_new: false } : offer));
+    return new Response(null, { status: 204 });
+  }
+  if (path.startsWith("/offers/")) return json(detailOf(path.split("/")[2] ?? ""));
+  if (path === "/last-run") return json(null);
+  if (path === "/me") return json(user());
+  return json([]);
+}
+
+// jsdom lays nothing out: the inbox is told it is wide enough for the list and the detail side by side.
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("min-width"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  Element.prototype.scrollTo = () => {};
+});
+
+const opened = () => sentRequests.filter((request) => request.method === "PUT" && new URL(request.url).pathname.endsWith("/opened"));
+
+describe("the New mark in the inbox", () => {
+  it("stays on the offer shown first on its own, and leaves the one the user clicks", async () => {
+    renderInbox();
+    const second = await screen.findByRole("button", { name: new RegExp(`${messages.offers.newOffer} Second offer`) });
+    // The first offer opens in the detail without a click: it stays new.
+    await screen.findByRole("heading", { name: "First offer" });
+    expect(opened()).toHaveLength(0);
+
+    fireEvent.click(second);
+    await waitFor(() => expect(opened().map((request) => new URL(request.url).pathname)).toEqual(["/offers/o2/opened"]));
+    expect(screen.queryByRole("button", { name: new RegExp(`${messages.offers.newOffer} Second offer`) })).toBeNull();
+    expect(screen.getByRole("button", { name: new RegExp(`${messages.offers.newOffer} First offer`) })).toBeTruthy();
+  });
+});
+
+describe("a refresh that fails", () => {
+  it("keeps the offers and the one open on screen", async () => {
+    const client = renderInbox();
+    await screen.findByRole("heading", { name: "First offer" });
+
+    // The API goes down (a redeployment while the tab was in the background), then the tab comes back.
+    answerApi(() => json({ detail: "down" }, 502));
+    await act(() => client.refetchQueries());
+    // The page hears of the failure on the next task, as TanStack Query notifies its observers.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(screen.queryByText(messages.offers.loadFailed)).toBeNull();
+    expect(screen.getByRole("heading", { name: "First offer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Second offer/ })).toBeTruthy();
+  });
+
+  it("keeps saying an empty inbox is empty", async () => {
+    const empty = { offers: [], counts: { to_review: 0, interested: 0, applied: 0, dismissed: 0 }, filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] } };
+    const client = renderInbox((request) => (new URL(request.url).pathname === "/offers" ? json(empty) : answerInbox(request)));
+    expect(await screen.findByText(messages.offers.empty)).toBeTruthy();
+
+    answerApi(() => json({ detail: "down" }, 502));
+    await act(() => client.refetchQueries());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(screen.getByText(messages.offers.empty)).toBeTruthy();
+  });
+});
+
+describe("on a phone", () => {
+  it("lists the statuses as tabs with their counts, the filters and the order as two icons", async () => {
+    // Narrower than 768 px: every max-width query matches, no min-width one.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
+    renderInbox();
+
+    const tabs = await screen.findByRole("group", { name: messages.offers.filters });
+    await waitFor(() =>
+      expect(within(tabs).getAllByRole("button").map((tab) => tab.textContent)).toEqual([
+        `${messages.trackingStatus.to_review} (2)`,
+        `${messages.trackingStatus.interested} (0)`,
+        `${messages.trackingStatus.applied} (0)`,
+        `${messages.trackingStatus.dismissed} (0)`,
+        `${messages.offers.archivedTab} (0)`,
+      ]),
+    );
+    expect(screen.getByRole("button", { name: messages.offers.filterButton })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: messages.offers.sortLabel })).toBeTruthy();
+    expect(screen.getByText(messages.offers.sorts.score, { selector: "p" })).toBeTruthy();
+  });
+});
+
+describe("below a laptop's width", () => {
+  // Narrower than 768 px: every max-width query matches, no min-width one.
+  const narrow = () =>
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
+
+  it("focuses the offer opened in place of the list, then its row on the way back", async () => {
+    narrow();
+    renderInbox();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Second offer/ }));
+    const title = await screen.findByRole("heading", { name: "Second offer" });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+
+    fireEvent.click(screen.getByRole("button", { name: messages.offers.back }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /Second offer/ })));
+  });
+
+  it("focuses the list when the offer closed has left it", async () => {
+    narrow();
+    // Once decided, the offer leaves the list of its status.
+    let decided = false;
+    const client = renderInbox((request) => {
+      if (!decided || new URL(request.url).pathname !== "/offers") return answerInbox(request);
+      return json({
+        offers: offers.filter((offer) => offer.offer_id !== "o2"),
+        counts: { to_review: 1, interested: 1, applied: 0, dismissed: 0 },
+        filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] },
+      });
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Second offer/ }));
+    await screen.findByRole("heading", { name: "Second offer" });
+    decided = true;
+    await act(() => client.refetchQueries());
+    fireEvent.click(screen.getByRole("button", { name: messages.offers.back }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("region", { name: messages.pages.offers })));
+  });
+
+  it("leaves the list where it is when another status is chosen", async () => {
+    narrow();
+    renderInbox();
+    await screen.findByRole("button", { name: /Second offer/ });
+    const scrolled = vi.spyOn(window, "scrollTo");
+
+    fireEvent.click(screen.getByRole("button", { name: `${messages.trackingStatus.interested} (0)` }));
+    await waitFor(() => expect(screen.getByRole("button", { name: `${messages.trackingStatus.interested} (0)` }).getAttribute("aria-pressed")).toBe("true"));
+    await screen.findByRole("button", { name: /Second offer/ });
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+});
+
+describe("the archive", () => {
+  it("keeps an offer open on a new status, unless it becomes an application", async () => {
+    renderInbox((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/tracking")) return json({ status: "interested", reason: null, note: null, updated_at: published });
+      return answerInbox(request);
+    });
+    const tabs = await screen.findByRole("group", { name: messages.offers.filters });
+    fireEvent.click(within(tabs).getByRole("button", { name: new RegExp(`^${messages.offers.archivedTab}`) }));
+    const offer = await screen.findByRole("article");
+    await within(offer).findByRole("heading", { name: "First offer" });
+
+    fireEvent.click(within(offer).getByRole("button", { name: messages.trackingStatus.interested }));
+    await waitFor(() => expect(sentRequests.some((sent) => new URL(sent.url).pathname.endsWith("/tracking"))).toBe(true));
+    expect(within(screen.getByRole("article")).getByRole("heading", { name: "First offer" })).toBeTruthy();
+
+    fireEvent.click(within(screen.getByRole("article")).getByRole("button", { name: messages.trackingStatus.applied }));
+    expect(await screen.findByRole("heading", { name: "Second offer" })).toBeTruthy();
+  });
+
+  it("is a tab of its own, which asks for the archived offers of every status", async () => {
+    renderInbox();
+    const tabs = await screen.findByRole("group", { name: messages.offers.filters });
+    fireEvent.click(within(tabs).getByRole("button", { name: new RegExp(`^${messages.offers.archivedTab}`) }));
+
+    await waitFor(() => {
+      const asked = sentRequests.map((sent) => new URL(sent.url)).filter((url) => url.pathname === "/offers" && url.searchParams.get("archived") === "true");
+      expect(asked.at(-1)?.searchParams.getAll("tracking")).toEqual(["to_review", "interested", "applied", "dismissed"]);
+    });
+  });
+});
+
+describe("a long list", () => {
+  // 60 offers to review, 50 a page; a decision takes an offer out of the list the API answers.
+  function renderLongList() {
+    let many = Array.from({ length: 60 }, (_, index) => ({ ...inboxOffer(`m${index}`, `Offer ${index}`, 90), is_new: false }));
+    renderInbox(async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/offers") {
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        return json({
+          offers: many.slice(offset, offset + 50),
+          total: many.length,
+          counts: { to_review: many.length, interested: 0, applied: 0, dismissed: 0, archived: 0 },
+          filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] },
+        });
+      }
+      if (url.pathname.endsWith("/tracking")) {
+        const offerId = url.pathname.split("/")[2];
+        many = many.filter((one) => one.offer_id !== offerId);
+        return json({ ...(await request.json()), updated_at: published });
+      }
+      const offer = many.find((one) => url.pathname === `/offers/${one.offer_id}`) ?? offers.find((one) => url.pathname === `/offers/${one.offer_id}`);
+      if (offer) return json({ ...detailOf("o1"), offer: { ...detailOf("o1").offer, offer_id: offer.offer_id, title: offer.title }, summary: offer });
+      return answerInbox(request);
+    });
+  }
+  const rows = () => screen.getAllByRole("button", { name: /Offer \d+/ });
+
+  it("shows 50 offers, then the next ones on demand, the focus on the first one it brings", async () => {
+    renderLongList();
+    const more = await screen.findByRole("button", { name: messages.offers.showMore(10) });
+    expect(rows()).toHaveLength(50);
+    fireEvent.click(more);
+
+    await waitFor(() => expect(rows()).toHaveLength(60));
+    expect(sentRequests.some((sent) => new URL(sent.url).searchParams.get("offset") === "50")).toBe(true);
+    expect(screen.queryByRole("button", { name: /Show more|Show 1 more/ })).toBeNull();
+    await waitFor(() => expect((document.activeElement as HTMLElement | null)?.dataset.offerId).toBe("m50"));
+  });
+
+  it("opens the next offer after a decision on the last one loaded, not the one above", async () => {
+    renderLongList();
+    await screen.findByRole("button", { name: messages.offers.showMore(10) });
+    fireEvent.click(screen.getByRole("button", { name: /Offer 49(?!\d)/ }));
+    const offer = await screen.findByRole("article");
+    await within(offer).findByRole("heading", { name: "Offer 49" });
+
+    fireEvent.click(within(offer).getByRole("button", { name: messages.trackingStatus.interested }));
+    expect(await screen.findByRole("heading", { name: "Offer 50" })).toBeTruthy();
+  });
+});

@@ -1,0 +1,2 @@
+# Shell scripts keep Unix line ends, also in a clone made on Windows and run through WSL.
+*.sh text eol=lf

@@ -1,0 +1,4677 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "IndiJobHunter API",
+    "summary": "Parameters, keywords, runs and results of the freelance-mission watch agent.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/session": {
+      "post": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Sign In",
+        "description": "Sign in with the app's password: the answer sets the session's cookie, for 30 days.",
+        "operationId": "sign_in_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not the app's password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts, from this address or from every address together.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "session"
+        ],
+        "summary": "Sign Out",
+        "description": "Sign this browser out: the answer removes its session's cookie.",
+        "operationId": "sign_out_session_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Read Profile",
+        "description": "The profile; `404` before the onboarding saved it.",
+        "operationId": "read_profile_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Replace Profile",
+        "description": "Create or replace the profile; the body has the shape `GET /profile` returns.",
+        "operationId": "replace_profile_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile/keywords": {
+      "get": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Read Search Keywords",
+        "description": "The profile's search keywords; `404` before any is saved.",
+        "operationId": "read_search_keywords_profile_keywords_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchKeywords"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Replace Search Keywords",
+        "description": "Save the keywords (`{\"keywords\": [...]}`): distinct, non-blank, 40 characters at most,\n10 at most (`MAX_KEYWORDS`).",
+        "operationId": "replace_search_keywords_profile_keywords_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchKeywordsList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchKeywords"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile/keywords/generate": {
+      "post": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Propose Search Keywords",
+        "description": "Ask the LLM for keywords and title words from the profile (one call). Nothing is saved.",
+        "operationId": "propose_search_keywords_profile_keywords_generate_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeywordsProposal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The LLM step failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/from-linkedin-pdf": {
+      "post": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Import Identity From Linkedin Pdf",
+        "description": "Read the identity a LinkedIn PDF export tells (the file's text, then one LLM call), put to\nthe service of what the user looks for, with the country it is located in and a guess of the\nmissions the user would want and avoid, for the user to check. Neither the file, the text nor\nwhat is read is saved.",
+        "operationId": "import_identity_from_linkedin_pdf_identity_from_linkedin_pdf_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkedinImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The PDF's text cannot be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The LLM step failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings": {
+      "get": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Read Settings",
+        "description": "The settings that apply: the defaults of the code with what the user changed.",
+        "operationId": "read_settings_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "parameters"
+        ],
+        "summary": "Change Settings",
+        "description": "Change the settings the body names, laid over those in force as the user's changes are over\nthe defaults of the code: a mapping changes key by key, any other value is replaced whole (a\nlist too). A value equal to its default is no longer stored, so it follows the code again. The\nresult is checked as a run would check its sources before anything is kept; where the runs'\nmemory and results go is the CLI's alone (the API's runs keep them in its database), refused\nby the parameters.",
+        "operationId": "change_settings_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/onboarding/own-profile": {
+      "post": {
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "Start From An Own Profile",
+        "description": "Save a profile from the user's identity, the countries searched, the country they live in\nand what they look for and avoid, on the defaults, without keywords (a later step proposes\nthem).",
+        "operationId": "start_from_an_own_profile_onboarding_own_profile_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnProfileStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The profile exists already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Start Run",
+        "description": "Start a run in the background, with the sources the user switched on. It answers once its\ngraph starts, or with its parameters error; a conflict while another run goes.",
+        "operationId": "start_run_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A run is in progress, or the API is restarting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{run_id}/stop": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Stop Run",
+        "description": "Stop a run: it ends at its next step (`stop_requested` until then). The offers it already\nqualified stay in the inbox; the rest of its work is not kept, and the next run reads the same\noffers again. A run this process does not know is not found; one already over is a\nconflict.",
+        "operationId": "stop_run_runs__run_id__stop_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "The run is already over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/last-run": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Read Last Run",
+        "description": "The run going, or else the one with the latest news, among those this process knows and\nthe one stored with the latest news (`RunManager.last_run`); none before the first run.",
+        "operationId": "read_last_run_last_run_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LastRun"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Last Run Last Run Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "List Offers",
+        "description": "The current offers with these tracking statuses that pass the filters, or their archived\nones, in the order asked for, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with how many\nthe whole list holds; how many offers each tab holds with the filters applied (each status's\ncurrent offers, and the archive); and, for each filter choice, how many offers of the list\nasked for it would show. An offer left to review and scored below the user's\n`min_score_shown` is hidden, from the counts too.",
+        "operationId": "list_offers_offers_get",
+        "parameters": [
+          {
+            "name": "tracking",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "to_review",
+                  "interested",
+                  "applied",
+                  "dismissed"
+                ],
+                "type": "string"
+              },
+              "default": [
+                "to_review"
+              ],
+              "title": "Tracking"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The archived offers of these statuses instead of their current ones: those found more than the user's `archive_after_days` ago, and those they applied to and archived.",
+              "default": false,
+              "title": "Archived"
+            },
+            "description": "The archived offers of these statuses instead of their current ones: those found more than the user's `archive_after_days` ago, and those they applied to and archived."
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "24h",
+                    "7d",
+                    "30d"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the offers published within the last 24 hours, 7 or 30 days.",
+              "title": "Period"
+            },
+            "description": "Only the offers published within the last 24 hours, 7 or 30 days."
+          },
+          {
+            "name": "work_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/RemotePolicy"
+              },
+              "description": "Only the offers in one of these work modes (`unknown`: none stated).",
+              "default": [],
+              "title": "Work Mode"
+            },
+            "description": "Only the offers in one of these work modes (`unknown`: none stated)."
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?:[A-Z]{2}|\\d{3}|unknown)$"
+              },
+              "description": "Only the offers in one of these countries (`unknown`: none named).",
+              "default": [],
+              "title": "Country"
+            },
+            "description": "Only the offers in one of these countries (`unknown`: none named)."
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "freelance",
+                  "permanent",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              "description": "Only the offers proposing one of these contracts (`unknown`: none).",
+              "default": [],
+              "title": "Contract"
+            },
+            "description": "Only the offers proposing one of these contracts (`unknown`: none)."
+          },
+          {
+            "name": "pay",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "rate",
+                  "fixed_price",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              "description": "Only the offers paid in one of these ways: `rate` (a daily or hourly rate), `fixed_price` (a budget), `unknown` (neither stated).",
+              "default": [],
+              "title": "Pay"
+            },
+            "description": "Only the offers paid in one of these ways: `rate` (a daily or hourly rate), `fixed_price` (a budget), `unknown` (neither stated)."
+          },
+          {
+            "name": "duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "short",
+                  "intermediate",
+                  "long",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              "description": "Only the missions of one of these durations: `short` (under 2 months), `intermediate` (2 to under 6), `long` (6 or more), `unknown` (none stated).",
+              "default": [],
+              "title": "Duration"
+            },
+            "description": "Only the missions of one of these durations: `short` (under 2 months), `intermediate` (2 to under 6), `long` (6 or more), `unknown` (none stated)."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]+$"
+              },
+              "description": "Only the offers found on one of these sources.",
+              "default": [],
+              "title": "Source"
+            },
+            "description": "Only the offers found on one of these sources."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "score",
+                "shortest",
+                "longest"
+              ],
+              "type": "string",
+              "description": "`score`: best score first, then newest; `shortest` or `longest`: by duration, then best score, the unknown durations last.",
+              "default": "score",
+              "title": "Sort"
+            },
+            "description": "`score`: best score first, then newest; `shortest` or `longest`: by duration, then best score, the unknown durations last."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Where the page starts in the list: 0 for the first 50 offers, then the number of offers already shown.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Where the page starts in the list: 0 for the first 50 offers, then the number of offers already shown."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/offers/{offer_id}": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Read Offer",
+        "description": "The whole offer (facts, text, score per criterion), the user's decision on it and whether\nit is archived; when the deployment names its LangSmith project, the link to its LLM calls.",
+        "operationId": "read_offer_offers__offer_id__get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/offers/{offer_id}/opened": {
+      "put": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Mark Opened",
+        "description": "Record that the user opened the offer: it is no longer shown as new.",
+        "operationId": "mark_opened_offers__offer_id__opened_put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/offers/{offer_id}/tracking": {
+      "put": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Save Tracking",
+        "description": "Record the tracking status, the dismissal reason and the note of an offer; a later run\nnever changes them.",
+        "operationId": "save_tracking_offers__offer_id__tracking_put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tracking"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/offers/{offer_id}/archived": {
+      "put": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Save Archived",
+        "description": "Archive an offer the user applied to, or take it out of the archive; its status stays.\nEvery other offer moves to the archive on its own, `archive_after_days` after a run found it.",
+        "operationId": "save_archived_offers__offer_id__archived_put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tracking"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "The user did not apply to the offer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/run-history": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "List Run History",
+        "description": "The runs, newest first: trigger, outcome, totals and the average score of the\noffers each one qualified.",
+        "operationId": "list_run_history_run_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunHistoryEntry"
+                  },
+                  "title": "Response List Run History Run History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Read User",
+        "description": "The signed-in user's language of the interface and time zone; a refusal says the session\nended.",
+        "operationId": "read_user_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/language": {
+      "put": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Choose Language",
+        "description": "Keep the language of the user's interface with the settings, so it follows them across\ndevices; the texts the models write stay in English.",
+        "operationId": "choose_language_me_language_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageChoice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data": {
+      "delete": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Delete All Data",
+        "description": "Start again from zero: delete everything the app holds about the user, its profile and\nkeywords, the settings but the interface's language and the time zone, the offers with their\ndecisions, the runs and what they remember. The app's password and keys, in its environment,\nstay; the session too. Refused while a run goes (stop it first), and unavailable, nothing\ndeleted, while another session of the database holds a table.",
+        "operationId": "delete_all_data_data_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "A run is in progress, or the API is restarting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another session holds the database: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources": {
+      "get": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "List Sources",
+        "description": "Every source of the deployment, switched on or not: an offer or a run may name a source\nswitched off since.",
+        "operationId": "list_sources_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Sources Sources Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "List Model Choices",
+        "description": "OpenRouter's models a step can use, read at most once a day, and each step's default.",
+        "operationId": "list_model_choices_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelChoices"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "OpenRouter's catalog could not be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cities": {
+      "get": {
+        "tags": [
+          "cities"
+        ],
+        "summary": "Find Cities",
+        "description": "The cities whose name, in any language, starts with `query`: a name matched whole first,\nthen the most populous.",
+        "operationId": "find_cities_cities_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "title": "Query"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CityInfo"
+                  },
+                  "title": "Response Find Cities Cities Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cities/{city_id}": {
+      "get": {
+        "tags": [
+          "cities"
+        ],
+        "summary": "Read City",
+        "description": "The city of GeoNames' id `city_id`; `404` for an id the table does not hold.",
+        "operationId": "read_city_cities__city_id__get",
+        "parameters": [
+          {
+            "name": "city_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "City Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountRefusal": {
+        "type": "string",
+        "enum": [
+          "model_key_refused",
+          "model_credits_exhausted"
+        ],
+        "title": "AccountRefusal",
+        "description": "Why OpenRouter refused a call for the app's account rather than for the call itself,\nwhich only the user can mend."
+      },
+      "ArchiveUpdate": {
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "archived"
+        ],
+        "title": "ArchiveUpdate",
+        "description": "Whether an offer the user applied to goes to the archive, or comes out of it."
+      },
+      "CatalogModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "description": "The model's OpenRouter id, as the settings name it (`openai/gpt-6-luna`)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Its name on OpenRouter (`OpenAI: GPT-6 Luna`)."
+          },
+          "input_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Input Price",
+            "description": "Dollars per million input tokens."
+          },
+          "output_price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Output Price",
+            "description": "Dollars per million output tokens."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "input_price",
+          "output_price"
+        ],
+        "title": "CatalogModel",
+        "description": "One model a step can use, as OpenRouter lists it."
+      },
+      "CityInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "GeoNames' id of the city, the home area's `city_id`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "description": "Its first-level region, empty when unknown."
+          },
+          "country": {
+            "type": "string",
+            "title": "Country",
+            "description": "ISO 3166-1 alpha-2 code of its country (\"FR\")."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "region",
+          "country"
+        ],
+        "title": "CityInfo",
+        "description": "A city a home area can be around."
+      },
+      "ConfigErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "What was validated: a file name, profile or settings, or request (a body, a query or a path checked against the route's declared models)"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "source",
+          "issues"
+        ],
+        "title": "ConfigErrorResponse",
+        "description": "Invalid parameters or an invalid request: every problem, located by dotted field path (as\n`validate` prints), never with the value sent."
+      },
+      "ConfigIssue": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "ConfigIssue",
+        "description": "One problem found in a config file, located by a dotted field path."
+      },
+      "ContractType": {
+        "type": "string",
+        "enum": [
+          "freelance",
+          "permanent",
+          "fixed_term",
+          "internship",
+          "apprenticeship"
+        ],
+        "title": "ContractType",
+        "description": "Contract types an offer can propose and a profile can accept."
+      },
+      "CountryCount": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^(?:[A-Z]{2}|\\d{3}|unknown)$",
+            "title": "Country"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country",
+          "count"
+        ],
+        "title": "CountryCount"
+      },
+      "CriterionScore": {
+        "properties": {
+          "criterion_id": {
+            "type": "string",
+            "title": "Criterion Id"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "criterion_id",
+          "weight",
+          "rating",
+          "explanation"
+        ],
+        "title": "CriterionScore",
+        "description": "The rating of one criterion, with its weight and explanation."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "description": "A refusal or a failure, in a sentence written for the user."
+      },
+      "ExtractedOffer": {
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "budget_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Text"
+          },
+          "duration_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Text"
+          },
+          "duration_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Months",
+            "description": "The mission's duration in months, the longest figure the offer states, or null."
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "location_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Text"
+          },
+          "daily_rate_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Min"
+          },
+          "daily_rate_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Max"
+          },
+          "daily_rate_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Currency"
+          },
+          "hourly_rate_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Min"
+          },
+          "hourly_rate_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Max"
+          },
+          "hourly_rate_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Currency"
+          },
+          "stack": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stack"
+          },
+          "contract_types": {
+            "items": {
+              "$ref": "#/components/schemas/ContractType"
+            },
+            "type": "array",
+            "title": "Contract Types"
+          },
+          "work_mode": {
+            "$ref": "#/components/schemas/WorkMode"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeZoneRequirement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "work_mode"
+        ],
+        "title": "ExtractedOffer",
+        "description": "The facts of one offer, read from its title, text and the facts its site states."
+      },
+      "FilterCounts": {
+        "properties": {
+          "period": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "24h",
+                "7d",
+                "30d"
+              ]
+            },
+            "type": "object",
+            "title": "Period"
+          },
+          "work_mode": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/RemotePolicy"
+            },
+            "type": "object",
+            "title": "Work Mode"
+          },
+          "country": {
+            "items": {
+              "$ref": "#/components/schemas/CountryCount"
+            },
+            "type": "array",
+            "title": "Country"
+          },
+          "contract": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "freelance",
+                "permanent",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Contract"
+          },
+          "pay": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "rate",
+                "fixed_price",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Pay"
+          },
+          "duration": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "short",
+                "intermediate",
+                "long",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Duration"
+          },
+          "source": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCount"
+            },
+            "type": "array",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "work_mode",
+          "country",
+          "contract",
+          "pay",
+          "duration",
+          "source"
+        ],
+        "title": "FilterCounts",
+        "description": "For each choice of each filter, how many offers of the statuses asked for it would show:\nthose that match it and the choices of the other filters, whatever is chosen in its own. A\nchoice with none is not available."
+      },
+      "FilterStage": {
+        "type": "string",
+        "enum": [
+          "title",
+          "language",
+          "relevance",
+          "work_mode",
+          "contract",
+          "budget",
+          "daily_rate",
+          "duration",
+          "time_zone",
+          "score"
+        ],
+        "title": "FilterStage",
+        "description": "The stage that excluded an offer."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HomeArea": {
+        "properties": {
+          "city_id": {
+            "type": "integer",
+            "title": "City Id"
+          },
+          "radius_km": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Radius Km"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "city_id",
+          "radius_km"
+        ],
+        "title": "HomeArea",
+        "description": "Where the user can go for hybrid or onsite work: a city and how far around it."
+      },
+      "Identity": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Summary"
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Skills"
+          },
+          "experiences": {
+            "items": {
+              "type": "string",
+              "maxLength": 600
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Experiences"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Languages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "summary",
+          "skills",
+          "languages"
+        ],
+        "title": "Identity",
+        "description": "Who the user is: what the prompts show of them."
+      },
+      "ImportedIdentity": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The person's full name, as written."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The headline under the name, as written."
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "The About section as written, in its language, keeping its paragraphs and bullet points."
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills",
+            "description": "Skills, tools and methods: the listed top skills, then those the experiences name. Short terms, the most important first."
+          },
+          "experiences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Experiences",
+            "description": "One entry per position, newest first: a first line 'Role, Company', then the position's description as written."
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "ISO 639-1 codes of the languages spoken at a professional level or natively."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "summary",
+          "skills",
+          "experiences",
+          "languages"
+        ],
+        "title": "ImportedIdentity",
+        "description": "The identity's fields as the profile tells them; any may be empty for the user to fill."
+      },
+      "ImportedProfile": {
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/ImportedIdentity"
+          },
+          "residence_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residence Country",
+            "description": "Code of the country the profile is located in (\"FR\"), null when it shows none or a region."
+          },
+          "looking_for": {
+            "type": "string",
+            "title": "Looking For",
+            "description": "The missions the profile points to, one \"- \" line each; empty: no guess."
+          },
+          "avoid": {
+            "type": "string",
+            "title": "Avoid",
+            "description": "The missions the profile suggests avoiding, one \"- \" line each; empty: no guess."
+          },
+          "cost": {
+            "$ref": "#/components/schemas/StepCost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity",
+          "residence_country",
+          "looking_for",
+          "avoid",
+          "cost"
+        ],
+        "title": "ImportedProfile",
+        "description": "The identity a LinkedIn PDF tells, the country it is located in, and a guess of the missions\nthe user would want and avoid, not saved: the user checks them, then saves them."
+      },
+      "Inbox": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/InboxOffer"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many offers the list asked for holds with the filters, every page together: more pages follow while `offset` plus the page's offers is below it."
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "to_review",
+                "interested",
+                "applied",
+                "dismissed",
+                "archived"
+              ]
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "filter_counts": {
+            "$ref": "#/components/schemas/FilterCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offers",
+          "total",
+          "counts",
+          "filter_counts"
+        ],
+        "title": "Inbox",
+        "description": "A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), in the order asked for;\nhow many the whole list holds; how many offers each tab holds with the filters applied (each\nstatus's current offers, and the archived ones); and the counts of the filters' choices."
+      },
+      "InboxOffer": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client"
+          },
+          "daily_rate_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Min"
+          },
+          "daily_rate_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Max"
+          },
+          "daily_rate_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Currency"
+          },
+          "hourly_rate_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Min"
+          },
+          "hourly_rate_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Max"
+          },
+          "hourly_rate_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Currency"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "mission_duration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissionDuration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remote_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemotePolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remote_regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remote Regions"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "contract_types": {
+            "items": {
+              "$ref": "#/components/schemas/ContractType"
+            },
+            "type": "array",
+            "title": "Contract Types"
+          },
+          "unconfirmed_requirements": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "work_mode",
+                "contract",
+                "duration"
+              ]
+            },
+            "type": "array",
+            "title": "Unconfirmed Requirements"
+          },
+          "tracking": {
+            "type": "string",
+            "enum": [
+              "to_review",
+              "interested",
+              "applied",
+              "dismissed"
+            ],
+            "title": "Tracking"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "default": false
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "title",
+          "score",
+          "published_at",
+          "sources",
+          "client",
+          "daily_rate_min",
+          "daily_rate_max",
+          "budget_min",
+          "budget_max",
+          "duration",
+          "remote_policy",
+          "tracking"
+        ],
+        "title": "InboxOffer",
+        "description": "One offer as the inbox lists it: what decides at a glance, as stated or extracted."
+      },
+      "KeywordYield": {
+        "properties": {
+          "found": {
+            "type": "integer",
+            "title": "Found"
+          },
+          "qualified": {
+            "type": "integer",
+            "title": "Qualified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "found",
+          "qualified"
+        ],
+        "title": "KeywordYield",
+        "description": "What one keyword brought from one source in a run."
+      },
+      "KeywordsProposal": {
+        "properties": {
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "title_exclusions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Title Exclusions",
+            "description": "New words that would set an offer aside by its title, for the profile's `title_exclusions`; none it already has, none that matches a keyword, a skill, the profile's title or what the profile looks for."
+          },
+          "cost": {
+            "$ref": "#/components/schemas/StepCost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keywords",
+          "title_exclusions",
+          "cost"
+        ],
+        "title": "KeywordsProposal",
+        "description": "Keywords and title words proposed by the LLM, not saved: the user keeps those they want."
+      },
+      "LLMErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "account_refusal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountRefusal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the model provider refused the app's account (its key, its credit), for the user to act; none when the step failed otherwise."
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "LLMErrorResponse",
+        "description": "A failed LLM step: a fixed text with what its attempts cost."
+      },
+      "LanguageChoice": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language"
+        ],
+        "title": "LanguageChoice",
+        "description": "The language of the interface; the texts the LLM writes stay in English."
+      },
+      "LastRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "running"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "failed",
+                  "skipped",
+                  "stopped",
+                  "interrupted"
+                ]
+              }
+            ],
+            "title": "State"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageStatus"
+            },
+            "type": "array",
+            "title": "Stages",
+            "default": []
+          },
+          "stop_requested": {
+            "type": "boolean",
+            "title": "Stop Requested",
+            "default": false
+          },
+          "resumed": {
+            "type": "boolean",
+            "title": "Resumed",
+            "default": false
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "state",
+          "started_at"
+        ],
+        "title": "LastRun",
+        "description": "The latest run, for the banner: in progress with its current step, or how it\nended; `interrupted` when a restart of the API cut it short for good."
+      },
+      "LinkedinImport": {
+        "properties": {
+          "pdf_base64": {
+            "type": "string",
+            "title": "Pdf Base64",
+            "description": "The PDF file, base64-encoded (2 MB at most)."
+          },
+          "looking_for": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Looking For",
+            "description": "What the user looks for and avoids, in their own words; empty: not said.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "pdf_base64"
+        ],
+        "title": "LinkedinImport",
+        "description": "A LinkedIn PDF export to read, and what the user looks for, which the reading serves."
+      },
+      "MissionDuration": {
+        "type": "string",
+        "enum": [
+          "short",
+          "intermediate",
+          "long"
+        ],
+        "title": "MissionDuration",
+        "description": "How long a mission lasts, in three buckets the profile accepts and the inbox sorts on."
+      },
+      "ModelChoices": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogModel"
+            },
+            "type": "array",
+            "title": "Models",
+            "description": "OpenRouter's models that take a forced tool call from a provider that keeps nothing of it, by name."
+          },
+          "defaults": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StepModelConfig"
+            },
+            "type": "object",
+            "title": "Defaults",
+            "description": "Each step's model and fallback in the code, chosen by the model benchmark for the offer steps."
+          }
+        },
+        "type": "object",
+        "required": [
+          "models",
+          "defaults"
+        ],
+        "title": "ModelChoices",
+        "description": "What the Settings page offers for each step's model."
+      },
+      "ModelSpec": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model"
+          },
+          "structured_output": {
+            "type": "string",
+            "enum": [
+              "function_calling",
+              "json_schema"
+            ],
+            "title": "Structured Output",
+            "default": "function_calling"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "ModelSpec",
+        "description": "One OpenRouter model, by its id, and how it is asked for structured output (called at\ntemperature 0, with a timeout and, at every step but the triage summary, an output cap:\n`llm/client.py`)."
+      },
+      "OfferCandidate": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "native_id": {
+            "type": "string",
+            "title": "Native Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/SourceFacts"
+          },
+          "has_full_details": {
+            "type": "boolean",
+            "title": "Has Full Details",
+            "default": true
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "found_signed_in": {
+            "type": "boolean",
+            "title": "Found Signed In",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "source",
+          "native_id",
+          "url",
+          "published_at",
+          "title",
+          "text"
+        ],
+        "title": "OfferCandidate",
+        "description": "One offer, ready for analysis."
+      },
+      "OfferDetail": {
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/QualifiedOffer"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/InboxOffer"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/Tracking"
+          },
+          "trace_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Url",
+            "description": "When the deployment names its LangSmith project: the offer's LLM calls in LangSmith."
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer",
+          "summary",
+          "tracking"
+        ],
+        "title": "OfferDetail"
+      },
+      "OfferStatus": {
+        "type": "string",
+        "enum": [
+          "qualified",
+          "excluded",
+          "error"
+        ],
+        "title": "OfferStatus"
+      },
+      "OwnProfileStart": {
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/Identity",
+            "description": "Name, title, summary, skills, languages..."
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries",
+            "description": "Codes of the countries where the offers are searched (\"FR\"; \"150\" Europe, \"001\" all)."
+          },
+          "residence_country": {
+            "type": "string",
+            "title": "Residence Country",
+            "description": "Code of the country the user lives in (\"FR\")."
+          },
+          "looking_for": {
+            "type": "string",
+            "title": "Looking For",
+            "description": "What the user looks for, as imported; empty: asked next.",
+            "default": ""
+          },
+          "avoid": {
+            "type": "string",
+            "title": "Avoid",
+            "description": "What the user avoids, as imported; may be empty.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity",
+          "countries",
+          "residence_country"
+        ],
+        "title": "OwnProfileStart",
+        "description": "Who the user is, where the offers are searched and where the user lives, and what they look\nfor and avoid when the LinkedIn import guessed it: the rest of a profile of one's own comes\nfrom the defaults, then from the Search criteria page."
+      },
+      "Profile": {
+        "properties": {
+          "identity": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "looking_for": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Looking For",
+            "default": ""
+          },
+          "avoid": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Avoid",
+            "default": ""
+          },
+          "contract_types": {
+            "items": {
+              "$ref": "#/components/schemas/ContractType"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Contract Types",
+            "default": [
+              "freelance"
+            ]
+          },
+          "durations": {
+            "items": {
+              "$ref": "#/components/schemas/MissionDuration"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Durations"
+          },
+          "title_exclusions": {
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Title Exclusions"
+          },
+          "min_project_budget": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Project Budget"
+          },
+          "min_daily_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Daily Rate"
+          },
+          "work_mode": {
+            "$ref": "#/components/schemas/WorkModePolicy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identity",
+          "work_mode"
+        ],
+        "title": "Profile",
+        "description": "The profile a run searches and scores for (one YAML file in `profiles/`)."
+      },
+      "QualifiedOffer": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "urls_by_source": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Urls By Source"
+          },
+          "signed_in_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signed In Sources"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/OfferCandidate"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OfferStatus"
+          },
+          "excluded_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilterStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title_exclusion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Exclusion"
+          },
+          "offer_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Language"
+          },
+          "relevance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelevanceVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extracted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExtractedOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkModeVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unconfirmed_requirements": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "work_mode",
+                "contract",
+                "duration"
+              ]
+            },
+            "type": "array",
+            "title": "Unconfirmed Requirements"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/StepCost"
+            },
+            "type": "array",
+            "title": "Costs"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "title": "Total Cost Usd",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "run_id",
+          "title",
+          "published_at",
+          "sources",
+          "candidate",
+          "status",
+          "total_cost_usd"
+        ],
+        "title": "QualifiedOffer",
+        "description": "Canonical, versioned output record for one offer."
+      },
+      "RelevanceConfig": {
+        "properties": {
+          "threshold": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "default": 5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RelevanceConfig",
+        "description": "The light relevance filter: an offer rated below `threshold` (0 to 10) is excluded."
+      },
+      "RelevanceVerdict": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Rating"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "read_full_text": {
+            "type": "boolean",
+            "title": "Read Full Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating",
+          "reason",
+          "passed",
+          "read_full_text"
+        ],
+        "title": "RelevanceVerdict"
+      },
+      "RemotePolicy": {
+        "type": "string",
+        "enum": [
+          "full_remote",
+          "hybrid",
+          "onsite",
+          "unknown"
+        ],
+        "title": "RemotePolicy",
+        "description": "How much of the mission can be done remotely."
+      },
+      "RunHistoryEntry": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "manual"
+            ],
+            "title": "Trigger"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "running"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "failed",
+                  "skipped",
+                  "stopped",
+                  "interrupted"
+                ]
+              }
+            ],
+            "title": "State"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd",
+            "description": "What a stopped run cost before it stopped; a completed run's cost is in its summary."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger",
+          "state",
+          "started_at",
+          "finished_at",
+          "summary",
+          "error",
+          "cost_usd"
+        ],
+        "title": "RunHistoryEntry",
+        "description": "One run as the history lists it: how it started and ended, and its totals, with the average\nscore of the offers it qualified, which its summary kept when it ended."
+      },
+      "RunStatus": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "stopped"
+            ],
+            "title": "State"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage",
+            "description": "The step running now."
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageStatus"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "stop_requested": {
+            "type": "boolean",
+            "title": "Stop Requested",
+            "description": "Its user asked to stop it: it ends at its next step.",
+            "default": false
+          },
+          "resumed": {
+            "type": "boolean",
+            "title": "Resumed",
+            "description": "Taken up after a restart of the API: the steps it went through before are not shown again.",
+            "default": false
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "state",
+          "started_at"
+        ],
+        "title": "RunStatus",
+        "description": "Where a run stands: state, progress step by step, then its summary or its error."
+      },
+      "RunSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "profile_key": {
+            "type": "string",
+            "title": "Profile Key"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Finished At"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "items_by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Items By Source"
+          },
+          "qualified_by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Qualified By Source"
+          },
+          "search_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Search Keywords"
+          },
+          "keywords_by_source": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/KeywordYield"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Keywords By Source"
+          },
+          "offers_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Offers By Status"
+          },
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Score"
+          },
+          "merged_count": {
+            "type": "integer",
+            "title": "Merged Count"
+          },
+          "already_seen_count": {
+            "type": "integer",
+            "title": "Already Seen Count"
+          },
+          "stopped_by_step": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Stopped By Step"
+          },
+          "failed_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed Sources"
+          },
+          "cost_by_step": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Cost By Step"
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "title": "Total Cost Usd"
+          },
+          "triage_learning": {
+            "$ref": "#/components/schemas/TriageLearning"
+          },
+          "step_seconds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Step Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "profile_key",
+          "started_at",
+          "finished_at",
+          "dry_run",
+          "items_by_source",
+          "qualified_by_source",
+          "search_keywords",
+          "keywords_by_source",
+          "offers_by_status",
+          "merged_count",
+          "already_seen_count",
+          "stopped_by_step",
+          "failed_sources",
+          "cost_by_step",
+          "total_cost_usd",
+          "triage_learning"
+        ],
+        "title": "RunSummary",
+        "description": "Totals of one run: volumes per source and keyword, outcomes, costs, failures."
+      },
+      "ScoreResult": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionScore"
+            },
+            "type": "array",
+            "title": "Criteria"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "criteria",
+          "justification"
+        ],
+        "title": "ScoreResult",
+        "description": "The weighted 0-100 score of an offer."
+      },
+      "SearchKeywords": {
+        "properties": {
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keywords"
+        ],
+        "title": "SearchKeywords",
+        "description": "The profile's search keywords, each searched on every source that searches by keyword."
+      },
+      "SearchKeywordsList": {
+        "properties": {
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Keywords"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "keywords"
+        ],
+        "title": "SearchKeywordsList",
+        "description": "The search keywords, as a keywords file holds them and the interface saves them: the\nsearches sources that take keywords run, in order."
+      },
+      "Settings": {
+        "properties": {
+          "output_dir": {
+            "type": "string",
+            "format": "path",
+            "title": "Output Dir",
+            "default": "output"
+          },
+          "first_run_lookback_days": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "First Run Lookback Days",
+            "default": 1
+          },
+          "sources": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Sources",
+            "description": "Each source's options by name; `enabled: false` switches one off."
+          },
+          "relevance_prefilter": {
+            "$ref": "#/components/schemas/RelevanceConfig"
+          },
+          "models": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StepModelConfig"
+            },
+            "type": "object",
+            "title": "Models"
+          },
+          "sinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sinks"
+          },
+          "min_score_shown": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 50.0,
+            "title": "Min Score Shown",
+            "description": "The inbox hides qualified offers scored below it; they stay stored. An offer scored under 50 is never stored, so it starts there.",
+            "default": 50
+          },
+          "archive_after_days": {
+            "type": "integer",
+            "maximum": 15.0,
+            "minimum": 1.0,
+            "title": "Archive After Days",
+            "description": "The inbox moves an offer found more than this many days ago to its archive, whatever its status, except an offer the user applied to, which they archive by hand.",
+            "default": 15
+          },
+          "daily_run_enabled": {
+            "type": "boolean",
+            "title": "Daily Run Enabled",
+            "description": "Whether the API starts the daily run; runs on demand stay. Off until the user switches it on, as a run spends their model credit.",
+            "default": false
+          },
+          "daily_run_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Daily Run Time",
+            "description": "Time of the daily run, in the user's time zone.",
+            "default": "07:00:00"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "fr"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "The language of the interface; the texts the LLM writes stay in English. None until the user chooses: English then."
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone",
+            "description": "The user's time zone, an IANA name (`Europe/Paris`): the daily run's time, the morning report's and the inbox's offers new today follow it. None until the interface saves the browser's: UTC then."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sources",
+          "models"
+        ],
+        "title": "Settings",
+        "description": "The settings, as they apply: the defaults of the code with what the user changed\n(`settings_from`). `output_dir` and `sinks` are the CLI's: the API keeps its runs' results in\nits database whatever they say."
+      },
+      "SignIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "SignIn",
+        "description": "A sign-in: the app's password, as the user typed it."
+      },
+      "SourceCount": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "count"
+        ],
+        "title": "SourceCount"
+      },
+      "SourceFacts": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "locality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locality"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "remote_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemotePolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contract_types": {
+            "items": {
+              "$ref": "#/components/schemas/ContractType"
+            },
+            "type": "array",
+            "title": "Contract Types"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "daily_rate_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Min"
+          },
+          "daily_rate_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate Max"
+          },
+          "hourly_rate_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Min"
+          },
+          "hourly_rate_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate Max"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissionDuration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Text"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Extra"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SourceFacts",
+        "description": "What a source states about an offer, in the project's vocabulary: the common format every\nsource fills, whatever its site calls these fields. Every field is optional.\n\nThe analysis reads only these fields, never a site's own values: each source module\ntranslates its site's fields (a Free-Work `remoteMode` of \"partial\" becomes `hybrid`)."
+      },
+      "SourceInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The source's name in offers, runs and settings (`free_work`)."
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "The site's name as people write it (`Free-Work`)."
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo",
+            "description": "The site's icon, as a data URL."
+          },
+          "logo_on_dark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo On Dark",
+            "description": "A variant of the icon for the dark theme, as a data URL."
+          },
+          "description": {
+            "$ref": "#/components/schemas/Translations",
+            "description": "What the site offers, for the user choosing their sources."
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOption"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "Its options but its switch, in order."
+          },
+          "remote_only": {
+            "type": "boolean",
+            "title": "Remote Only",
+            "description": "A site of remote work only, which a run leaves out while the profile refuses full remote."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "display_name",
+          "description",
+          "options",
+          "remote_only"
+        ],
+        "title": "SourceInfo",
+        "description": "How the interface shows one source."
+      },
+      "SourceOption": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "default": {
+            "type": "number",
+            "title": "Default"
+          },
+          "minimum": {
+            "type": "number",
+            "title": "Minimum"
+          },
+          "maximum": {
+            "type": "number",
+            "title": "Maximum"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Translations"
+          },
+          "hint": {
+            "$ref": "#/components/schemas/Translations",
+            "description": "What the option changes for the user."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "default",
+          "minimum",
+          "maximum",
+          "label",
+          "hint"
+        ],
+        "title": "SourceOption",
+        "description": "One option of a source, set on the Sources page: a number between its bounds, under\n`sources.<source>.<name>` of the settings."
+      },
+      "SourceStatus": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "reading",
+              "done",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "The offers it collected, or the detail pages it went through so far (opened, or passed once its site refused or its page budget ran out).",
+            "default": 0
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "The detail pages its offers asked for so far; none for a collection."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "state",
+          "started_at"
+        ],
+        "title": "SourceStatus",
+        "description": "A source's share of a step that reads the sites (the collection, the detail pages): still\nreading, done or failed, and what it did so far."
+      },
+      "StageStatus": {
+        "properties": {
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "started": {
+            "type": "integer",
+            "title": "Started",
+            "default": 0
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished",
+            "default": 0
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "offers_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Offers By Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At",
+            "description": "Once every branch it started has finished."
+          },
+          "last_branch_finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Branch Finished At",
+            "description": "When its latest branch finished: for a step of the offers' ways, its end once every offer went through it, before the step it runs inside ends."
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceStatus"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "For the collection and the detail pages, each source in the order it started."
+          }
+        },
+        "type": "object",
+        "required": [
+          "node"
+        ],
+        "title": "StageStatus",
+        "description": "A step of the run so far: how many of its branches started (one per source or per offer\nin a fan-out, otherwise one) and finished, what they wrote, the offers they finished per\nstatus, each source's share when the step reads the sites, and when the step started and\nfinished."
+      },
+      "StepCost": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "model"
+        ],
+        "title": "StepCost",
+        "description": "Tokens and cost of one LLM step (`cost_usd` None when unknown)."
+      },
+      "StepModelConfig": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model"
+          },
+          "structured_output": {
+            "type": "string",
+            "enum": [
+              "function_calling",
+              "json_schema"
+            ],
+            "title": "Structured Output",
+            "default": "function_calling"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "StepModelConfig",
+        "description": "The model of one LLM step, and the model tried once it failed twice (`llm/client.py`)."
+      },
+      "TimeZoneRange": {
+        "properties": {
+          "from_utc_offset": {
+            "type": "integer",
+            "maximum": 14.0,
+            "minimum": -12.0,
+            "title": "From Utc Offset"
+          },
+          "to_utc_offset": {
+            "type": "integer",
+            "maximum": 14.0,
+            "minimum": -12.0,
+            "title": "To Utc Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from_utc_offset",
+          "to_utc_offset"
+        ],
+        "title": "TimeZoneRange",
+        "description": "The time zones whose working hours the user can work in, as UTC offsets in hours: from\nUTC-1 to UTC+3 for someone in Paris who can also work UK or Gulf hours."
+      },
+      "TimeZoneRequirement": {
+        "properties": {
+          "utc_offset_min": {
+            "type": "number",
+            "title": "Utc Offset Min",
+            "description": "Lowest UTC offset, in hours, of the time zones the offer names."
+          },
+          "utc_offset_max": {
+            "type": "number",
+            "title": "Utc Offset Max",
+            "description": "Highest UTC offset, in hours, of the time zones the offer names."
+          },
+          "overlap_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap Hours",
+            "description": "Hours of overlap with those zones' working day the offer requires, or null."
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "description": "The offer's words that set it, copied exactly."
+          }
+        },
+        "type": "object",
+        "required": [
+          "utc_offset_min",
+          "utc_offset_max",
+          "quote"
+        ],
+        "title": "TimeZoneRequirement",
+        "description": "The working hours the offer asks for: the time zones they are in, as a range of UTC\noffsets, and the hours of overlap with those zones' working day it requires, when it gives a\nnumber."
+      },
+      "Tracking": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "to_review",
+              "interested",
+              "applied",
+              "dismissed"
+            ],
+            "title": "Status",
+            "default": "to_review"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rate",
+                  "work_mode",
+                  "contract",
+                  "stack",
+                  "seniority",
+                  "trade",
+                  "client",
+                  "unavailable",
+                  "unclear",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At",
+            "description": "When the user archived the offer they applied to; None otherwise (every other offer goes to the archive on its own, some days after a run found it)."
+          }
+        },
+        "type": "object",
+        "title": "Tracking",
+        "description": "The user's decision on an offer; `to_review` until they change it. Only a dismissed offer\nhas a reason, and only when the user gave one."
+      },
+      "TrackingUpdate": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "to_review",
+              "interested",
+              "applied",
+              "dismissed"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rate",
+                  "work_mode",
+                  "contract",
+                  "stack",
+                  "seniority",
+                  "trade",
+                  "client",
+                  "unavailable",
+                  "unclear",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why the offer is dismissed: only with the dismissed status."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TrackingUpdate",
+        "description": "The user's decision on an offer: its status, why it is dismissed, and a note."
+      },
+      "Translations": {
+        "properties": {
+          "en": {
+            "type": "string",
+            "title": "En"
+          },
+          "fr": {
+            "type": "string",
+            "title": "Fr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "en",
+          "fr"
+        ],
+        "title": "Translations",
+        "description": "A short text in each language of the interface."
+      },
+      "TriageLearning": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "learned",
+              "reused",
+              "too_few",
+              "failed"
+            ],
+            "title": "Outcome"
+          },
+          "decisions": {
+            "type": "integer",
+            "title": "Decisions"
+          },
+          "patterns": {
+            "type": "integer",
+            "title": "Patterns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "decisions",
+          "patterns"
+        ],
+        "title": "TriageLearning",
+        "description": "What a run learned from the user's recent triage (`summarize_triage`, docs/run-graph.md):\na new summary (`learned`), the last one again as the triage did not change (`reused`), none\nas too few decisions tell anything yet (`too_few`), or none as the model failed (`failed`)."
+      },
+      "User": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "fr"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "The language of the interface the user chose; None until they choose, and the interface then saves the browser's."
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone",
+            "description": "The user's time zone, an IANA name; None until it is saved, and the interface then saves the browser's (`PATCH /settings`)."
+          }
+        },
+        "type": "object",
+        "title": "User",
+        "description": "The signed-in user, for the interface: the language they chose and their time zone."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WorkMode": {
+        "properties": {
+          "remote_policy": {
+            "$ref": "#/components/schemas/RemotePolicy"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "ISO 3166-1 alpha-2 code of the country where the work is, or null."
+          },
+          "remote_regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remote Regions",
+            "description": "ISO 3166-1 alpha-2 codes, \"150\" for Europe, \"001\" for the whole world."
+          },
+          "remote_regions_quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Regions Quote",
+            "description": "The offer's phrase that limits where candidates must live, copied exactly."
+          },
+          "place_of_work": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Of Work",
+            "description": "Words of the title or text that set where the work happens, copied exactly."
+          }
+        },
+        "type": "object",
+        "required": [
+          "remote_policy"
+        ],
+        "title": "WorkMode",
+        "description": "Where the work happens: the mode, whatever the number of onsite days, the country, and\nthe regions a remote offer limits candidates to."
+      },
+      "WorkModePolicy": {
+        "properties": {
+          "accepted": {
+            "items": {
+              "$ref": "#/components/schemas/RemotePolicy"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Accepted"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Countries"
+          },
+          "residence_country": {
+            "type": "string",
+            "title": "Residence Country"
+          },
+          "time_zones": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeZoneRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home_area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeArea"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accepted",
+          "countries",
+          "residence_country"
+        ],
+        "title": "WorkModePolicy",
+        "description": "Where the user works: the work modes they accept, the countries where the offers are\nsearched, the country they live in and, for hybrid or onsite work, the area around their home.\nAn offer in another mode, hybrid or on site outside that area, or remote but reserved to\nresidents of countries other than theirs, is excluded, in code.\n\nThe countries, the country one lives in and the time zones serve remote work: a profile that\nrefuses full remote is searched in its home city's country (and around the city where a source\ntakes a radius: LinkedIn) and judged by its area alone (`countries_searched`,\n`time_zones_checked`)."
+      },
+      "WorkModeStatus": {
+        "type": "string",
+        "enum": [
+          "kept",
+          "excluded",
+          "uncertain"
+        ],
+        "title": "WorkModeStatus"
+      },
+      "WorkModeVerdict": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/WorkModeStatus"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "explanation"
+        ],
+        "title": "WorkModeVerdict",
+        "description": "Result of the deterministic work-mode filter."
+      }
+    }
+  }
+}

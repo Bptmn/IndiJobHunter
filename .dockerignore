@@ -1,0 +1,7 @@
+# Only what the API image needs; never the local secrets, parameters or data.
+*
+!pyproject.toml
+!uv.lock
+!LICENSE
+!src/
+**/__pycache__

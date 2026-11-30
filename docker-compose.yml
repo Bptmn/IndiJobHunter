@@ -1,0 +1,131 @@
+# The whole app, the same on a laptop and on a server (docs/deployment.md): Postgres, the API and
+# the interface, which serves the API under /api/ on its one address. `docker compose up -d
+# --build --wait` starts it; an update is a backup, the latest release checked out and the same
+# command (docs/deployment.md, "Redeploying"): the database's volume stays, and a run in progress
+# is paused, then taken up by the new API. Secrets and personal values come from `.env`
+# (.env.example).
+name: indijobhunter
+
+services:
+  db:
+    # By its digest beside its tag: Compose pulls an image only when the machine lacks it, so a tag
+    # alone would keep the first 17.x pulled for good; Dependabot proposes each new digest. Its
+    # major version is the data's: a new one needs a dump and a restore into a new volume
+    # (docs/deployment.md, "Backups"), and from 18 the volume mounts on /var/lib/postgresql.
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    # A transaction left open (a psql session left in one) would hold its locks without end,
+    # blocking a run's writes, the retention and a migration: the server ends it after 5 minutes
+    # idle. The app's own transactions take milliseconds and wait on nothing outside, and its long
+    # connections (memory, checkpoints, the run's lock) are autocommit, never idle in one.
+    command: ["postgres", "-c", "idle_in_transaction_session_timeout=5min"]
+    environment:
+      # The superuser's password serves the first start only: create-app-login.sh then removes it.
+      POSTGRES_PASSWORD: ${INDIJOBHUNTER_DATABASE_PASSWORD:?set INDIJOBHUNTER_DATABASE_PASSWORD in .env}
+      INDIJOBHUNTER_DATABASE_PASSWORD: ${INDIJOBHUNTER_DATABASE_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+    configs:
+      - source: create-app-login
+        target: /docker-entrypoint-initdb.d/create-app-login.sh
+        # Octal written 0o: a tool that rewrites this file as YAML 1.2 (Dokploy) would read
+        # `0555` as the decimal 555, a mode that leaves the script unreadable by Postgres.
+        mode: 0o555
+    # No published port: only the API reaches it, on the compose network.
+    healthcheck:
+      # Over TCP: the image's first, temporary server answers on its socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "indijobhunter", "-d", "indijobhunter"]
+      # Every 2 s while it starts, then once a minute.
+      interval: 60s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+    restart: unless-stopped
+    # Its entrypoint starts as root and drops to the postgres user itself (a call, not a setuid
+    # program, which this still allows); nothing in it gains a privilege after that. Its
+    # capabilities stay: the entrypoint needs them to own its files before it drops.
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    build: .
+    # The optional keys (models, traces, LinkedIn, the proxy, the morning report) as `.env` holds them.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      INDIJOBHUNTER_APP_PASSWORD: ${INDIJOBHUNTER_APP_PASSWORD:?set INDIJOBHUNTER_APP_PASSWORD in .env}
+      INDIJOBHUNTER_DATABASE_URL: postgresql://indijobhunter@db:5432/indijobhunter
+      # Apart from the URL, so a password holds any character: every connection reads it.
+      PGPASSWORD: ${INDIJOBHUNTER_DATABASE_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+        # The name the interface's nginx sends /api/ to (web/nginx/default.conf).
+        aliases: [indijobhunter-api]
+    # Up once it answers, a refusal included: its schema is then up to date. Straight to it: urllib
+    # would send the request through HTTP_PROXY, whose refusal would pass for the API's.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import urllib.error, urllib.request
+          direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          try:
+              direct.open("http://127.0.0.1:8000/me", timeout=2)
+          except urllib.error.HTTPError:
+              pass
+      interval: 60s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+    # A run going pauses at its next step before the API stops (docs/api.md, "Restarts").
+    stop_grace_period: 120s
+    restart: unless-stopped
+    # It runs as an unprivileged user and needs no capability; it gains none through a setuid
+    # program, and writes nothing on its filesystem (its results go to the database) but in /tmp.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+
+  web:
+    build: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # This machine only by default; a server's reverse proxy (HTTPS) sends its domain here.
+      - "${INDIJOBHUNTER_ADDRESS:-127.0.0.1:8080}:8080"
+    restart: unless-stopped
+    # nginx runs as an unprivileged user on port 8080: no capability, none gained, and nothing
+    # written on its filesystem but its pid and buffers, in /tmp.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+
+configs:
+  # Run once, when the database's volume is first created (the Postgres image runs the scripts of
+  # /docker-entrypoint-initdb.d then): the app's own login, owner of its database and not a
+  # superuser, so a query injected through the API could not run programs on the server. The
+  # superuser loses its password: it signs in only through the container's own socket
+  # (`docker compose exec db psql -U postgres`), never over the network. Written here rather than
+  # mounted from a file, so no folder of the host has to be shared with Docker for it.
+  create-app-login:
+    content: |
+      #!/bin/sh
+      set -eu
+      # The password read from the environment by psql itself: on a command line, any user of
+      # the host could read it while the script runs.
+      psql -v ON_ERROR_STOP=1 --username "$$POSTGRES_USER" --dbname postgres <<'SQL'
+      \getenv password INDIJOBHUNTER_DATABASE_PASSWORD
+      create role indijobhunter login password :'password';
+      create database indijobhunter owner indijobhunter;
+      alter role postgres password null;
+      SQL
+
+volumes:
+  database:

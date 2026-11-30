@@ -1,0 +1,81 @@
+# Fictitious example profile. Copy it to profiles/<your-name>.profile.yaml, then adapt it.
+# Every key is validated: a typo or a missing section is reported with its full path.
+
+# Who you are: given to the LLM steps (relevance, score, keyword generation, triage summary).
+identity:
+  name: "Alex Martin"                    # The freelancer's name
+  title: "AI Automation Engineer"        # Job title
+  summary: >                             # Short pitch, a few sentences
+    Freelance engineer building LLM agents, retrieval pipelines and workflow
+    automation for small and mid-size companies. Ships production systems,
+    not demos.
+  skills:                                # Skills the missions should cover (at least one)
+    - Python
+    - LangGraph
+    - RAG
+    - MCP
+    - FastAPI
+    - PostgreSQL
+  experiences:                           # Optional: key experiences, one line each
+    - "Built a support triage agent handling 10k tickets per month"
+    - "Designed a document RAG platform for a legal-tech scale-up"
+  languages: ["fr", "en"]                # ISO 639-1 codes of the languages you work in: an
+                                         # offer in another one is excluded
+
+# What you look for, then what you want to avoid, in your own words (2,000 characters at most
+# each): the AI sort, the score, keyword generation and the triage summary read both, and the AI
+# sort drops an offer that is clearly something to avoid. A run needs `looking_for`. The language of an offer needs no
+# word here: identity.languages excludes the others, in code.
+looking_for: >-
+  Missions where I build AI agents, RAG systems, MCP servers or business automations for
+  companies.
+avoid: >-
+  Level-1 support, legacy maintenance without AI.
+
+# Words or phrases that exclude an offer when its title contains them: applied in code, before any
+# LLM call, so free. Whole words, case and accents ignored ("Test" does not exclude "Testeur":
+# list the variants). Only keyword generation shows them to a model, so that it proposes others.
+title_exclusions:
+  - Testeur
+
+# Accepted contract types: freelance, permanent, fixed_term, internship, apprenticeship.
+# An offer whose known contract types are all outside this list is excluded (an offer that states
+# none is kept). Free-Work, freelancermap, Himalayas and Welcome to the Jungle search only these
+# types, Collective.work only freelance when it is the only type; LinkedIn adds "freelance" to its
+# searches when only freelance is accepted.
+contract_types: [freelance]
+
+# Accepted mission durations: short (under 2 months), intermediate (2 to under 6 months), long (6
+# months or more). An offer of another known duration is excluded in code; one that states none is
+# kept, marked to check. Absent: all three.
+durations: [short, intermediate, long]
+
+# Fixed-price projects: excluded in code when their highest budget is at or below this amount
+# (in euros; a budget in dollars or pounds is converted). A mission with a daily or hourly rate,
+# or without a stated budget, is kept. Absent: no minimum.
+min_project_budget: 1000
+
+# Missions whose daily rate (the top of its range, in euros) is below this amount are excluded in
+# code; a rate in dollars or pounds is converted, an hourly rate counted over an 8-hour day. A
+# mission that states no rate is kept. Absent: no minimum.
+min_daily_rate: 550
+
+# Where you accept to work.
+work_mode:
+  accepted: [full_remote]                # Among full_remote, hybrid, onsite; an offer in another
+                                         # mode is excluded, one that states none is kept; LinkedIn
+                                         # adds "remote" to its searches when only full_remote is
+  countries: [FR, "150"]                 # Where the offers are searched: ISO country codes ("FR"),
+                                         # "150" for Europe, "001" for the whole world. An offer
+                                         # elsewhere that does not say it is remote is excluded.
+  # home_area:                           # Needed with hybrid or onsite: GeoNames' id of the city you
+  #   city_id: 2988507                   # would go to work from (Paris; the interface finds it by
+  #   radius_km: 30                      # name), and how far around it. A hybrid or onsite
+                                         # offer farther away is excluded.
+  residence_country: FR                  # The country you live in (a country, not a region): a
+                                         # remote offer reserved to residents of other countries
+                                         # ("100% remote (Poland)", "US only") is excluded.
+  time_zones:                            # Optional: the time zones whose working hours you can work in,
+    from_utc_offset: -1                  # as UTC offsets in hours, west to east. An offer that requires
+    to_utc_offset: 3                     # the hours of other time zones is excluded; one that names none
+                                         # is kept. Absent: any time zone.

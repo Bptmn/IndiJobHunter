@@ -1,0 +1,106 @@
+{
+  "comments": "Synthetic answer in the shape of Upwork's visitor job search GraphQL query.",
+  "data": {
+    "search": {
+      "universalSearchNuxt": {
+        "visitorJobSearchV1": {
+          "paging": { "total": 3, "offset": 0, "count": 50 },
+          "results": [
+            {
+              "title": "LLM engineer for a synthetic analytics product",
+              "description": "We build an analytics product for a fictitious retailer.\n\nScope:\n- Retrieval over H^LangChain^H pipelines\n- An evaluation harness for each release\n\nFully remote, three to six months.",
+              "ontologySkills": [
+                {
+                  "uid": "1001",
+                  "parentSkillUid": null,
+                  "prefLabel": "AI Development",
+                  "freeText": null
+                },
+                {
+                  "uid": "1002",
+                  "parentSkillUid": "1001",
+                  "prefLabel": "LangChain",
+                  "freeText": null
+                },
+                {
+                  "uid": "1003",
+                  "parentSkillUid": null,
+                  "prefLabel": "Python",
+                  "freeText": null
+                }
+              ],
+              "jobTile": {
+                "job": {
+                  "id": "2120897321177927227",
+                  "cipherText": "~022120897321177927227",
+                  "weeklyRetainerBudget": null,
+                  "hourlyBudgetMin": 80.0,
+                  "hourlyBudgetMax": 90.0,
+                  "contractorTier": "ExpertLevel",
+                  "createTime": "2026-11-12T14:50:11.400Z",
+                  "publishTime": "2026-11-12T14:57:15.288Z",
+                  "hourlyEngagementDuration": { "label": "3 to 6 months" },
+                  "fixedPriceAmount": null,
+                  "fixedPriceEngagementDuration": null
+                }
+              }
+            },
+            {
+              "title": "Automation specialist for a demo back office",
+              "description": "A fictitious logistics studio wants its order intake automated.\n\nDeliverables:\n- A workflow that reads each order\n- A report of the failures",
+              "ontologySkills": [
+                {
+                  "uid": "2001",
+                  "parentSkillUid": null,
+                  "prefLabel": "n8n",
+                  "freeText": null
+                },
+                {
+                  "uid": "2002",
+                  "parentSkillUid": null,
+                  "prefLabel": "API Integration",
+                  "freeText": null
+                }
+              ],
+              "jobTile": {
+                "job": {
+                  "id": "2120876551873664506",
+                  "cipherText": "~022120876551873664506",
+                  "weeklyRetainerBudget": null,
+                  "hourlyBudgetMin": null,
+                  "hourlyBudgetMax": null,
+                  "contractorTier": "IntermediateLevel",
+                  "createTime": "2026-11-12T13:40:09.088Z",
+                  "publishTime": "2026-11-12T13:49:11.180Z",
+                  "hourlyEngagementDuration": null,
+                  "fixedPriceAmount": { "amount": "1100.0" },
+                  "fixedPriceEngagementDuration": { "label": "Less than 1 month" }
+                }
+              }
+            },
+            {
+              "title": "Chatbot reviewer for a fictitious support team",
+              "description": "Review the answers of a demo chatbot every week and report what it gets wrong.",
+              "ontologySkills": [],
+              "jobTile": {
+                "job": {
+                  "id": "2120812345678901234",
+                  "cipherText": "~022120812345678901234",
+                  "weeklyRetainerBudget": 1500,
+                  "hourlyBudgetMin": null,
+                  "hourlyBudgetMax": null,
+                  "contractorTier": "EntryLevel",
+                  "createTime": "2026-11-12T09:10:00.000Z",
+                  "publishTime": "2026-11-12T09:12:30.500Z",
+                  "hourlyEngagementDuration": null,
+                  "fixedPriceAmount": null,
+                  "fixedPriceEngagementDuration": { "label": "More than 6 months" }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

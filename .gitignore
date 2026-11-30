@@ -1,0 +1,62 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Agent files: only what serves every contributor is versioned, the rest of .claude/ (local
+# settings, worktrees, a contributor's own skills, subagents and hooks) is ignored by default.
+.claude/*
+!.claude/launch.json
+!.claude/rules/
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/add-source/
+
+# Claude Code's personal instructions; other files of one contributor's own setup go to their
+# checkout's .git/info/exclude (docs/agents.md).
+CLAUDE.local.md
+
+# Real user profiles and their keywords (only the examples are versioned)
+profiles/*
+!profiles/example.profile.yaml
+!profiles/example-*.profile.yaml
+!profiles/example.keywords.yaml
+!profiles/example-*.keywords.yaml
+settings.yaml
+# The defaults of the code, not a user's settings.
+!src/indijobhunter/config/defaults/settings.yaml
+
+# API tokens & credentials
+*token*.json
+credentials*.json
+client_secret*.json
+
+# Runtime data
+/data/
+output/
+*.sqlite
+*.sqlite3
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Web interface
+node_modules/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local-only data
+secrets/
+evals/data/real/

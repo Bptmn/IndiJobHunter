@@ -1,0 +1,513 @@
+/**
+ * The API data the screens use, through TanStack Query: what is read is cached and refreshed,
+ * what is written refreshes what it changes.
+ */
+import { keepPreviousData, skipToken, useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+
+import { ApiError, api, expectNoContent, unwrap, type Schemas } from "@/api/client";
+import { fileAsBase64 } from "@/lib/file-as-base64";
+import type { InboxFilters, InboxSort } from "@/lib/inbox-filters";
+import { reportSignedIn, reportSignedOut } from "@/lib/session";
+import { TRACKING_STATUSES, type DismissalReason, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
+
+const keys = {
+  inbox: ["inbox"] as const,
+  offer: (offerId: string) => ["offer", offerId] as const,
+  lastRun: ["last-run"] as const,
+  settings: ["settings"] as const,
+  profile: ["profile"] as const,
+  keywords: ["keywords"] as const,
+  keywordsProposal: ["keywords-proposal"] as const,
+  // What the profile said the user looks for and avoids when the onboarding last asked for keywords.
+  keywordsProposalReads: ["keywords-proposal-reads"] as const,
+  runHistory: ["run-history"] as const,
+  user: ["user"] as const,
+  sources: ["sources"] as const,
+  modelChoices: ["model-choices"] as const,
+  cities: (query: string) => ["cities", query] as const,
+  city: (cityId: number) => ["city", cityId] as const,
+};
+
+/**
+ * A tab of the inbox: a status's current offers, or the archived offers of every status, a page at a
+ * time (the API sends 50): `fetchNextPage` asks for the next one while the list holds more.
+ */
+export function useInbox(tab: InboxTab, filters: InboxFilters, sort: InboxSort = "score") {
+  return useInfiniteQuery({
+    queryKey: [...keys.inbox, tab, filters, sort],
+    // Another status or filter keeps the list and the counts on screen until its own arrive.
+    placeholderData: keepPreviousData,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/offers", {
+          params: {
+            query: {
+              tracking: tab === "archived" ? [...TRACKING_STATUSES] : [tab],
+              archived: tab === "archived",
+              period: filters.period ?? undefined,
+              work_mode: filters.workModes,
+              country: filters.countries,
+              contract: filters.contracts,
+              pay: filters.pay,
+              duration: filters.durations,
+              source: filters.sources,
+              sort,
+              offset: pageParam,
+            },
+          },
+        }),
+      ),
+    // The next page starts after the offers already loaded.
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.offers.length, 0);
+      return last.offers.length > 0 && loaded < last.total ? loaded : undefined;
+    },
+  });
+}
+
+export function useOffer(offerId: string) {
+  return useQuery({
+    queryKey: keys.offer(offerId),
+    queryFn: () => unwrap(api.GET("/offers/{offer_id}", { params: { path: { offer_id: offerId } } })),
+  });
+}
+
+/** Record that the user opened an offer: the list stops marking it new at once. */
+export function useMarkOpened() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (offerId: string) => expectNoContent(api.PUT("/offers/{offer_id}/opened", { params: { path: { offer_id: offerId } } })),
+    onMutate: async (offerId) => {
+      // An answer already on its way, read before the click, would bring the mark back.
+      await queryClient.cancelQueries({ queryKey: keys.inbox });
+      queryClient.setQueriesData<InfiniteData<Schemas["Inbox"]>>({ queryKey: keys.inbox }, (inbox) =>
+        inbox
+          ? {
+              ...inbox,
+              pages: inbox.pages.map((page) => ({
+                ...page,
+                offers: page.offers.map((offer) => (offer.offer_id === offerId ? { ...offer, is_new: false } : offer)),
+              })),
+            }
+          : inbox,
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.inbox }),
+  });
+}
+
+function putTracking(offerId: string, body: { status: TrackingStatus; reason: DismissalReason | null; note: string | null }) {
+  return unwrap(api.PUT("/offers/{offer_id}/tracking", { params: { path: { offer_id: offerId } }, body }));
+}
+
+/** What a saved tracking changes in the cache: the offer's detail, and the inbox read again. */
+function showSavedTracking(queryClient: QueryClient, offerId: string, tracking: Schemas["Tracking"]) {
+  const before = queryClient.getQueryData<Schemas["OfferDetail"]>(keys.offer(offerId))?.tracking.status;
+  queryClient.setQueryData<Schemas["OfferDetail"]>(keys.offer(offerId), (detail) =>
+    detail ? { ...detail, tracking } : detail,
+  );
+  // An application is archived by hand, any other offer on its own: a status that becomes or stops
+  // being Applied can move the offer in or out of the archive, which the offer says once read again.
+  const archiveRuleChanged = before !== undefined && (before === "applied") !== (tracking.status === "applied");
+  if (archiveRuleChanged) void queryClient.invalidateQueries({ queryKey: keys.offer(offerId) });
+  // Read again in the background: the next offer opens at once, without waiting for every page
+  // of the list to be read again, nor holding the next decision behind them.
+  void queryClient.invalidateQueries({ queryKey: keys.inbox });
+}
+
+/** A decision on an offer: its status, the reason to dismiss it, and the note typed with it. */
+export function useSaveTracking() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // One save after the other, the note's and the archive's included: they arrive in the order asked.
+    scope: { id: "tracking" },
+    mutationFn: ({
+      offerId,
+      status,
+      reason = null,
+      note,
+    }: {
+      offerId: string;
+      status: TrackingStatus;
+      reason?: DismissalReason | null;
+      note: string | null;
+    }) => putTracking(offerId, { status, reason, note }),
+    onSuccess: (tracking, { offerId }) => showSavedTracking(queryClient, offerId, tracking),
+  });
+}
+
+/**
+ * The note alone. The API replaces status, reason and note together, so the status and reason sent
+ * are read when the save runs, not when it is asked: a note saved while a decision is still on its
+ * way waits for it (the shared scope) and keeps the status it saved.
+ */
+export function useSaveNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: "tracking" },
+    mutationFn: ({ offerId, note }: { offerId: string; note: string | null }) => {
+      const saved = queryClient.getQueryData<Schemas["OfferDetail"]>(keys.offer(offerId))?.tracking;
+      // The note is shown with its offer, read before: gone from the cache, there is no status to keep.
+      if (!saved) return Promise.reject(new Error(`offer ${offerId} is not loaded`));
+      return putTracking(offerId, { status: saved.status, reason: saved.reason ?? null, note });
+    },
+    onSuccess: (tracking, { offerId }) => showSavedTracking(queryClient, offerId, tracking),
+  });
+}
+
+/** Archive an offer the user applied to, or put it back with the applications; its status stays. */
+export function useSaveArchived() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: "tracking" },
+    mutationFn: ({ offerId, archived }: { offerId: string; archived: boolean }) =>
+      unwrap(
+        api.PUT("/offers/{offer_id}/archived", {
+          params: { path: { offer_id: offerId } },
+          body: { archived },
+        }),
+      ),
+    onSuccess: (tracking, { offerId }) => {
+      queryClient.setQueryData<Schemas["OfferDetail"]>(keys.offer(offerId), (detail) =>
+        detail ? { ...detail, tracking, summary: { ...detail.summary, archived: tracking.archived_at != null } } : detail,
+      );
+      void queryClient.invalidateQueries({ queryKey: keys.inbox });
+    },
+  });
+}
+
+/** The banner's run: polled while it runs, so its end refreshes the offers. */
+export function useLastRun() {
+  return useQuery({
+    queryKey: keys.lastRun,
+    queryFn: () => unwrap(api.GET("/last-run")),
+    // Polled every two seconds while the run goes (its current step); the API allows an address
+    // 120 requests a minute.
+    refetchInterval: (query) => (query.state.data?.state === "running" ? 2000 : false),
+  });
+}
+
+/** Start a run. Refused too, the banner's run is asked again: a run already going (the daily one,
+ * or one started from another tab) shows with its progress and its actions. */
+export function useStartRun() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/runs")),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.lastRun }),
+  });
+}
+
+/** Stop the run going; the banner then shows it stopping, then stopped. Refused too, the banner's
+ * run is asked again: a run that ended just before shows as it ended. */
+export function useStopRun() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (runId: string) => unwrap(api.POST("/runs/{run_id}/stop", { params: { path: { run_id: runId } } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.lastRun }),
+  });
+}
+
+/** Called when a run qualifies an offer, and when it ends: its offers appear (the banner follows
+ * the last run on its own). */
+export function useRefreshAfterRun() {
+  const queryClient = useQueryClient();
+  return useCallback(() => queryClient.invalidateQueries({ queryKey: keys.inbox }), [queryClient]);
+}
+
+/** The settings that apply: the defaults of the code with what the user changed. */
+export function useSettings() {
+  return useQuery({
+    queryKey: keys.settings,
+    queryFn: () => unwrap(api.GET("/settings")),
+  });
+}
+
+/** Change the settings: the API takes only the fields that change, laid over those in force (a
+ * default no field changed keeps following the code), and answers the settings as they now apply. */
+export function useSaveSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: Record<string, unknown>) => unwrap(api.PATCH("/settings", { body: changes })),
+    onSuccess: (saved) => queryClient.setQueryData(keys.settings, saved),
+  });
+}
+
+/** The one profile; null before the onboarding saved it. */
+export function useProfile() {
+  return useQuery({
+    queryKey: keys.profile,
+    queryFn: async () => {
+      try {
+        return await unwrap(api.GET("/profile"));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}
+
+/** Replace the profile: the API validates it whole and saves nothing when a field is invalid. */
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["Profile"]) => unwrap(api.PUT("/profile", { body })),
+    onSuccess: (saved) => queryClient.setQueryData(keys.profile, saved),
+  });
+}
+
+/** The search keywords, in the order the sources run them; none saved yet is an empty list. */
+export function useSearchKeywords() {
+  return useQuery({
+    queryKey: keys.keywords,
+    queryFn: async () => {
+      try {
+        const saved = await unwrap(api.GET("/profile/keywords"));
+        return saved.keywords;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return [];
+        throw error;
+      }
+    },
+  });
+}
+
+export function useSaveSearchKeywords() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (keywords: string[]) => unwrap(api.PUT("/profile/keywords", { body: { keywords } })),
+    onSuccess: (saved) => queryClient.setQueryData(keys.keywords, saved.keywords),
+  });
+}
+
+const PROPOSE_KEYWORDS = ["propose-keywords"] as const;
+// How many times the AI's suggestions were forgotten (the onboarding's end). A proposal keeps the
+// count it was asked under: one asked before the last forget lands too late to be shown.
+let proposalsForgotten = 0;
+
+/** One LLM call that proposes keywords from the profile; nothing is saved. Its suggestions stay
+ * in the cache (`useKeywordsProposal`) until the user signs out or the onboarding ends: leaving
+ * the page for another step of the onboarding and coming back finds them still there. The page
+ * that asked may be gone when they arrive: they reach the cache all the same. */
+export function useProposeSearchKeywords() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: PROPOSE_KEYWORDS,
+    // One after the other: an earlier proposal never lands over a later one.
+    scope: { id: "propose-keywords" },
+    mutationFn: () => unwrap(api.POST("/profile/keywords/generate")),
+    onMutate: () => proposalsForgotten,
+    onSuccess: (proposal, _variables, askedUnder) => {
+      if (askedUnder !== proposalsForgotten) return; // the onboarding ended meanwhile
+      // No page may observe it yet (asked ahead, during the onboarding): kept all the same.
+      queryClient.setQueryDefaults(keys.keywordsProposal, { gcTime: Infinity });
+      queryClient.setQueryData(keys.keywordsProposal, proposal);
+    },
+  });
+}
+
+/** The last keyword proposal, whichever page asked for it: still going, or failed (its error). */
+export function useLastKeywordsProposal(): { pending: boolean; error: Error | null } {
+  const states = useMutationState({ filters: { mutationKey: PROPOSE_KEYWORDS }, select: (mutation) => mutation.state });
+  // A proposal asked before the onboarding ended is not this page's (its count is set once it starts).
+  const last = states.filter((state) => state.context === undefined || state.context === proposalsForgotten).at(-1);
+  return { pending: last?.status === "pending", error: last?.status === "error" ? last.error : null };
+}
+
+type ProposalReads = { looking_for: string; avoid: string };
+
+/** During the onboarding, asks for the keywords ahead of their step, in the background: once the
+ * profile says what the user looks for, and again when what they look for or avoid changed since,
+ * so that the keywords step finds its suggestions ready. */
+export function useProposeKeywordsAhead() {
+  const queryClient = useQueryClient();
+  const { mutate } = useProposeSearchKeywords();
+  return useCallback(
+    (reads: ProposalReads) => {
+      const last = queryClient.getQueryData<ProposalReads>(keys.keywordsProposalReads);
+      const same = last?.looking_for === reads.looking_for && last.avoid === reads.avoid;
+      if (!reads.looking_for.trim() || same) return;
+      queryClient.setQueryDefaults(keys.keywordsProposalReads, { gcTime: Infinity });
+      queryClient.setQueryData(keys.keywordsProposalReads, reads);
+      mutate();
+    },
+    [queryClient, mutate],
+  );
+}
+
+/** The last keywords the AI proposed in this tab, never fetched: `useProposeSearchKeywords`
+ * puts them here, and a sign-out or the onboarding's end removes them. */
+export function useKeywordsProposal() {
+  return useQuery<Schemas["KeywordsProposal"]>({
+    queryKey: keys.keywordsProposal,
+    queryFn: skipToken,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}
+
+/** Forgets the AI's last keyword suggestions (the onboarding's end). */
+export function useForgetKeywordsProposal() {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    proposalsForgotten += 1;
+    queryClient.removeQueries({ queryKey: keys.keywordsProposal });
+    queryClient.removeQueries({ queryKey: keys.keywordsProposalReads });
+  }, [queryClient]);
+}
+
+/** The runs, newest first, with their totals. */
+export function useRunHistory() {
+  return useQuery({
+    queryKey: keys.runHistory,
+    queryFn: () => unwrap(api.GET("/run-history", { params: { query: { limit: 30 } } })),
+  });
+}
+
+/** The sources of the deployment with their name and logo: the interface knows none itself. */
+export function useSources() {
+  return useQuery({
+    queryKey: keys.sources,
+    queryFn: () => unwrap(api.GET("/sources")),
+    staleTime: Infinity,
+  });
+}
+
+/** OpenRouter's models a step can use, and each step's default: the API reads the list once a day. */
+export function useModelChoices() {
+  return useQuery({
+    queryKey: keys.modelChoices,
+    queryFn: () => unwrap(api.GET("/models")),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** The cities whose name starts with what the user typed, for the home area; none asked for an
+ * empty text. The previous choices stay while the next ones load. */
+function citiesNamed(typed: string) {
+  return unwrap(api.GET("/cities", { params: { query: { query: typed } } }));
+}
+
+export function useCitySearch(query: string) {
+  const typed = query.trim();
+  return useQuery({
+    queryKey: keys.cities(typed),
+    queryFn: typed ? () => citiesNamed(typed) : skipToken,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  });
+}
+
+/** The cities a text names, once its answer lands: the one `useCitySearch` asked for, if on its
+ * way, or a new one. */
+export function useFindCities(): (query: string) => Promise<Schemas["CityInfo"][]> {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (query: string) => {
+      const typed = query.trim();
+      return queryClient.fetchQuery({ queryKey: keys.cities(typed), queryFn: () => citiesNamed(typed), staleTime: Infinity });
+    },
+    [queryClient],
+  );
+}
+
+/** The city of the home area, by its id, to show its name; none asked for no id. */
+export function useCity(cityId: number | null | undefined) {
+  return useQuery({
+    queryKey: keys.city(cityId ?? 0),
+    queryFn: cityId ? () => unwrap(api.GET("/cities/{city_id}", { params: { path: { city_id: cityId } } })) : skipToken,
+    staleTime: Infinity,
+  });
+}
+
+/** A source's name as its module writes it ("Free-Work"), its id until the sources are loaded. */
+export function useSourceName(): (source: string) => string {
+  const { data } = useSources();
+  return useCallback((source: string) => data?.find((info) => info.name === source)?.display_name ?? source, [data]);
+}
+
+/** The first profile: the user's own identity and what they look for, on the defaults. */
+export function useStartOwnProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (start: Schemas["OwnProfileStart"]) => expectNoContent(api.POST("/onboarding/own-profile", { body: start })),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
+/**
+ * The identity a LinkedIn PDF tells, read by the API for what the user looks for (one LLM call,
+ * nothing saved).
+ */
+export function useImportLinkedinPdf() {
+  return useMutation({
+    mutationFn: async ({ pdf, lookingFor }: { pdf: Blob; lookingFor: string }) =>
+      unwrap(api.POST("/identity/from-linkedin-pdf", { body: { pdf_base64: await fileAsBase64(pdf), looking_for: lookingFor } })),
+  });
+}
+
+/** Start again from zero: the API deletes everything of the user's, and every answer kept here goes
+ * with it, so each page asks the API again (the onboarding first, with no profile). Refused, the
+ * banner's run is asked again: a run that started meanwhile shows. */
+export function useStartAgain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => expectNoContent(api.DELETE("/data")),
+    // `clear` notifies no screen: the navigation to the onboarding that follows (StartAgainSection)
+    // remounts every page, so each asks the API again. Never call it without that navigation.
+    onSuccess: () => queryClient.clear(),
+    onError: () => queryClient.invalidateQueries({ queryKey: keys.lastRun }),
+  });
+}
+
+/** Sign in with the app's password: the API sets the session's cookie, and the pages come back. */
+export function useSignIn() {
+  return useMutation({
+    mutationFn: (password: string) => expectNoContent(api.POST("/session", { body: { password } })),
+    onSuccess: reportSignedIn,
+  });
+}
+
+/** Sign this browser out: the API removes its cookie, and the sign-in page replaces the pages. */
+export function useSignOut() {
+  return useMutation({
+    mutationFn: () => expectNoContent(api.DELETE("/session")),
+    onSuccess: reportSignedOut,
+  });
+}
+
+/** The signed-in user, the language they chose and their time zone. */
+export function useUser() {
+  return useQuery({
+    queryKey: keys.user,
+    queryFn: () => unwrap(api.GET("/me")),
+    staleTime: Infinity,
+  });
+}
+
+/** Save the user's time zone with the settings (`lib/time-zone.ts`). */
+export function useSaveTimeZone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (timeZone: string) => unwrap(api.PATCH("/settings", { body: { time_zone: timeZone } })),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(keys.settings, saved);
+      queryClient.setQueryData<Schemas["User"]>(keys.user, (user) => (user ? { ...user, time_zone: saved.time_zone } : user));
+    },
+  });
+}
+
+/** Save the language of the interface with the settings, for every device. */
+export function useSaveLanguage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Two quick switches are saved in order, so the last one stays.
+    scope: { id: "language" },
+    mutationFn: (language: Schemas["LanguageChoice"]["language"]) => unwrap(api.PUT("/me/language", { body: { language } })),
+    onSuccess: ({ language }) =>
+      queryClient.setQueryData<Schemas["User"]>(keys.user, (user) => (user ? { ...user, language } : user)),
+  });
+}
+

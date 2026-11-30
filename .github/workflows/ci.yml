@@ -1,0 +1,125 @@
+name: CI
+
+# The checks of every pull request, and of every push to main (docs/codebase.md, "In CI").
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The jobs only read the repository: the token gets no write access.
+permissions:
+  contents: read
+
+# A newer push to the same pull request supersedes the run in progress; every commit of main is
+# checked to the end.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Named, bash runs with pipefail: a command that fails before a pipe fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Every job runs only in the public repository: a private copy of the tree, whose minutes cost
+# money once the month's free ones are used up, skips them without a runner (docs/decisions.md,
+# "Checks before each commit and in CI").
+jobs:
+  test:
+    if: github.repository == 'Bptmn/IndiJobHunter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          # The API image's uv (Dockerfile), never whatever release is latest: tests/test_compose.py
+          # keeps them equal, so a Dependabot update of the image fails here until this follows.
+          version: "0.13.10"
+      - run: uv lock --check
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -m "not live"
+
+  database:
+    if: github.repository == 'Bptmn/IndiJobHunter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # The compose file's Postgres, by the same digest (tests/test_compose.py keeps them equal: a
+      # Dependabot update of the compose file's digest changes this line too).
+      postgres:
+        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: indijobhunter_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          # The API image's uv (Dockerfile), never whatever release is latest: tests/test_compose.py
+          # keeps them equal, so a Dependabot update of the image fails here until this follows.
+          version: "0.13.10"
+      - run: uv sync --locked
+      # The app's kind of login, owner of its database and not a superuser, so a migration needing
+      # more than ownership fails here as it would on a deployment (docs/database.md).
+      - name: The test database's owner login
+        run: >-
+          psql -h 127.0.0.1 -U postgres -d indijobhunter_test
+          -c "create role app_test login password 'test'"
+          -c "alter database indijobhunter_test owner to app_test"
+        env:
+          PGPASSWORD: test
+      - name: Database tests, none skipped
+        run: |
+          uv run pytest -m database -rs | tee pytest.log
+          # A database test skips without its database: here, that is a broken set-up.
+          if grep -qE "[0-9]+ skipped" pytest.log; then exit 1; fi
+        env:
+          INDIJOBHUNTER_TEST_DATABASE_URL: postgresql://app_test:test@127.0.0.1:5432/indijobhunter_test
+
+  web:
+    if: github.repository == 'Bptmn/IndiJobHunter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: API types in step with the API's schema
+        run: npm run api:types && git diff --exit-code src/api/schema.d.ts
+      - run: npm test
+      - run: npm run build
+
+  images:
+    if: github.repository == 'Bptmn/IndiJobHunter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The whole app from the compose file, its logins, headers and cookie
+        run: scripts/check-images.sh

@@ -1,0 +1,15 @@
+# Search keywords of the example profile (profiles/example.profile.yaml).
+# Written by hand or proposed by `indijobhunter keywords --generate`, then edited freely.
+# Each keyword is its own search in every source that searches by keyword: all the words of a
+# keyword are required, so prefer one or two words ("RAG", "IA générative"). LinkedIn reads a short
+# or common word loosely ("IA" alone, "agent IA", "MCP"): it fills its results with other trades.
+keywords:
+  - intelligence artificielle
+  - LLM
+  - IA générative
+  - AI agents
+  - RAG
+  - LangGraph
+  - LangChain
+  - automatisation
+  - n8n

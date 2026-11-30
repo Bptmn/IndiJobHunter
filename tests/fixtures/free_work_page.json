@@ -1,0 +1,190 @@
+{
+  "@type": "hydra:Collection",
+  "hydra:totalItems": 4236,
+  "hydra:member": [
+    {
+      "@type": "JobPosting",
+      "id": 900001,
+      "title": "Senior Python AI Engineer",
+      "slug": "senior-python-ai-engineer",
+      "description": "<p>Build LLM pipelines for ACME Conseil.</p><p>Stack&nbsp;: Python &amp; LangGraph.</p><ul><li>Design agents</li><li>Ship to prod</li></ul>",
+      "candidateProfile": "<p>8 years of Python.</p>",
+      "companyDescription": "<p>ACME Conseil is a fictional consultancy.</p>",
+      "minDailySalary": 600,
+      "maxDailySalary": 700,
+      "durationValue": 6,
+      "durationPeriod": "month",
+      "remoteMode": "full",
+      "location": {
+        "@type": "Location",
+        "locality": null,
+        "adminLevel1": "Ile-de-France",
+        "country": "France",
+        "label": "France",
+        "shortLabel": "France"
+      },
+      "startsAt": "2026-11-02T00:00:00+01:00",
+      "company": {
+        "@type": "Company",
+        "id": 1,
+        "name": "ACME Conseil",
+        "slug": "acme-conseil"
+      },
+      "job": {
+        "@type": "Job",
+        "id": 1,
+        "nameForUser": "Python developer",
+        "nameForUserSlug": "developpeur-python",
+        "name": "Python developer",
+        "slug": "developpeur-python"
+      },
+      "skills": [
+        {
+          "@type": "Skill",
+          "id": 1,
+          "name": "Python",
+          "slug": "python"
+        },
+        {
+          "@type": "Skill",
+          "id": 2,
+          "name": "LangGraph",
+          "slug": "langgraph"
+        }
+      ],
+      "publishedAt": "2026-10-20T16:50:40+02:00",
+      "locale": "fr_FR",
+      "contracts": [
+        "contractor",
+        "permanent",
+        "volunteer"
+      ]
+    },
+    {
+      "@type": "JobPosting",
+      "id": 900002,
+      "title": "Data Engineer Hybride",
+      "slug": "data-engineer-hybride",
+      "description": "<p>Data platform for Globex.</p>",
+      "candidateProfile": null,
+      "companyDescription": null,
+      "minDailySalary": 500,
+      "maxDailySalary": 550,
+      "durationValue": 3,
+      "durationPeriod": "month",
+      "remoteMode": "partial",
+      "location": {
+        "@type": "Location",
+        "locality": "Lyon",
+        "adminLevel1": "Ile-de-France",
+        "country": "France",
+        "label": "Lyon, France",
+        "shortLabel": "Lyon, France"
+      },
+      "startsAt": null,
+      "company": {
+        "@type": "Company",
+        "id": 2,
+        "name": "Globex",
+        "slug": "globex"
+      },
+      "job": {
+        "@type": "Job",
+        "id": 1,
+        "nameForUser": "Data engineer",
+        "nameForUserSlug": "data-engineer",
+        "name": "Data engineer",
+        "slug": "data-engineer"
+      },
+      "skills": [
+        {
+          "@type": "Skill",
+          "id": 1,
+          "name": "SQL",
+          "slug": "sql"
+        },
+        {
+          "@type": "Skill",
+          "id": 2,
+          "name": "dbt",
+          "slug": "dbt"
+        }
+      ],
+      "publishedAt": "2026-10-20T15:10:00+02:00",
+      "locale": "fr_FR"
+    },
+    {
+      "@type": "JobPosting",
+      "id": 900003,
+      "title": "Mission sans description",
+      "slug": "mission-sans-description",
+      "description": null,
+      "candidateProfile": null,
+      "companyDescription": null,
+      "minDailySalary": null,
+      "maxDailySalary": null,
+      "durationValue": null,
+      "durationPeriod": null,
+      "remoteMode": null,
+      "location": null,
+      "startsAt": null,
+      "company": null,
+      "job": null,
+      "skills": [],
+      "publishedAt": "2026-10-20T12:00:00+02:00",
+      "locale": "fr_FR"
+    },
+    {
+      "@type": "JobPosting",
+      "id": 900004,
+      "title": "Older Platform Engineer",
+      "slug": "older-platform-engineer",
+      "description": "<p>An older offer.</p>",
+      "candidateProfile": null,
+      "companyDescription": null,
+      "minDailySalary": 550,
+      "maxDailySalary": 650,
+      "durationValue": 12,
+      "durationPeriod": "month",
+      "remoteMode": "none",
+      "location": {
+        "@type": "Location",
+        "locality": null,
+        "adminLevel1": "Ile-de-France",
+        "country": "France",
+        "label": "Paris, France",
+        "shortLabel": "Paris, France"
+      },
+      "startsAt": null,
+      "company": {
+        "@type": "Company",
+        "id": 2,
+        "name": "Globex",
+        "slug": "globex"
+      },
+      "job": {
+        "@type": "Job",
+        "id": 1,
+        "nameForUser": "DevOps",
+        "nameForUserSlug": "devops",
+        "name": "DevOps",
+        "slug": "devops"
+      },
+      "skills": [
+        {
+          "@type": "Skill",
+          "id": 1,
+          "name": "Kubernetes",
+          "slug": "kubernetes"
+        }
+      ],
+      "publishedAt": "2026-10-19T09:00:00+02:00",
+      "locale": "fr_FR"
+    }
+  ],
+  "hydra:view": {
+    "@type": "hydra:PartialCollectionView",
+    "hydra:first": "/job_postings?contracts=contractor&itemsPerPage=100&page=1",
+    "hydra:next": "/job_postings?contracts=contractor&itemsPerPage=100&page=2"
+  }
+}

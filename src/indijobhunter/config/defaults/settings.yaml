@@ -1,0 +1,63 @@
+# The defaults of the code for the settings (docs/parameters.md): which sources are on and a model
+# per LLM step. Each source's options default in its module, and the other settings (the
+# relevance threshold, the first run's window, the daily run, the lowest score shown, the archive,
+# the language, the time zone) in config/settings.py. A settings file of the CLI, or the settings
+# the interface saves in the database, hold only what differs from them: a default changed here
+# reaches every one that kept it.
+
+# The sources to read (at least one): which are on. Each source's options (how much it reads)
+# default in its module (`sources/<name>.py`); a change here or in the settings names them under
+# the source, such as `linkedin: {max_detail_requests: 100}`. The contract types and the countries
+# come from the profile.
+sources:
+  free_work:
+    enabled: true
+  linkedin:
+    enabled: true                # LinkedIn's public search, without an account (guest pages); the same search
+                                 # signed in, in the runs of the CLI and the API, when .env holds a session
+                                 # (docs/sources.md).
+                                 # LinkedIn's terms forbid automated collection: disable it if you do not want that risk.
+  codeur:
+    enabled: true                # Client projects of Codeur.com, every new one (it does not read the keywords)
+  collective:
+    enabled: true                # Collective.work: its own missions and offers gathered from other sites
+  freelancermap:
+    enabled: true                # freelancermap: IT contract projects, mostly Germany, some in English
+  himalayas:
+    enabled: true                # Himalayas: remote jobs, many contracts open to Europe, public API
+  welcome_to_the_jungle:
+    enabled: true                # Welcome to the Jungle: the public API of its job preview, no account
+  upwork:
+    enabled: true                # Upwork: its public job search, signed out, through a browser's
+                                 # fingerprint (docs/sources.md). Disable it if you do not want that risk.
+
+# One model per LLM step, by its OpenRouter id, with a fallback; the six steps are required. They
+# were chosen for good quality at a low cost, by the model benchmark for the offer steps
+# (docs/models-and-costs.md): another model can change what a run costs a lot. A model that
+# rejects a forced tool call (such as anthropic/claude-sonnet-5.5) takes
+# `structured_output: json_schema`.
+models:
+  triage_summary:                # Sums up the user's recent triage for the score (API runs only)
+    model: anthropic/claude-haiku-5.5
+    fallback:
+      model: openai/gpt-6-luna
+  relevance:                     # Chosen by the benchmark of 2026-10-26 (docs/models-and-costs.md)
+    model: openai/gpt-6-luna
+    fallback:
+      model: deepseek/deepseek-v4-flash
+  extract:
+    model: openai/gpt-6-luna
+    fallback:
+      model: anthropic/claude-haiku-5.5
+  search_keywords:               # Proposes the profile's keywords (only on request)
+    model: anthropic/claude-haiku-5.5
+    fallback:
+      model: openai/gpt-6-luna
+  profile_import:                # Reads a LinkedIn PDF into the profile's identity
+    model: openai/gpt-6-luna
+    fallback:
+      model: anthropic/claude-haiku-5.5
+  score:
+    model: deepseek/deepseek-v4.1-flash
+    fallback:
+      model: mistralai/mistral-large-4-0

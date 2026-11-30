@@ -1,0 +1,97 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { en as messages } from "@/i18n/en";
+import { OnboardingPage } from "@/pages/onboarding/onboarding-page";
+import { user } from "@/test/user";
+import { answerApi, json, sentRequests } from "@/test/fake-api";
+
+const text = messages.onboarding;
+
+function renderOwnProfileStep() {
+  answerApi(() => json({ detail: "no profile yet" }, 404));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/onboarding?step=profile"]}>
+        <OnboardingPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("the onboarding's own profile", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows the profile's fields once the user chooses to fill them by hand", async () => {
+    renderOwnProfileStep();
+    const byHand = await screen.findByRole("button", { name: text.fillByHand });
+    expect(screen.queryByLabelText(messages.profile.identity.name)).toBeNull();
+
+    fireEvent.click(byHand);
+    expect(screen.getByLabelText(messages.profile.identity.name)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: text.fillByHand })).toBeNull();
+  });
+
+  it("leads to the next step from a banner at the top and at the foot", async () => {
+    renderOwnProfileStep();
+    expect(await screen.findAllByRole("button", { name: text.next })).toHaveLength(2);
+  });
+
+  it.each([
+    ["BE", { countries: ["BE"], residence_country: "BE" }],
+    // A profile that shows no country: the browser's language decides, as without an import.
+    [null, { countries: ["DE"], residence_country: "DE" }],
+  ])("starts where the user lives and the offers' location at the LinkedIn profile's country (%s)", async (imported, sent) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-DE"]);
+    renderOwnProfileStep();
+    const identity = { name: "Sam Lee", title: "Data engineer", summary: "", skills: ["dbt"], experiences: [], languages: ["en"] };
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    answerApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/identity/from-linkedin-pdf")
+        return json({ identity, residence_country: imported, looking_for: "- Data platforms", avoid: "- Reporting only", cost: { step: "profile_import", model: "m" } });
+      if (path === "/onboarding/own-profile") return new Response(null, { status: 204 });
+      if (path === "/profile/keywords/generate") return json({ keywords: ["dbt"], title_exclusions: [], cost: { step: "search_keywords", model: "m" } });
+      if (path === "/me") return json(user());
+      return json({ detail: "no profile yet" }, 404);
+    });
+
+    const pdf = new File(["%PDF-1.4 profile"], "Profile.pdf", { type: "application/pdf" });
+    fireEvent.drop(await screen.findByText(messages.linkedinImport.drop), { dataTransfer: { files: [pdf] } });
+    // The window says the analysis is done, then closes itself and "Who you are" comes into view.
+    expect(await screen.findByRole("dialog", { name: messages.linkedinImport.analysed })).toBeTruthy();
+    await screen.findByDisplayValue("Sam Lee", undefined, { timeout: 3000 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(scrolled.mock.contexts.some((element) => (element as Element).id === "who-you-are")).toBe(true));
+    fireEvent.click(screen.getAllByRole("button", { name: text.next })[0]!);
+
+    await waitFor(() => expect(sentRequests.some((request) => new URL(request.url).pathname === "/onboarding/own-profile")).toBe(true));
+    const start = sentRequests.find((request) => new URL(request.url).pathname === "/onboarding/own-profile");
+    // The missions guessed are saved with the profile, for the next step to show them.
+    expect(await start?.json()).toMatchObject({ ...sent, looking_for: "- Data platforms", avoid: "- Reporting only" });
+    // The keywords are asked for at once, ready when their step comes.
+    await waitFor(() => expect(sentRequests.some((request) => new URL(request.url).pathname === "/profile/keywords/generate")).toBe(true));
+    await waitFor(() => expect(sessionStorage.getItem("indijobhunter.criteria-guessed")).toBe("1"));
+  });
+});
+
+describe("a profile that could not be loaded", () => {
+  it("says so, instead of offering to create one", async () => {
+    answerApi(() => json({ detail: "down" }, 502));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/onboarding"]}>
+          <OnboardingPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(messages.profile.loadFailed)).toBeTruthy();
+    expect(screen.getByRole("button", { name: messages.offers.retry })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: text.fillByHand })).toBeNull();
+  });
+});

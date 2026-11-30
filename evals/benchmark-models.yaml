@@ -1,0 +1,32 @@
+# Models compared by `indijobhunter benchmark-models` (OpenRouter ids, docs/models-and-costs.md).
+# The reference answers every step once; each candidate is compared with it.
+# Each must have a provider that keeps nothing and takes a tool call (OpenRouter's zero-data-
+# retention endpoints, docs/privacy.md), as every call asks for one.
+reference: anthropic/claude-sonnet-5.5
+
+# Models that reject a forced tool call and need the JSON-schema format.
+json_schema:
+  - anthropic/claude-sonnet-5.5
+
+relevance:
+  - anthropic/claude-haiku-5.5
+  - openai/gpt-6-luna                   # in production
+  - openai/gpt-oss-20b
+  - mistralai/mistral-small-3.2-24b-instruct
+  - google/gemma-3-12b-it
+  - deepseek/deepseek-v4-flash
+
+extract:
+  - anthropic/claude-haiku-5.5
+  - openai/gpt-6-luna                   # in production
+  - openai/gpt-oss-20b
+  - mistralai/mistral-small-3.2-24b-instruct
+  - deepseek/deepseek-v4-flash
+  - z-ai/glm-5.3-flash
+
+score:
+  - deepseek/deepseek-v4.1-flash        # in production
+  - deepseek/deepseek-v4-flash
+  - anthropic/claude-haiku-5.5
+  - openai/gpt-6-luna
+  - mistralai/mistral-small-3.2-24b-instruct

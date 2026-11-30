@@ -1,0 +1,64 @@
+{
+ "data": {
+  "paging": {"total": 212, "count": 5, "start": 0, "$type": "com.linkedin.restli.common.CollectionMetadata"},
+  "elements": [
+   {"jobCardUnion": {"*jobPostingCard": "urn:li:fsd_jobPostingCard:(9100000001,JOBS_SEARCH)"}, "$type": "com.linkedin.voyager.dash.jobs.JobCard"},
+   {"jobCardUnion": {"*jobPostingCard": "urn:li:fsd_jobPostingCard:(9100000002,JOBS_SEARCH)"}, "$type": "com.linkedin.voyager.dash.jobs.JobCard"},
+   {"jobCardUnion": {"*jobPostingCard": "urn:li:fsd_jobPostingCard:(9100000003,JOBS_SEARCH)"}, "$type": "com.linkedin.voyager.dash.jobs.JobCard"},
+   {"jobCardUnion": {"*jobPostingCard": "urn:li:fsd_jobPostingCard:(9100000004,JOBS_SEARCH)"}, "$type": "com.linkedin.voyager.dash.jobs.JobCard"},
+   {"jobCardUnion": {"*jobPostingCard": "urn:li:fsd_jobPostingCard:(9100000005,JOBS_SEARCH)"}, "$type": "com.linkedin.voyager.dash.jobs.JobCard"}
+  ],
+  "$type": "com.linkedin.restli.common.CollectionResponse"
+ },
+ "included": [
+  {
+   "entityUrn": "urn:li:fsd_jobPostingCard:(9100000001,JOBS_SEARCH)",
+   "jobPostingTitle": "Agent Builder - Freelance",
+   "primaryDescription": {"text": "Kelvane Systèmes"},
+   "secondaryDescription": {"text": "France (Remote)"},
+   "footerItems": [
+    {"type": "PROMOTED", "text": {"text": "Promoted"}},
+    {"type": "LISTED_DATE", "timeAt": 1792569600000},
+    {"type": "EASY_APPLY_TEXT", "text": {"text": "Easy Apply"}}
+   ],
+   "$type": "com.linkedin.voyager.dash.jobs.JobPostingCard"
+  },
+  {
+   "entityUrn": "urn:li:fsd_jobPostingCard:(9100000002,JOBS_SEARCH)",
+   "jobPostingTitle": "  Data   Engineer ",
+   "primaryDescription": {"text": "Orvanne Data"},
+   "secondaryDescription": {"text": "Paris, Île-de-France, France (Hybrid)"},
+   "footerItems": [{"type": "LISTED_DATE", "timeAt": 1792535400000}],
+   "$type": "com.linkedin.voyager.dash.jobs.JobPostingCard"
+  },
+  {
+   "entityUrn": "urn:li:fsd_jobPostingCard:(9100000003,JOBS_SEARCH)",
+   "jobPostingTitle": "LLM Engineer",
+   "primaryDescription": {"text": "Brisemer Labs"},
+   "secondaryDescription": {"text": "Lyon, Auvergne-Rhône-Alpes, France"},
+   "footerItems": [],
+   "$type": "com.linkedin.voyager.dash.jobs.JobPostingCard"
+  },
+  {
+   "entityUrn": "urn:li:fsd_jobPostingCard:(9100000005,JOBS_SEARCH)",
+   "primaryDescription": {"text": "Untitled Card Co"},
+   "secondaryDescription": {"text": "France (Remote)"},
+   "$type": "com.linkedin.voyager.dash.jobs.JobPostingCard"
+  },
+  {
+   "entityUrn": "urn:li:fsd_jobPostingCard:(9100000001,JOB_DETAILS)",
+   "$type": "com.linkedin.voyager.dash.jobs.JobPostingCard"
+  },
+  {
+   "entityUrn": "urn:li:fsd_jobPosting:9100000001",
+   "title": "Agent Builder - Freelance",
+   "repostedJob": false,
+   "$type": "com.linkedin.voyager.dash.jobs.JobPosting"
+  },
+  {
+   "entityUrn": "urn:li:fsd_company:9200000001",
+   "name": "Kelvane Systèmes",
+   "$type": "com.linkedin.voyager.dash.organization.Company"
+  }
+ ]
+}

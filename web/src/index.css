@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens. Flat surfaces (fills, no borders or shadows), large radii, one green accent.
+ * `primary` fills what can be clicked; `brand` is the accent as text, readable on every
+ * surface; `brand-soft` tints a surface. The score's lowest band has its own ring token (see
+ * ScoreBadge).
+ */
+:root {
+  --radius: 1rem;
+  --background: #eef2ef;
+  --foreground: #142019;
+  --card: #ffffff;
+  --card-foreground: #142019;
+  --popover: #ffffff;
+  --popover-foreground: #142019;
+  --primary: #17785d;
+  --primary-hover: #11664f;
+  --primary-foreground: #ffffff;
+  --secondary: #e4eae6;
+  --secondary-foreground: #142019;
+  --muted: #e4eae6;
+  --muted-foreground: #55625a;
+  --accent: #e0e7e2;
+  --accent-foreground: #142019;
+  --destructive: #b42318;
+  --border: #dce3de;
+  --input: #e4eae6;
+  --ring: #17785d;
+  --brand: #17785d;
+  --brand-soft: #dcefe6;
+  --warning: #8f4e00;
+  --score-ring-low: #b5c0b9;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #55625a;
+  --sidebar-primary: #17785d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dcefe6;
+  --sidebar-accent-foreground: #17785d;
+  --sidebar-border: #dce3de;
+  --sidebar-ring: #17785d;
+}
+
+.dark {
+  --background: #0e1311;
+  --foreground: #e8eeea;
+  --card: #161d19;
+  --card-foreground: #e8eeea;
+  --popover: #161d19;
+  --popover-foreground: #e8eeea;
+  --primary: #1a7f62;
+  --primary-hover: #209070;
+  --primary-foreground: #ffffff;
+  --secondary: #1f2823;
+  --secondary-foreground: #e8eeea;
+  --muted: #1f2823;
+  --muted-foreground: #9daaa2;
+  --accent: #232d27;
+  --accent-foreground: #e8eeea;
+  --destructive: #f0857a;
+  --border: #26302a;
+  --input: #1f2823;
+  --ring: #5cc9a2;
+  --brand: #5cc9a2;
+  --brand-soft: #183128;
+  --warning: #eab06a;
+  --score-ring-low: #46534b;
+  --sidebar: #161d19;
+  --sidebar-foreground: #9daaa2;
+  --sidebar-primary: #1a7f62;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #183128;
+  --sidebar-accent-foreground: #5cc9a2;
+  --sidebar-border: #26302a;
+  --sidebar-ring: #5cc9a2;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-warning: var(--warning);
+  --color-score-ring-low: var(--score-ring-low);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "data": {
+    "results": {
+      "projects": [
+        {
+          "id": "ckzz0000000000000000003",
+          "slug": "consultant-automatisation-n8n-crm-ab12",
+          "name": "Consultant automatisation n8n & CRM",
+          "description": "<p>Nous recherchons un(e) <strong>consultant(e) automatisation</strong> pour connecter notre CRM et notre outil d'emailing avec n8n.</p><ul><li>Workflows de synchronisation</li><li>Agent IA de qualification des prospects</li></ul>",
+          "budgetBrief": "600€ / jour",
+          "workPreferences": [
+            "REMOTE"
+          ],
+          "expirationDate": "2026-11-15T22:00:00.000Z",
+          "isPermanentContract": false,
+          "contractTypes": [
+            "FREELANCE"
+          ],
+          "projectTypes": [
+            "CRM",
+            "AUTOMATION"
+          ],
+          "language": "fr",
+          "scrappedUrl": null,
+          "publishedAt": "2026-10-21T15:00:00.000Z",
+          "company": {
+            "name": "Exemple Conseil"
+          },
+          "location": {
+            "fullNameFrench": "Lyon, France"
+          }
+        },
+        {
+          "id": "ckzz0000000000000000002",
+          "slug": "developpeur-agents-ia-cd34",
+          "name": "Développeur agents IA (IT) / Freelance",
+          "description": "<p>Mission de développement d'agents IA avec LangGraph pour un client du secteur bancaire.</p>",
+          "budgetBrief": null,
+          "workPreferences": [
+            "ON_SITE"
+          ],
+          "expirationDate": null,
+          "isPermanentContract": false,
+          "contractTypes": [
+            "FREELANCE"
+          ],
+          "projectTypes": [],
+          "language": "fr",
+          "scrappedUrl": "https://www.free-work.com/fr/tech-it/job-mission/developpeur-agents-ia",
+          "publishedAt": "2026-10-21T00:00:00.000Z",
+          "company": {
+            "name": "Exemple ESN"
+          },
+          "location": {
+            "fullNameFrench": "Paris, France"
+          }
+        },
+        {
+          "id": "ckzz0000000000000000001",
+          "slug": "chef-de-projet-no-code-ef56",
+          "name": "Chef de projet no-code",
+          "description": "<p>Pilotage d'outils internes construits avec Airtable et Make.</p>",
+          "budgetBrief": null,
+          "workPreferences": [
+            "REMOTE",
+            "HYBRID"
+          ],
+          "expirationDate": null,
+          "isPermanentContract": false,
+          "contractTypes": [
+            "CONTRACT"
+          ],
+          "projectTypes": [
+            "NO_CODE"
+          ],
+          "language": "fr",
+          "scrappedUrl": null,
+          "publishedAt": "2026-10-20T08:00:00.000Z",
+          "company": {
+            "name": "confidentiel"
+          },
+          "location": null
+        }
+      ],
+      "pagination": {
+        "total": 3
+      }
+    }
+  }
+}

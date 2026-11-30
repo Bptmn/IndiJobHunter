@@ -1,0 +1,75 @@
+# Dependency updates as pull requests (docs/security.md, "Supply chain"): minor and patch
+# updates of an ecosystem come grouped in one pull request a month; major ones come one by one.
+# They go into `main`, GitHub's default branch, where Dependabot reads this file and every pull
+# request goes (AGENTS.md, "Git").
+# A release is proposed only once it is a week old (`cooldown`), in every ecosystem: by then a
+# hijacked one is usually caught, and a deployment may follow each merge into `main`. Version
+# updates only; a security update comes at once.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      web:
+        update-types: [minor, patch]
+    ignore:
+      # Held back: typescript-eslint does not support TypeScript 7 yet.
+      # Remove once it does.
+      - dependency-name: typescript
+        versions: [">=7"]
+  # The images by tag and digest: a tag rebuilt (a base image's security fixes, a patch release)
+  # comes as a new digest.
+  - package-ecosystem: docker
+    directories: [/, /web]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Held back: Python's version is set for the whole project (pyproject.toml, mypy, CI), not
+      # in the API's image alone (docs/decisions.md, "Dependency updates"). A new one is taken by
+      # hand, everywhere; its tag's new digests still come.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+    groups:
+      images:
+        update-types: [minor, patch]
+  # The database's image, in the compose file.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Held back: a new major of Postgres cannot open the data of the last one: it needs a dump and
+      # a restore into a new volume, and from 18 the image mounts its volume elsewhere
+      # (docs/deployment.md, "Backups"). Taken by hand.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+    groups:
+      database:
+        update-types: [minor, patch]
+  # The actions the CI workflow pins by commit.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]

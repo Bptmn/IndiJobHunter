@@ -1,0 +1,26 @@
+# Example settings of the CLI. Copy this file to settings.yaml (ignored by git), then adapt it.
+# A key left out takes its default: which sources are on and the models in
+# src/indijobhunter/config/defaults/settings.yaml, each source's options in its module
+# (src/indijobhunter/sources/), the others in config/settings.py; write here
+# only what you change, with its full path (a source's option under `sources.<name>`, a step's
+# model under `models.<step>`). Every key is validated: a typo is reported with its path
+# (docs/parameters.md). The API keeps its settings in its database instead, set in the interface.
+
+# For instance, a source switched off and another reading less:
+# sources:
+#   upwork:
+#     enabled: false
+#   linkedin:
+#     max_results_per_keyword: 15
+
+# Or a step's model, by its OpenRouter id (https://openrouter.ai/models). The defaults were chosen
+# for good quality at a low cost (the model benchmark for the offer steps): another model can
+# change what a run costs a lot.
+# models:
+#   score:
+#     model: mistralai/mistral-large-4-0
+
+# Output modules, in order: one folder per run in output/, and a summary in the terminal.
+sinks:
+  - json_files
+  - console
