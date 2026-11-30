@@ -63,6 +63,7 @@ key=${config#*Bearer }
 key=${key%\\"*}
 echo "key checked: $key" >>"$LOG"
 [ -z "${OPENROUTER_UNREACHABLE:-}" ] || { printf 000; exit 7; }
+[ -z "${FIREWALL_403:-}" ] || { printf 403; exit 0; }
 if [ "$key" = "${REFUSED_KEY:-}" ]; then printf 401; else printf 200; fi
 """
 
@@ -401,11 +402,21 @@ def test_a_refused_key_with_no_terminal_warns_and_starts_the_app(repository: Rep
     assert "BUILDX=1 compose up -d --build --wait" in repository.calls()
 
 
-def test_openrouter_out_of_reach_asks_nothing_and_starts_the_app(repository: Repository) -> None:
+@pytest.mark.parametrize(
+    "answer",
+    [{"OPENROUTER_UNREACHABLE": "1"}, {"FIREWALL_403": "1"}],
+    ids=["out of reach", "a 403 on the way"],
+)
+def test_a_key_that_cannot_be_checked_asks_nothing_and_starts_the_app(
+    repository: Repository, answer: dict[str, str]
+) -> None:
     repository.env_file.write_text("OPENROUTER_API_KEY=a-key\n", "utf-8")
-    done = repository.start(OPENROUTER_UNREACHABLE="1")
+    # A terminal with nothing typed: asking for a key would wait, and the test would time out.
+    done = repository.start("", **answer)
     assert done.returncode == 0, done.stderr
-    assert "could not be reached" in done.stdout
+    assert "could not be checked" in done.stdout
+    assert "refuses" not in done.stdout + done.stderr
+    assert repository.value("OPENROUTER_API_KEY") == "a-key"
     assert "BUILDX=1 compose up -d --build --wait" in repository.calls()
 
 

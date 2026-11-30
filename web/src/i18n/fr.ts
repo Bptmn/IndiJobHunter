@@ -626,7 +626,7 @@ export const fr: Messages = {
     firstRunWindow: "Jusqu’où il remonte",
     firstRunDays: "Remonter de",
     firstRunDaysHint: "Les offres publiées sur chaque site dans ce délai, une semaine au plus.",
-    dailyRunNote: "Le passage quotidien n’a lieu que si l’app tourne : l’ordinateur ou le serveur qui l’héberge doit être allumé, avec Docker démarré, à cette heure-là.",
+    dailyRunNote: "Le passage quotidien n’a lieu que si l’app tourne : garde allumé l’ordinateur ou le serveur qui l’héberge, avec Docker démarré. Un passage manqué pendant qu’il était éteint démarre dès que l’app tourne de nouveau ce jour-là.",
     startFirstRun: "Lancer le premier passage",
     next: "Passer à l’étape suivante",
     back: "Étape précédente",

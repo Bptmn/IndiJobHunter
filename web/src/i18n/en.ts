@@ -642,7 +642,7 @@ export const en = {
     firstRunWindow: "How far back it reads",
     firstRunDays: "Read back",
     firstRunDaysHint: "The offers published on each site in that time, a week at most.",
-    dailyRunNote: "The daily run takes place only while the app runs: the computer or server that hosts it must be on, with Docker started, at that time.",
+    dailyRunNote: "The daily run takes place only while the app runs: keep the computer or server that hosts it on, with Docker started. A day's run missed while it was off starts as soon as the app runs again that day.",
     startFirstRun: "Start the first run",
     next: "Go to the next step",
     back: "Previous step",
