@@ -180,21 +180,33 @@ project=${project:-indijobhunter}
 delete_database="INDIJOBHUNTER_DATABASE_PASSWORD=- INDIJOBHUNTER_APP_PASSWORD=- docker compose down -v"
 if [ -z "$(configured_value INDIJOBHUNTER_DATABASE_PASSWORD)" ] &&
   docker volume inspect "${project}_database" >/dev/null 2>&1; then
+  # The volume lives in Docker's storage, not in this folder, under a name every copy shares
+  # (docs/deployment.md, "Where the data lives"): say where it most likely comes from, and the
+  # ways to keep its data before the one that deletes it.
   if [ ! -t 0 ]; then
-    fail "INDIJOBHUNTER_DATABASE_PASSWORD is empty, but the database already exists (the volume" \
-      "${project}_database), and it keeps the password of its first start. Either put that" \
-      "password back in .env; or, if that database is another copy of the app's, give this copy" \
-      "a name of its own, COMPOSE_PROJECT_NAME=<a name> in .env; or, to start from nothing and" \
-      "lose its data, run in $PWD: $delete_database"
+    fail "INDIJOBHUNTER_DATABASE_PASSWORD is empty, but the database ${project}_database already" \
+      "exists on this machine. Docker keeps it outside this folder, so it is most likely another" \
+      "copy's of the app, or an earlier install's whose .env was deleted, and it keeps the" \
+      "password of its first start. To keep its data, then run ./start.sh again:" \
+      "- put its password back in .env;" \
+      "- or set a new one through its container (docs/deployment.md, \"Where the data lives\");" \
+      "- or give this copy a database of its own: COMPOSE_PROJECT_NAME=<a name> in .env." \
+      "To start from nothing and lose its data, run in $PWD: $delete_database"
   fi
   section "💾 A database whose password is lost"
-  say "   The database ${project}_database exists, but INDIJOBHUNTER_DATABASE_PASSWORD is empty in" \
-    "   .env, and the database keeps the password of its first start: a new one would not open it." \
-    "   Type reset to delete that database and start from zero, or press Enter to stop and put its" \
-    "   password back in .env (another copy of the app: COMPOSE_PROJECT_NAME=<a name> in .env)."
+  say "   The database ${project}_database already exists on this machine. Docker keeps it" \
+    "   outside this folder, so it is most likely another copy's of the app, or an earlier" \
+    "   install's whose .env was deleted. It keeps the password of its first start, and" \
+    "   INDIJOBHUNTER_DATABASE_PASSWORD is empty in .env: a new password would not open it." \
+    "   Type reset to delete that database and start from zero, or press Enter to stop with" \
+    "   nothing changed."
   printf '   Your choice: '
   read -r choice || choice=""
-  [ "$choice" = reset ] || fail "Stopped: nothing was changed."
+  [ "$choice" = reset ] || fail "Stopped: nothing was changed." \
+    "To keep that database's data, then run ./start.sh again:" \
+    "- put its password back in .env;" \
+    "- or set a new one through its container (docs/deployment.md, \"Where the data lives\");" \
+    "- or give this copy a database of its own: COMPOSE_PROJECT_NAME=<a name> in .env."
   INDIJOBHUNTER_DATABASE_PASSWORD=- INDIJOBHUNTER_APP_PASSWORD=- docker compose down -v \
     >/dev/null 2>&1 || fail "The database could not be deleted. From $PWD: $delete_database"
   say "   ✓ The database is deleted: the app starts again from zero."
