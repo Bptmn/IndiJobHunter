@@ -110,11 +110,11 @@ Each keyword is its own search in every source that searches by keyword, and the
 uv run indijobhunter keywords --profile profiles/me.profile.yaml --settings settings.yaml --generate
 ```
 
-When the list changes, the sources that search by keyword read their lookback window again (`first_run_lookback_days`), so offers published before a new keyword existed are found; a change of the profile has every source read it again, and the offers a former profile excluded are judged again ([memory](memory.md#what-memory-holds)). Each source remembers the list it last read its whole window with: while a source failed, stopped at its page limit or left offers in error to retry, that source reads the window again on the next run, and a source left out of a run catches up once it is back.
+When the list changes, the sources that search by keyword read the last day again (`DEFAULT_LOOKBACK_DAYS`), so offers published before a new keyword existed are found; a change of the profile has every source read it again, and the offers a former profile excluded are judged again ([memory](memory.md#what-memory-holds)). Each source remembers the list it last read its whole window with: while a source failed, stopped at its page limit or left offers in error to retry, that source reads the window again on the next run, and a source left out of a run catches up once it is back.
 
 ## The settings
 
-One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the first run's window, the daily run and its time, the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
+One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time, the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
 
 ### Defaults and overrides
 
@@ -125,7 +125,6 @@ Every setting has a default in the code, and one only: [`config/defaults/setting
 | `sources.<name>` | every source on | Each source's options ([sources](sources.md)): `enabled`, a boolean (`enabled: false` switches a source off), and numbers that size what it reads, each between the bounds its module sets (`number_options`), as a click on the Sources page may set them. At least one source. |
 | `models.<step>` | one per step: the [benchmark](models-and-costs.md#model-benchmark)'s choice for the offer steps | The step's model by its OpenRouter id (`model`, optionally `structured_output`), with its fallback; every step has one. Another model can change a lot what a run costs ([models and costs](models-and-costs.md)). |
 | `relevance_prefilter.threshold` | 5 | The light relevance filter: offers rated below the threshold (0 to 10) are excluded. An offer rated on the summary its source lists is rated again on its full text and its source's facts, after its detail page, with the same threshold. |
-| `first_run_lookback_days` | 1 | How far back a source reads without a cursor (first run, a changed profile, new keywords), the same for every source: the last 24 hours, what a daily run reads. 7 days at most (`MAX_LOOKBACK_DAYS`), which also bounds a source whose cursor is older, after a pause of the runs: a run never reads further back ([costs](models-and-costs.md#costs)). |
 | `daily_run_enabled` | false | Whether the API starts the daily run ([API](api.md#the-daily-run)); runs on demand stay. Off until the user switches it on, as a run spends their model credit. |
 | `daily_run_time` | `07:00` | Time of the daily run, in `time_zone`, without an offset. |
 | `time_zone` | none: UTC | The user's time zone, an IANA name (`Europe/Paris`), which the time of the daily run, the morning report's and the inbox's offers new today follow; the interface saves the browser's at the first visit, the Settings page changes it. A name the system does not know is refused. A country does not give it (the United States hold six), so it is not taken from the profile. |
@@ -135,7 +134,7 @@ Every setting has a default in the code, and one only: [`config/defaults/setting
 | `output_dir` | `output` | Folder of the `json_files` output. |
 | `sinks` | `[json_files, console]` | A CLI run's output modules, in order. May be empty: the run still returns its result. See [outputs](outputs.md). |
 
-The run reads the sources, the models, the threshold, the first run's window and, in the CLI, the outputs; the others act around it: the inbox reads the lowest score shown and when offers move to its archive, the API's scheduler the daily run and the time zone, which the morning report and the inbox's new offers follow too, the interface the language. None of them reaches the LLM steps' texts, always in English.
+The run reads the sources, the models, the threshold and, in the CLI, the outputs; the others act around it: the inbox reads the lowest score shown and when offers move to its archive, the API's scheduler the daily run and the time zone, which the morning report and the inbox's new offers follow too, the interface the language. None of them reaches the LLM steps' texts, always in English.
 
 A setting or a source removed or renamed in the code takes what is stored of it along, in the same change: a migration rewrites the stored overrides of every install, and no reader of the former name is kept ([decision](decisions.md#what-an-update-does-to-an-installs-data)). A source the code does not know is refused, switched off or not, so a typo never leaves a source read.
 
@@ -156,7 +155,7 @@ The API has no settings file: its settings live in its database, the single row 
 - `PUT /me/language` changes the language the same way, for the interface's switch ([API](api.md#user)).
 - The settings name the sources and the models, never a key: the secrets stay in `.env` ([environment](#environment)).
 
-Two pages of the interface set every setting but the CLI's: the Sources page, the sources' switches and, folded under each, its options (their labels, hints and bounds from `GET /sources`); the Settings page, the daily run, the first run's window and the relevance threshold, the offers shown, each step's model and its fallback, picked from [OpenRouter's list](models-and-costs.md#openrouters-list), the time zone and the language ([screens](interface.md#screens)). With the API, the profile and its keywords live in the database too ([database](database.md)), and `PostgresParameterStore` also reads the user's decisions of the last two weeks in the inbox for the run's [triage summary](run-graph.md#the-summary-of-the-triage).
+Two pages of the interface set every setting but the CLI's: the Sources page, the sources' switches and, folded under each, its options (their labels, hints and bounds from `GET /sources`); the Settings page, the daily run and the relevance threshold, the offers shown, each step's model and its fallback, picked from [OpenRouter's list](models-and-costs.md#openrouters-list), the time zone and the language ([screens](interface.md#screens)). With the API, the profile and its keywords live in the database too ([database](database.md)), and `PostgresParameterStore` also reads the user's decisions of the last two weeks in the inbox for the run's [triage summary](run-graph.md#the-summary-of-the-triage).
 
 ## Environment
 

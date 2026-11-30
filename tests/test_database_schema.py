@@ -15,8 +15,10 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 from psycopg import errors
+from psycopg.types.json import Jsonb
 
 import indijobhunter.database
+from indijobhunter.config.settings import settings_from
 from indijobhunter.database import DatabaseNewerThanCodeError, apply_migrations, migrations
 from indijobhunter.domain.triage import DismissalReason
 from indijobhunter.memory import SeenOffer
@@ -311,6 +313,19 @@ def test_memory_s_records_get_the_profile_that_excluded_them(database_url: str) 
         excluded_under = seen("excluded").excluded_under
         assert excluded_under is not None and len(excluded_under) != 64  # no sha256: judged again
         assert store.get(("profile", "collected_keywords"), "free_work") is None
+
+
+def test_the_settings_lose_how_far_back_a_first_run_read(database_url: str) -> None:
+    """`0004` removes `first_run_lookback_days`, a setting no longer, from the settings stored, and
+    keeps every other value, which the code then reads. Run twice, it changes nothing."""
+    migration = next(path for path in migrations() if path.name.startswith("0004_"))
+    stored = {"first_run_lookback_days": 3, "archive_after_days": 5}
+    _execute(database_url, "insert into app.settings (overrides) values (%s)", Jsonb(stored))
+    for _ in range(2):
+        _execute(database_url, migration.read_text())
+    [(overrides,)] = _execute(database_url, "select overrides from app.settings")
+    assert overrides == {"archive_after_days": 5}
+    assert settings_from(overrides).archive_after_days == 5  # the shape the code reads
 
 
 def test_a_migration_that_fails_leaves_the_database_as_it_was(

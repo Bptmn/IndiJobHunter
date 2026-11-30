@@ -516,9 +516,7 @@ export const fr: Messages = {
     timeZone: "Fuseau horaire",
     timeZoneHint: "Là où tu es : l’heure du passage quotidien et les offres marquées nouvelles du jour le suivent.",
     collection: "Collecte",
-    collectionHint: "Jusqu’où remonte un premier passage, et quelles nouvelles offres sont lues en entier.",
-    firstRunWindow: "Un premier passage remonte",
-    firstRunWindowHint: "Jusqu’où un site est lu la première fois, ou après un changement de votre profil ou de vos mots-clés ; les passages suivants ne lisent que les nouveautés.",
+    collectionHint: "Quelles nouvelles offres sont lues en entier.",
     relevance: "Pertinence minimale",
     relevanceHint: "Chaque nouvelle offre est notée de 0 à 10 selon ce que tu cherches ; celles notées en dessous sont écartées avant d’être lues en entier.",
     models: "Modèles",
@@ -605,7 +603,7 @@ export const fr: Messages = {
   onboarding: {
     title: "Bienvenue",
     intro:
-      "IndiJobHunter lit chaque jour les missions freelance de plusieurs sites, écarte ce qui ne correspond pas à ton profil et note le reste. Pour commencer, ton profil, en quatre étapes : qui tu es, tes critères de recherche, tes mots-clés et les sites à lire.",
+      "IndiJobHunter lit chaque jour les missions freelance de plusieurs sites, écarte ce qui ne correspond pas à ton profil et note le reste. Pour commencer, cinq étapes : qui tu es, tes critères de recherche, tes mots-clés, les sites à lire et ton premier passage.",
     startFailed: "Le profil n’a pas pu être créé. Réessaie.",
     step: (number: number, count: number) => `Étape ${number} sur ${count}`,
     profileStep: "Ton profil",
@@ -621,12 +619,16 @@ export const fr: Messages = {
       "Ce que tu cherches et évites, ta rémunération et où tu travailles : l’IA propose ensuite tes mots-clés à partir de là. Peu d’inspiration ? Pas d’inquiétude : tout reste modifiable, et tu affineras au fil des offres que tu verras.",
     sourcesStep: "Tes sources",
     sourcesIntro: "Les sites que tes passages lisent : active ceux où tes missions sont publiées. Tu pourras les changer plus tard, avec leurs options, sur la page Sources.",
+    firstRunStep: "Ton premier passage",
+    firstRunIntro:
+      "Choisis jusqu’où remonte ton premier passage, puis lance-le : tu retrouves ses offres triées et notées dans Offres. Les passages suivants ne lisent que les nouveautés.",
+    firstRunWindow: "Jusqu’où il remonte",
+    firstRunDays: "Remonter de",
+    firstRunDaysHint: "Les offres publiées sur chaque site dans ce délai, une semaine au plus.",
+    startFirstRun: "Lancer le premier passage",
     next: "Passer à l’étape suivante",
     back: "Étape précédente",
-    finish: "Terminer",
     readyTitle: "Ton profil est prêt",
-    readyText:
-      "Lance un premier passage : il lit les offres des dernières 24 heures, puis tu les retrouves triées et notées dans Offres.",
     later: "Plus tard",
   },
   sources: {
@@ -649,6 +651,7 @@ export const fr: Messages = {
   costNote: {
     keywords: "Chaque mot-clé ajoute une recherche sur la plupart des sites, et une par lieu sur LinkedIn : plus il y a de mots-clés, plus un passage coûte.",
     countries: "Chaque pays ou région ajoute une recherche LinkedIn par mot-clé (et une sur Himalayas, pour un pays) : plus tu en ajoutes, plus un passage coûte.",
+    firstRun: "Chaque jour de plus apporte plus d’offres à lire : plus il y a de jours, plus ce premier passage coûte.",
     link: "Comment le coût s’additionne",
   },
   faq: {
@@ -661,7 +664,7 @@ export const fr: Messages = {
         list: false,
         answer: [
           "Chaque passage cherche chaque mot-clé sur les sites qui cherchent par mot-clé, et sur LinkedIn une fois de plus par lieu, un pays ou une région : 10 mots-clés dans 3 lieux font 30 recherches LinkedIn, et 10 sur la plupart des autres sites (Himalayas cherche aussi chaque pays ; Codeur.com lit son fil quels que soient les mots-clés).",
-          "Chaque nouvelle offre que ces recherches ramènent, une fois écartées les offres déjà vues, les doublons et celles que tes critères excluent, est ensuite lue et notée par l’IA : c’est cette lecture qu’un passage paie. Mots-clés, lieux et sites multiplient donc ce qu’un passage trouve, et son coût avec.",
+          "Chaque nouvelle offre que ces recherches ramènent, une fois écartées les offres déjà vues, les doublons et celles que tes critères excluent, est ensuite lue et notée par l’IA : c’est cette lecture qu’un passage paie. Mots-clés, lieux et sites multiplient donc ce qu’un passage trouve, et son coût avec, comme les jours que remonte un premier passage.",
           "Un mot-clé large pèse bien plus qu’un terme précis : un mot courant peut ramener une centaine d’offres par jour là où un terme précis en ramène deux.",
           "C’est pourquoi une liste compte 10 mots-clés et 5 lieux au plus, et qu’un passage ne lit jamais plus d’une semaine en arrière.",
         ],
@@ -672,7 +675,7 @@ export const fr: Messages = {
         list: false,
         answer: [
           "Quelques centimes : un passage du jour avec une dizaine de mots-clés a coûté 0,05 à 0,09 $ avec les modèles par défaut, pour environ 500 offres lues sur les sites.",
-          "Le premier passage ne connaît encore aucune offre, et le premier après un changement de ton profil juge à nouveau celles que ton ancien profil écartait : les deux lisent toute leur fenêtre, un peu plus cher pour le dernier jour, jusqu’à environ un dollar pour une semaine.",
+          "Le premier passage ne connaît encore aucune offre : il lit le dernier jour, ou les jours que tu as choisis si tu l’as lancé depuis la dernière étape de bienvenue, un peu plus cher pour le dernier jour, jusqu’à environ un dollar pour une semaine. Le premier passage après un changement de ton profil juge à nouveau les offres du dernier jour que ton ancien profil écartait : un peu plus cher aussi.",
           "Même aux limites (10 mots-clés, 5 lieux, une semaine en arrière), les sites ne publient qu’un certain nombre d’offres : un tel passage reste autour d’un dollar, et sous dix si chaque offre passait tous les filtres.",
           "Les modèles choisis dans Paramètres pèsent autant que le volume : un modèle plus cher peut multiplier le coût par 20 ou plus. Le coût de chaque passage est dans l’Historique.",
         ],
@@ -716,10 +719,10 @@ export const fr: Messages = {
         question: "Que se passe-t-il quand je modifie mon profil ou mes critères ?",
         list: false,
         answer: [
-          "Le passage suivant relit, sur chaque site, la fenêtre d’un premier passage (le dernier jour, sauf si tu as choisi plus dans Paramètres), et juge à nouveau les offres que ton ancien profil avait écartées : une offre qui convient désormais revient.",
+          "Le passage suivant relit, sur chaque site, les offres du dernier jour, et juge à nouveau celles que ton ancien profil avait écartées : une offre qui convient désormais revient.",
           "Les offres déjà dans Offres gardent leur note : elles ne sont pas jugées à nouveau.",
-          "Un nouveau mot-clé fait aussi relire cette fenêtre aux sites qui cherchent par mot-clé, pour les offres que seul ce mot trouve.",
-          "Un tel passage coûte à peu près ce que coûte un premier passage, un peu plus qu’un passage du jour.",
+          "Un nouveau mot-clé fait aussi relire ce jour aux sites qui cherchent par mot-clé, pour les offres que seul ce mot trouve.",
+          "Un tel passage coûte un peu plus qu’un passage du jour.",
         ],
       },
       {

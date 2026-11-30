@@ -79,7 +79,7 @@ Locally, `./start.sh` asks the same when the database holds a profile, and `rese
 
 ## Emptying the results and memory
 
-To start the profile again from nothing while keeping it (no offer seen, every source reading back `first_run_lookback_days`), delete its results, then its memory. The profile itself, its keywords and the settings stay; to delete them too, [start again from zero](#starting-again-from-zero). Run the statements as the database's owner (`docker compose exec db psql -U indijobhunter -d indijobhunter`, [above](#access)), after a [backup](deployment.md#backups) if the data may be wanted again. No run may be in progress: none in the interface's banner, and no advisory lock held in the database (a run holds one on its memory key while it goes):
+To start the profile again from nothing while keeping it (no offer seen, every source reading back the last day), delete its results, then its memory. The profile itself, its keywords and the settings stay; to delete them too, [start again from zero](#starting-again-from-zero). Run the statements as the database's owner (`docker compose exec db psql -U indijobhunter -d indijobhunter`, [above](#access)), after a [backup](deployment.md#backups) if the data may be wanted again. No run may be in progress: none in the interface's banner, and no advisory lock held in the database (a run holds one on its memory key while it goes):
 
 ```sql
 select count(*) from pg_locks

@@ -532,9 +532,7 @@ export const en = {
     timeZone: "Time zone",
     timeZoneHint: "Where you are: the time of the daily run and the offers marked new today follow it.",
     collection: "Collection",
-    collectionHint: "How far a first run reads back, and which new offers go on to be read in full.",
-    firstRunWindow: "A first run reads back",
-    firstRunWindowHint: "How far back a site is read the first time, or after a change of your profile or keywords; the next runs read only what is new.",
+    collectionHint: "Which new offers go on to be read in full.",
     relevance: "Minimum relevance",
     relevanceHint: "Each new offer is rated from 0 to 10 against what you look for; those rated below are set aside before being read in full.",
     models: "Models",
@@ -621,7 +619,7 @@ export const en = {
   onboarding: {
     title: "Welcome",
     intro:
-      "Every day, IndiJobHunter reads the freelance missions of several sites, sets aside what does not match your profile and scores the rest. To begin, your profile, in four steps: who you are, your search criteria, your keywords and the sites to read.",
+      "Every day, IndiJobHunter reads the freelance missions of several sites, sets aside what does not match your profile and scores the rest. To begin, five steps: who you are, your search criteria, your keywords, the sites to read and your first run.",
     startFailed: "The profile could not be created. Try again.",
     step: (number: number, count: number) => `Step ${number} of ${count}`,
     profileStep: "Your profile",
@@ -637,11 +635,16 @@ export const en = {
       "What you look for and avoid, your pay and where you work: the AI then proposes your keywords from it. Short of inspiration? No worries: everything can be changed later, and you will refine it as you see offers.",
     sourcesStep: "Your sources",
     sourcesIntro: "The sites your runs read: switch on those where your missions are posted. You can change them later, with their options, on the Sources page.",
+    firstRunStep: "Your first run",
+    firstRunIntro:
+      "Choose how far back your first run reads, then start it: you find its offers sorted and scored in Offers. The next runs read only what is new.",
+    firstRunWindow: "How far back it reads",
+    firstRunDays: "Read back",
+    firstRunDaysHint: "The offers published on each site in that time, a week at most.",
+    startFirstRun: "Start the first run",
     next: "Go to the next step",
     back: "Previous step",
-    finish: "Finish",
     readyTitle: "Your profile is ready",
-    readyText: "Start a first run: it reads the offers of the last 24 hours, then you find them sorted and scored in Offers.",
     later: "Later",
   },
   sources: {
@@ -666,6 +669,7 @@ export const en = {
   costNote: {
     keywords: "Each keyword is one more search on most sites, and one per place on LinkedIn: the more keywords, the more a run costs.",
     countries: "Each country or region is one more LinkedIn search for each keyword (and one on Himalayas, for a country): the more you add, the more a run costs.",
+    firstRun: "Each day further back brings more offers to read: the more days, the more this first run costs.",
     link: "How the cost adds up",
   },
   faq: {
@@ -678,7 +682,7 @@ export const en = {
         list: false,
         answer: [
           "Each run searches every keyword on the sites that search by keyword, and on LinkedIn once more for each place, a country or a region: 10 keywords in 3 places make 30 LinkedIn searches, and 10 on most other sites (Himalayas also searches each country; Codeur.com reads its feed whatever the keywords).",
-          "Every new offer these searches bring, once the offers already seen, the duplicates and those your criteria set aside are left out, is then read and rated by the AI: that reading is what a run pays for. So keywords, places and sites multiply what a run finds, and its cost with it.",
+          "Every new offer these searches bring, once the offers already seen, the duplicates and those your criteria set aside are left out, is then read and rated by the AI: that reading is what a run pays for. So keywords, places and sites multiply what a run finds, and its cost with it, as do the days a first run reads back.",
           "A broad keyword weighs much more than a precise one: a common word can bring a hundred offers a day where a precise term brings two.",
           "That is why a list holds 10 keywords and 5 places at most, and why a run never reads further back than a week.",
         ],
@@ -689,7 +693,7 @@ export const en = {
         list: false,
         answer: [
           "A few cents: a day's run with about 10 keywords cost $0.05 to $0.09 with the default models, for about 500 offers read on the sites.",
-          "The first run knows none of the offers yet, and the first after a change of your profile judges again those your former profile set aside: both read their whole window, a little more costly for the last day, up to about a dollar for a week.",
+          "The first run knows none of the offers yet: it reads the last day, or the days you chose if you started it from the last welcome step, a little more costly for the last day, up to about a dollar for a week. The first run after a change of your profile judges again the last day's offers your former profile set aside: a little more costly too.",
           "Even at the limits (10 keywords, 5 places, a week read back), the sites publish only so many offers: such a run stays around a dollar, and under ten if every offer passed every filter.",
           "The models chosen in Settings weigh as much as the volume: a costlier model can multiply the cost by 20 or more. Each run's cost is in History.",
         ],
@@ -733,10 +737,10 @@ export const en = {
         question: "What happens when I change my profile or my criteria?",
         list: false,
         answer: [
-          "The next run reads again, on every site, the window of a first run (the last day, unless you chose more in Settings), and judges again the offers your former profile had set aside: an offer that now fits comes back.",
+          "The next run reads again, on every site, the offers of the last day, and judges again those your former profile had set aside: an offer that now fits comes back.",
           "The offers already in Offers keep their score: they are not judged again.",
-          "A new keyword makes the sites that search by keyword read that window again too, for the offers only the new word finds.",
-          "Such a run costs about what a first run costs, a little more than a daily one.",
+          "A new keyword makes the sites that search by keyword read that day again too, for the offers only the new word finds.",
+          "Such a run costs a little more than a daily one.",
         ],
       },
       {

@@ -19,6 +19,7 @@ from indijobhunter.config.profile import Profile
 from indijobhunter.config.settings import Settings
 from indijobhunter.domain.items import OfferCandidate, RawItem
 from indijobhunter.domain.output import (
+    DEFAULT_LOOKBACK_DAYS,
     OfferMergedEvent,
     QualifiedOffer,
     RunSummary,
@@ -163,6 +164,9 @@ class RunContext:
     # Options of the run.
     dry_run: bool = False
     limit: int | None = None  # LLM-analysed offers at most (newest first)
+    # How many days back a source with no cursor, or that reads its window again, reads
+    # (`RunOptions.lookback_days`).
+    lookback_days: int = DEFAULT_LOOKBACK_DAYS
     # The user's recent triage (`RunParameters.recent_triage`): empty for a CLI run.
     recent_triage: list[TriageDecision] = field(default_factory=list)
     # Set from another thread to stop the run, or to pause it for a restart of its process: each

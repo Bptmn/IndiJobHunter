@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { en as messages } from "@/i18n/en";
@@ -75,6 +75,71 @@ describe("the onboarding's own profile", () => {
     // The keywords are asked for at once, ready when their step comes.
     await waitFor(() => expect(sentRequests.some((request) => new URL(request.url).pathname === "/profile/keywords/generate")).toBe(true));
     await waitFor(() => expect(sessionStorage.getItem("indijobhunter.criteria-guessed")).toBe("1"));
+  });
+});
+
+describe("the onboarding's last step, the first run", () => {
+  function Location() {
+    const location = useLocation();
+    return <p data-testid="location">{location.pathname}</p>;
+  }
+
+  function renderFirstRunStep() {
+    answerApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/runs") return json({ run_id: "019a0000-0000-7000-8000-000000000001", state: "running", started_at: "2026-11-30T08:00:00Z", stages: [] }, 202);
+      return json({ identity: { name: "Sam Lee" } }); // the profile exists
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/onboarding?step=first-run"]}>
+          <Routes>
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+          <Location />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  const location = () => screen.getByTestId("location").textContent;
+  const runsStarted = () => sentRequests.filter((request) => new URL(request.url).pathname === "/runs");
+
+  it("reads the last day unless the user chooses more, a week at most, and says what it costs", async () => {
+    renderFirstRunStep();
+    expect(await screen.findAllByText(`${text.step(5, 5)} · ${text.firstRunStep}`)).toHaveLength(2);
+    expect(screen.getByText(messages.costNote.firstRun)).toBeTruthy();
+    const days = screen.getByRole("slider", { name: text.firstRunDays });
+    expect(days.getAttribute("aria-valuetext")).toBe(messages.shownOffers.days(1));
+    expect(days.getAttribute("aria-valuemax")).toBe("7");
+    fireEvent.keyDown(days, { key: "ArrowRight" });
+    fireEvent.keyDown(days, { key: "ArrowRight" });
+    expect(days.getAttribute("aria-valuetext")).toBe(messages.shownOffers.days(3));
+
+    fireEvent.click(screen.getAllByRole("button", { name: text.startFirstRun })[1]!);
+    await waitFor(() => expect(location()).toBe("/offers"));
+    expect(runsStarted()).toHaveLength(1);
+    expect(await runsStarted()[0]!.json()).toEqual({ lookback_days: 3 });
+  });
+
+  it("can be left for later, starting nothing", async () => {
+    renderFirstRunStep();
+    fireEvent.click((await screen.findAllByRole("button", { name: text.later }))[0]!);
+    await waitFor(() => expect(location()).toBe("/offers"));
+    expect(runsStarted()).toHaveLength(0);
+  });
+
+  it("keeps what the onboarding guessed until it ends, so going back a step loses nothing", async () => {
+    sessionStorage.setItem("indijobhunter.criteria-guessed", "1");
+    renderFirstRunStep();
+    expect(await screen.findAllByRole("button", { name: text.back })).toHaveLength(2);
+    expect(sessionStorage.getItem("indijobhunter.criteria-guessed")).toBe("1");
+
+    fireEvent.click(screen.getAllByRole("button", { name: text.later })[0]!);
+    await waitFor(() => expect(location()).toBe("/offers"));
+    expect(sessionStorage.getItem("indijobhunter.criteria-guessed")).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 # The defaults of the code for the settings (docs/parameters.md): which sources are on and a model
 # per LLM step. Each source's options default in its module, and the other settings (the
-# relevance threshold, the first run's window, the daily run, the lowest score shown, the archive,
-# the language, the time zone) in config/settings.py. A settings file of the CLI, or the settings
+# relevance threshold, the daily run, the lowest score shown, the archive, the language, the time
+# zone) in config/settings.py. A settings file of the CLI, or the settings
 # the interface saves in the database, hold only what differs from them: a default changed here
 # reaches every one that kept it.
 

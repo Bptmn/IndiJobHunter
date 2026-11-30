@@ -520,6 +520,34 @@ def test_a_run_reports_its_stages_then_its_summary(client: TestClient) -> None:
     assert all(stage["started_at"] <= stage["finished_at"] for stage in status["stages"])
 
 
+def test_a_run_reads_the_last_day_unless_started_to_read_further_back(
+    store: FileParameterStore, profile: Profile, source: BlockingSource
+) -> None:
+    """With nothing read yet, a source reads the last day; the onboarding's first run asks for the
+    days the user chose, a week at most."""
+    for body, days in ((None, 1), ({"lookback_days": 7}, 7)):
+        run = partial(
+            run_watch_pass_with_parameters,
+            llm=realistic_llm(profile),
+            sources=[source],
+            sinks=[],
+            store=InMemoryStore(),  # nothing read yet
+        )
+        client = _client(_services(store, runs=RunManager(run)))
+        source.fetch_calls.clear()
+        started = client.post("/runs", json=body)
+        assert started.status_code == 202, started.text
+        status = _wait_for_end(client, started.json()["run_id"])
+        assert status["state"] == "completed"
+        since = datetime.fromisoformat(status["started_at"]) - timedelta(days=days)
+        assert source.fetch_calls == [since]
+
+    for refused in (0, 8):
+        answer = client.post("/runs", json={"lookback_days": refused})
+        assert answer.status_code == 422
+        assert [issue["field"] for issue in answer.json()["issues"]] == ["lookback_days"]
+
+
 def test_only_a_run_still_going_can_be_stopped(client: TestClient) -> None:
     status = _finished_run(client)
     assert client.post(f"/runs/{status['run_id']}/stop").status_code == 409  # already over

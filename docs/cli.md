@@ -20,7 +20,7 @@ On macOS, a clone in a folder iCloud Drive syncs (the Desktop and Documents, whe
 
 ## `run`
 
-One run of the [run graph](run-graph.md): collect, filter, qualify, emit. It starts from scratch and keeps nothing: its memory is in RAM, dropped when it ends ([memory](memory.md#storage)), so every source reads its last `first_run_lookback_days` and the next run analyses the same offers again; remembering what was seen, day after day, is the app's.
+One run of the [run graph](run-graph.md): collect, filter, qualify, emit. It starts from scratch and keeps nothing: its memory is in RAM, dropped when it ends ([memory](memory.md#storage)), so every source reads the last day (`DEFAULT_LOOKBACK_DAYS`, a run having no option to read further back) and the next run analyses the same offers again; remembering what was seen, day after day, is the app's.
 
 | Option | Effect |
 |---|---|

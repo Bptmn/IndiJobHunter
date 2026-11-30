@@ -36,6 +36,7 @@ from indijobhunter.runner import (
     run_watch_pass,
     run_watch_pass_with_parameters,
 )
+from indijobhunter.sources.base import CollectionStopped, FetchResult, SearchRequest
 
 ROOT = Path(__file__).parent.parent
 PROFILE = ROOT / "profiles" / "example.profile.yaml"
@@ -106,6 +107,52 @@ def _paused_run(profile: Profile) -> tuple[InMemoryStore, InMemorySaver, datetim
             on_run_started=lambda _run_id, started_at: started.append(started_at),
         )
     return store, checkpointer, started[0]
+
+
+class _SourcePausedWhileReading(FakeSource):
+    """Free-Work, whose reading meets the run pausing, as a restart's SIGTERM would while it reads
+    its site: it ends at its next request."""
+
+    def __init__(self, pause: threading.Event) -> None:
+        super().__init__("free_work", supports_keywords=True)  # as `_source()`, which takes it up
+        self.pause = pause
+
+    def fetch_offers(self, request: SearchRequest) -> FetchResult:
+        self.fetch_calls.append(request.since)
+        self.pause.set()
+        raise CollectionStopped()
+
+
+def test_a_run_taken_up_keeps_the_days_it_was_started_to_read_back(profile: Profile) -> None:
+    """The collection's plan is in the checkpoints: a run started to read a week back, as the
+    onboarding's first run is, still reads it once taken up, though the run taken up is given no
+    such option (`RunRecovery` does not record it)."""
+    store, checkpointer, pause = InMemoryStore(), InMemorySaver(), threading.Event()
+    started: list[datetime] = []
+    with pytest.raises(RunPausedError):
+        run_watch_pass(
+            PROFILE,
+            SETTINGS,
+            RunOptions(run_id=RUN_ID, lookback_days=7),
+            llm=realistic_llm(profile),
+            sources=[_SourcePausedWhileReading(pause)],
+            sinks=[FakeSink()],
+            store=store,
+            checkpointer=checkpointer,
+            pause_requested=pause,
+            on_run_started=lambda _run_id, started_at: started.append(started_at),
+        )
+    source = _source()
+    _run(
+        profile,
+        RunOptions(run_id=RUN_ID, resume=True, started_at=started[0]),
+        store=store,
+        checkpointer=checkpointer,
+        source=source,
+        sink=FakeSink(),
+        llm=realistic_llm(profile),
+    )
+    assert source.fetch_calls == [started[0] - timedelta(days=7)]
 
 
 def test_a_paused_run_commits_nothing_and_keeps_its_checkpoints(profile: Profile) -> None:

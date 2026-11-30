@@ -198,7 +198,9 @@ def summarize_triage(state: RunState, runtime: Runtime[RunContext]) -> RunState:
 
 
 def plan_collection(state: RunState, runtime: Runtime[RunContext]) -> RunState:  # noqa: ARG001
-    """Decide where each source restarts: its cursor, or `first_run_lookback_days` ago.
+    """Decide where each source restarts: its cursor, or the run's lookback window without one
+    (the last day, `DEFAULT_LOOKBACK_DAYS`, unless the run was started to read further back, as
+    the onboarding's first run is: `RunContext.lookback_days`).
 
     The parameters themselves (profile, keywords, sources, settings) come with the run context;
     this node adds what memory knows. A source also reads the lookback window again when the
@@ -213,7 +215,7 @@ def plan_collection(state: RunState, runtime: Runtime[RunContext]) -> RunState: 
     ctx = runtime.context
     memory = _memory_of_run(runtime)
     fingerprint = ctx.profile.fingerprint()
-    lookback_since = ctx.started_at - timedelta(days=ctx.settings.first_run_lookback_days)
+    lookback_since = ctx.started_at - timedelta(days=ctx.lookback_days)
     oldest_since = ctx.started_at - timedelta(days=MAX_LOOKBACK_DAYS)
     plan: dict[str, datetime] = {}
     for name in sorted(ctx.sources):

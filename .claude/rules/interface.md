@@ -22,7 +22,8 @@ paths:
   deployment names its LangSmith project; and the FAQ, which tells how a run works, what it
   costs (orders of magnitude measured on `docs/models-and-costs.md`) and where the user's data
   goes (`docs/privacy.md`), with the notes where
-  keywords and places are added, which say each one adds to a run's cost.
+  keywords and places are added, which say each one adds to a run's cost, and where the
+  onboarding's first run is given its days, which says each day adds to that run's cost.
 - What can be clicked has a fill or an outline; information is an icon and a text. A source's
   logo never has a fill or frame under it, even when it is a link. The look is settled (neutral
   work tool, flat and rounded, one green accent, light and dark): follow `docs/interface.md`.

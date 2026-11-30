@@ -189,12 +189,13 @@ export function useLastRun() {
   });
 }
 
-/** Start a run. Refused too, the banner's run is asked again: a run already going (the daily one,
- * or one started from another tab) shows with its progress and its actions. */
+/** Start a run, the last day read back unless `start` asks for more (the onboarding's first run).
+ * Refused too, the banner's run is asked again: a run already going (the daily one, or one started
+ * from another tab) shows with its progress and its actions. */
 export function useStartRun() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => unwrap(api.POST("/runs")),
+    mutationFn: (start?: Schemas["RunStart"]) => unwrap(api.POST("/runs", { body: start })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.lastRun }),
   });
 }

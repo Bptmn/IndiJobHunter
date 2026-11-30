@@ -16,7 +16,6 @@ const settings = {
   daily_run_enabled: false,
   daily_run_time: "07:00:00",
   language: "en",
-  first_run_lookback_days: 1,
   relevance_prefilter: { threshold: 5 },
   models: { score: { model: "some/model", fallback: { model: "other/model" } } },
 };
@@ -170,7 +169,7 @@ describe("the onboarding's sources step, on the sources page", () => {
 
   it("shows the switches alone between the step's banners, and saves a choice at once", async () => {
     renderStep();
-    expect(await screen.findAllByText(`${messages.onboarding.step(4, 4)} · ${messages.onboarding.sourcesStep}`)).toHaveLength(2);
+    expect(await screen.findAllByText(`${messages.onboarding.step(4, 5)} · ${messages.onboarding.sourcesStep}`)).toHaveLength(2);
     expect(screen.getAllByText(messages.onboarding.sourcesIntro)).toHaveLength(2);
     expect(await screen.findByText("Remote jobs only.")).toBeTruthy();
     expect(screen.getAllByText(messages.sources.remoteOnly)).toHaveLength(1); // Himalayas only
@@ -186,10 +185,10 @@ describe("the onboarding's sources step, on the sources page", () => {
     expect(await saved[0]!.json()).toEqual({ sources: { himalayas: { enabled: true } } });
   });
 
-  it("leads to the first run once finished", async () => {
+  it("leads to the first run, the last step", async () => {
     renderStep();
-    const [finish] = await screen.findAllByRole("button", { name: messages.onboarding.finish });
-    fireEvent.click(finish!);
-    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/onboarding?step=ready"));
+    const [next] = await screen.findAllByRole("button", { name: messages.onboarding.next });
+    fireEvent.click(next!);
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/onboarding?step=first-run"));
   });
 });
