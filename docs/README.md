@@ -72,15 +72,15 @@ The app, from the first sign-in to the daily routine.
    - the keywords, which the AI proposes in the background as soon as the profile says what the user looks for;
    - the sources.
 
-   `POST /onboarding/own-profile` saves it; going back and forth keeps what was typed.
+   `POST /onboarding/own-profile` saves it; going back and forth keeps what was typed. A fifth step chooses how far back the first run reads, the last day to a week, beside a note that each day adds to its cost.
 
-3. **The first run.** "Run now" (`POST /runs`) starts a run in the API's process. The banner polls `GET /last-run` every two seconds: the step running now and, under "See live details", the run's funnel, what each step kept or set aside, with each source's share. Each qualified offer reaches the inbox as soon as its way ends; "Stop the run" ends it at its next step, the offers shown staying.
+3. **The first run.** That step, or "Run now" later, starts a run in the API's process (`POST /runs`, with the days chosen for the first). The banner polls `GET /last-run` every two seconds: the step running now and, under "See live details", the run's funnel, what each step kept or set aside, with each source's share. Each qualified offer reaches the inbox as soon as its way ends; "Stop the run" ends it at its next step, the offers shown staying.
 
 4. **Sorting the inbox.** The Offers page (`GET /offers`) lists the qualified offers above the user's lowest score, best first, 50 at a time, with a "New" mark and seven filters whose choices show how many offers each would leave. An offer shows its facts, its text, the sites that list it and its score per criterion with the reasons. The user sets its status (`PUT /offers/{offer_id}/tracking`): interested, applied, or dismissed with a reason in one click and an optional note. Some days after a run found it (15 by default and at most), an offer moves to the Archived tab, except an application, which the user archives by hand.
 
 5. **The next run learns.** It starts by summing up the user's decisions of the last two weeks (`summarize_triage`, [how](#run-graph)), a hint the score reads; the funnel shows what was learned as its first step, live and in History.
 
-6. **Tuning.** Profile, Search criteria, Keywords, Sources and Settings each save themselves through the API, which validates them with the core's own models ([parameters](#parameters)). A change applies from the next run, which judges again the offers of the first run's window that a former profile excluded.
+6. **Tuning.** Profile, Search criteria, Keywords, Sources and Settings each save themselves through the API, which validates them with the core's own models ([parameters](#parameters)). A change applies from the next run, which judges again the offers of the last day that a former profile excluded.
 
 7. **Every day.** The daily run starts off, as a run spends the user's model credit; once switched on, it starts at the time the user set (07:00 by default), in their time zone. At 09:00 the API emails the user that it is up, when the deployment gives a Resend key. Offers leave the database 30 days after their publication unless the user applied to them.
 
@@ -324,7 +324,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - `useSaveTracking`, for one, sends `PUT /offers/{offer_id}/tracking`, updates the open offer and reads `GET /offers` again in the background.
   - A screen keeps its data when a refresh fails, so a redeployment never empties a page.
 - **During a run**, the banner polls `GET /last-run` every two seconds, and the inbox is read again each time the run qualifies an offer.
-- **The gates.** Any `401` brings back the sign-in page and clears the cached data (`SignedIn` in `web/src/app.tsx`). Without a profile, `ProfileGate` sends the user to the onboarding, four steps saved as they move on or back.
+- **The gates.** Any `401` brings back the sign-in page and clears the cached data (`SignedIn` in `web/src/app.tsx`). Without a profile, `ProfileGate` sends the user to the onboarding, four steps saved as they move on or back, then the first run's.
 - **Offers**, the main screen:
   - run now and the run's live funnel; the statuses with their counts, then Archived;
   - seven filters (period, work mode, country, contract, pay, duration, source), each choice with its count, and the order;
@@ -356,7 +356,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - the eliminatory rules: title words, contract types, accepted work modes, the home area of hybrid and on-site work (a city of the table bundled with the app, `domain/cities.py`, and a radius), the countries searched, the country one lives in, the time zones one can work in, mission durations, the minimum daily rate and budget.
 - **The keywords** (`config/keywords.py`): one search each on the sources that take keywords, edited by the user, or proposed by a model with title words to exclude (`analysis/search_keywords.py`); a proposal is saved only once the user keeps it.
 - **A profile of one's own** (`config/own_profile.py`): the defaults the onboarding builds the user's profile on.
-- **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the first run's window, the daily run and its time, the lowest score shown, the archive's delay, the language; for the CLI, its outputs. The interface's Sources page sets the sources, its Settings page the rest.
+- **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the daily run and its time, the lowest score shown, the archive's delay, the language; for the CLI, its outputs. The interface's Sources page sets the sources, its Settings page the rest.
 - **Defaults in the code, changes stored**, so a new default reaches every install that kept it:
   - every setting has one default (`config/defaults/settings.yaml`, each source's module, the fields of `Settings`);
   - only what differs is stored (`overrides_of`), read laid over the defaults (`settings_from`): in `settings.yaml` for the CLI, in `app.settings` for the API; secrets stay in `.env`.
