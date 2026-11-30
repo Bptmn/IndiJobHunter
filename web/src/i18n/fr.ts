@@ -6,6 +6,7 @@ import type { Messages } from "./en";
 
 export const fr: Messages = {
   appName: "IndiJobHunter",
+  appVersion: (version: string) => `Version ${version}`,
   nav: {
     label: "Navigation principale",
     offers: "Offres",
@@ -621,10 +622,11 @@ export const fr: Messages = {
     sourcesIntro: "Les sites que tes passages lisent : active ceux où tes missions sont publiées. Tu pourras les changer plus tard, avec leurs options, sur la page Sources.",
     firstRunStep: "Ton premier passage",
     firstRunIntro:
-      "Choisis jusqu’où remonte ton premier passage, puis lance-le : tu retrouves ses offres triées et notées dans Offres. Les passages suivants ne lisent que les nouveautés.",
+      "Choisis jusqu’où remonte ton premier passage et si un passage a lieu chaque jour, puis lance-le : tu retrouves ses offres triées et notées dans Offres. Les passages suivants ne lisent que les nouveautés.",
     firstRunWindow: "Jusqu’où il remonte",
     firstRunDays: "Remonter de",
     firstRunDaysHint: "Les offres publiées sur chaque site dans ce délai, une semaine au plus.",
+    dailyRunNote: "Le passage quotidien n’a lieu que si l’app tourne : l’ordinateur ou le serveur qui l’héberge doit être allumé, avec Docker démarré, à cette heure-là.",
     startFirstRun: "Lancer le premier passage",
     next: "Passer à l’étape suivante",
     back: "Étape précédente",

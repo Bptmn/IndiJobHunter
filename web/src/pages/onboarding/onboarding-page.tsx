@@ -2,8 +2,8 @@
  * The first visit, before the profile exists: a profile of one's own in four steps (the LinkedIn
  * profile, checked, or the same fields filled by hand; then the search criteria, the keywords and
  * the sources pages as steps 2 to 4), then the first run, step 5, here: how far back it reads,
- * then start it. Once the first step saved the profile, the keywords are asked for in the
- * background, ready when their step comes.
+ * the daily run offered, then start it. Once the first step saved the profile, the keywords are
+ * asked for in the background, ready when their step comes.
  */
 import { PencilLine } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,7 +12,9 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, type Schemas } from "@/api/client";
 import { CostNote } from "@/components/cost-note";
+import { DailyRunSection } from "@/components/daily-run-section";
 import { FormSection, LabelledSlider } from "@/components/form";
+import { useAutoSave } from "@/hooks/use-auto-save";
 import { forgetKeptState, useKeptState } from "@/hooks/use-kept-state";
 import { IdentityFields } from "@/components/identity-fields";
 import { LinkedinImport } from "@/components/linkedin-import";
@@ -29,7 +31,15 @@ import { withImported } from "@/lib/imported-identity";
 import { showFirstInvalidField } from "@/lib/first-invalid-field";
 import { errorsAt } from "@/lib/issues";
 import { browserCountry, WORLDWIDE } from "@/lib/places";
-import { useForgetKeywordsProposal, useProfile, useProposeKeywordsAhead, useStartOwnProfile, useStartRun } from "@/lib/queries";
+import {
+  useForgetKeywordsProposal,
+  useProfile,
+  useProposeKeywordsAhead,
+  useSaveSettings,
+  useSettings,
+  useStartOwnProfile,
+  useStartRun,
+} from "@/lib/queries";
 
 type Identity = Schemas["Profile"]["identity"];
 
@@ -110,13 +120,14 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
     );
   };
 
-  const steps = <OnboardingSteps page="profile" busy={start.isPending} onNext={next} />;
+  const steps = (position: "top" | "bottom") =>
+    <OnboardingSteps page="profile" position={position} busy={start.isPending} onNext={next} />;
 
   return (
     <Page title={text.title}>
       <div className="flex max-w-3xl flex-col gap-5">
         <p className="text-muted-foreground">{text.intro}</p>
-        {steps}
+        {steps("top")}
         {start.isError && issues.length === 0 && (
           <p role="alert" className="text-sm text-destructive">
             {errorText(start.error, text.startFailed)}
@@ -153,7 +164,7 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
             </FormSection>
           </div>
         )}
-        {steps}
+        {steps("bottom")}
       </div>
     </Page>
   );
@@ -177,11 +188,12 @@ function FirstRunStep() {
     navigate("/offers");
   };
   const start = () => startRun.mutate({ lookback_days: days }, { onSuccess: endOnboarding });
-  const steps = <OnboardingSteps page="firstRun" busy={startRun.isPending} onNext={start} onLater={endOnboarding} />;
+  const steps = (position: "top" | "bottom") =>
+    <OnboardingSteps page="firstRun" position={position} busy={startRun.isPending} onNext={start} onLater={endOnboarding} />;
   return (
     <Page title={text.readyTitle}>
       <div className="flex max-w-3xl flex-col gap-5">
-        {steps}
+        {steps("top")}
         <FormSection title={text.firstRunWindow}>
           <LabelledSlider
             id="first-run-days"
@@ -194,9 +206,25 @@ function FirstRunStep() {
           />
           <CostNote text={messages.costNote.firstRun} />
         </FormSection>
+        <FirstRunDailyRun />
         {startRun.isError && <StartRunError error={startRun.error} />}
-        {steps}
+        {steps("bottom")}
       </div>
     </Page>
   );
+}
+
+/** The daily run, offered with the first run: a setting, saved at once as on the Settings page. */
+function FirstRunDailyRun() {
+  const saved = useSettings();
+  // Without the settings, the step goes on without it: the Settings page offers it too.
+  if (!saved.data) return null;
+  // Once more when the browser's time zone is saved, as the form keeps the settings it started from.
+  return <FirstRunDailyRunForm key={saved.data.time_zone ? "time zone saved" : "no time zone"} saved={saved.data} />;
+}
+
+function FirstRunDailyRunForm({ saved }: { saved: Schemas["Settings"] }) {
+  const save = useSaveSettings();
+  const form = useAutoSave({ saved, save: (_settings, changes) => save.mutateAsync(changes) });
+  return <DailyRunSection form={form} note={useMessages().onboarding.dailyRunNote} />;
 }

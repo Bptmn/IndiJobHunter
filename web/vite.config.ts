@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -7,8 +8,12 @@ import { defineConfig } from "vite";
 // The API the development server sends `/api/` to: `indijobhunter api` listens there by default.
 const apiAddress = process.env.INDIJOBHUNTER_API_URL ?? "http://127.0.0.1:8000";
 
+// The app's version, which a release moves here and in pyproject.toml together: the menu shows it.
+const appVersion: string = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf-8")).version;
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src") },
   },

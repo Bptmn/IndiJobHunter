@@ -9,6 +9,7 @@ export type CriterionId = "work_fit" | "skills_fit" | "role_fit" | "clarity";
 
 export const en = {
   appName: "IndiJobHunter",
+  appVersion: (version: string) => `Version ${version}`,
   nav: {
     label: "Main navigation",
     offers: "Offers",
@@ -637,10 +638,11 @@ export const en = {
     sourcesIntro: "The sites your runs read: switch on those where your missions are posted. You can change them later, with their options, on the Sources page.",
     firstRunStep: "Your first run",
     firstRunIntro:
-      "Choose how far back your first run reads, then start it: you find its offers sorted and scored in Offers. The next runs read only what is new.",
+      "Choose how far back your first run reads and whether a run takes place every day, then start it: you find its offers sorted and scored in Offers. The next runs read only what is new.",
     firstRunWindow: "How far back it reads",
     firstRunDays: "Read back",
     firstRunDaysHint: "The offers published on each site in that time, a week at most.",
+    dailyRunNote: "The daily run takes place only while the app runs: the computer or server that hosts it must be on, with Docker started, at that time.",
     startFirstRun: "Start the first run",
     next: "Go to the next step",
     back: "Previous step",

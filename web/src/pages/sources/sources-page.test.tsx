@@ -170,7 +170,7 @@ describe("the onboarding's sources step, on the sources page", () => {
   it("shows the switches alone between the step's banners, and saves a choice at once", async () => {
     renderStep();
     expect(await screen.findAllByText(`${messages.onboarding.step(4, 5)} · ${messages.onboarding.sourcesStep}`)).toHaveLength(2);
-    expect(screen.getAllByText(messages.onboarding.sourcesIntro)).toHaveLength(2);
+    expect(screen.getAllByText(messages.onboarding.sourcesIntro)).toHaveLength(1);
     expect(await screen.findByText("Remote jobs only.")).toBeTruthy();
     expect(screen.getAllByText(messages.sources.remoteOnly)).toHaveLength(1); // Himalayas only
     // The options wait on the page itself.

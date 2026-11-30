@@ -67,10 +67,11 @@ function SourcesForm({ saved }: { saved: Schemas["Settings"] }) {
   const next = async () => {
     if (await form.saveTexts()) navigate("/onboarding?step=first-run");
   };
-  const steps = onboarding && <OnboardingSteps page="sources" busy={form.saving} onNext={() => void next()} saveBeforeBack={form.saveTexts} />;
+  const steps = (position: "top" | "bottom") =>
+    onboarding && <OnboardingSteps page="sources" position={position} busy={form.saving} onNext={() => void next()} saveBeforeBack={form.saveTexts} />;
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      {steps}
+      {steps("top")}
       <SourcesSection
         sources={form.draft.sources ?? {}}
         field={switches}
@@ -79,7 +80,7 @@ function SourcesForm({ saved }: { saved: Schemas["Settings"] }) {
         options={onboarding ? undefined : { onChange: (source, option, value) => form.change(`sources.${source}.${option}`, value), field: form.field }}
       />
       <OtherIssues issues={unplaced} />
-      {steps}
+      {steps("bottom")}
     </div>
   );
 }

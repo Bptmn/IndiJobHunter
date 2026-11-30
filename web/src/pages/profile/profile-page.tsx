@@ -83,12 +83,13 @@ function IdentityForm({ saved }: { saved: Profile }) {
     />
   );
 
-  const steps = onboarding && <OnboardingSteps page="profile" busy={form.saving} onNext={() => void next()} />;
+  const steps = (position: "top" | "bottom") =>
+    onboarding && <OnboardingSteps page="profile" position={position} busy={form.saving} onNext={() => void next()} />;
 
   return (
     <Page title={messages.pages.profile} action={reimport} narrow>
       <div className="flex max-w-3xl flex-col gap-5">
-        {steps}
+        {steps("top")}
         {imported && form.hasUnsavedText && (
           <p role="status" className="px-2 text-sm font-medium text-brand">
             {messages.linkedinImport.done}
@@ -104,7 +105,7 @@ function IdentityForm({ saved }: { saved: Profile }) {
         </FormSection>
 
         <OtherIssues issues={elsewhere} />
-        {steps}
+        {steps("bottom")}
       </div>
     </Page>
   );

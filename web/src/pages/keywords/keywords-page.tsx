@@ -173,7 +173,7 @@ function KeywordsForm({
         {/* Never busy: a word typed and left is added as the click on "next" takes the focus, and a
             button that turned disabled under the pointer would lose that click; "next" waits for
             the saves itself. */}
-        <OnboardingSteps page="keywords" onNext={() => void next()} saveBeforeBack={saveBoth} />
+        <OnboardingSteps page="keywords" position={top ? "top" : "bottom"} onNext={() => void next()} saveBeforeBack={saveBoth} />
         {top && generate}
         {noneKept && draft.length === 0 && (
           <p role="alert" className="px-2 text-sm text-destructive">

@@ -44,6 +44,14 @@ describe("the menu", () => {
     expect(signOutItem?.previousElementSibling?.contains(screen.getByRole("link", { name: messages.nav.faq }))).toBe(true);
   });
 
+  it("shows the app's version under signing out, package.json's", async () => {
+    renderMenu();
+    const { version } = (await import("../../package.json")).default;
+    const shown = screen.getByText(messages.appVersion(version));
+    const signOutList = screen.getByRole("button", { name: messages.nav.signOut }).closest("ul");
+    expect(signOutList?.nextElementSibling).toBe(shown);
+  });
+
   it("signs this browser out, and the sign-in page replaces the pages", async () => {
     answerApi(() => new Response(null, { status: 204 }));
     renderMenu();
