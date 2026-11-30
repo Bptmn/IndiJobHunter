@@ -39,6 +39,7 @@ from indijobhunter.config.settings import Settings, load_settings
 from indijobhunter.domain.items import OfferCandidate, RawItem, RemotePolicy, SourceFacts
 from indijobhunter.domain.output import (
     MAX_LOOKBACK_DAYS,
+    SEEN_OFFERS_RETENTION_DAYS,
     Event,
     FilterStage,
     KeywordYield,
@@ -77,10 +78,7 @@ KEPT = RelevanceVerdict(rating=8, reason="matches", passed=True, read_full_text=
 
 @pytest.fixture
 def settings() -> Settings:
-    # The offers of `graph_runs` date up to a few days back: a week's window reads them all,
-    # whatever the default first-run window (the last day).
-    example = load_settings(ROOT / "settings.example.yaml")
-    return example.model_copy(update={"first_run_lookback_days": 7})
+    return load_settings(ROOT / "settings.example.yaml")
 
 
 # Builders -------------------------------------------------------------------------------
@@ -300,8 +298,8 @@ def test_a_changed_profile_judges_again_the_offers_the_former_one_excluded(
     events = emitted_events(ctx)
 
     # The new profile has every source read its window again, past its cursor.
-    assert sources["free_work"].fetch_calls == [_lookback(settings)]
-    assert sources["other_source"].fetch_calls == [_lookback(settings)]
+    assert sources["free_work"].fetch_calls == [_lookback()]
+    assert sources["other_source"].fetch_calls == [_lookback()]
     # The offer the title word excluded is judged again and kept; the offer the former profile
     # kept stays where it is, with its copy; those it excluded for reasons that still hold are
     # judged again too, and excluded again, now under this profile.
@@ -374,8 +372,8 @@ def test_a_changed_profile_has_a_source_that_searches_no_keyword_read_its_window
     }
     run(compile_run_graph(store), run_context(profile, settings, sources))
 
-    assert sources["free_work"].fetch_calls == [_lookback(settings)]
-    assert sources["other_feed"].fetch_calls == [_lookback(settings)]
+    assert sources["free_work"].fetch_calls == [_lookback()]
+    assert sources["other_feed"].fetch_calls == [_lookback()]
     read_with = memory.get_collected_with("other_feed")
     assert read_with == CollectedWith(profile=profile.fingerprint(), keywords=None)
 
@@ -839,11 +837,11 @@ def test_plan_uses_cursor_or_lookback(profile: Profile, settings: Settings) -> N
     Memory(store, PROFILE_KEY).set_cursor("free_work", cursor)
     _seed_collected_keywords(store, profile)  # unchanged keywords: no backfill
     sources = standard_sources()
-    run(compile_run_graph(store), run_context(profile, settings, sources))
+    run(compile_run_graph(store), run_context(profile, settings, sources, lookback_days=3))
 
+    # The run's window reaches only the source with nothing read yet: the other resumes.
     assert sources["free_work"].fetch_calls == [cursor]
-    lookback = STARTED_AT - timedelta(days=settings.first_run_lookback_days)
-    assert sources["other_source"].fetch_calls == [lookback]
+    assert sources["other_source"].fetch_calls == [STARTED_AT - timedelta(days=3)]
 
 
 def test_no_source_still_completes(profile: Profile, settings: Settings) -> None:
@@ -876,8 +874,9 @@ def _steps(ctx: RunContext) -> list[str]:
     return [step for step, _ in ctx.llm.calls]  # type: ignore[attr-defined]
 
 
-def _lookback(settings: Settings) -> datetime:
-    return STARTED_AT - timedelta(days=settings.first_run_lookback_days)
+def _lookback() -> datetime:
+    """Where a source reads its window from in these runs: a week back (`run_context`)."""
+    return STARTED_AT - timedelta(days=MAX_LOOKBACK_DAYS)
 
 
 def test_the_keywords_go_to_keyword_sources_only_without_any_llm_call(
@@ -940,7 +939,7 @@ def test_changed_keywords_backfill_keyword_sources_only(
     }
     run(compile_run_graph(store), run_context(profile, settings, sources))
 
-    assert sources["free_work"].fetch_calls == [_lookback(settings)]
+    assert sources["free_work"].fetch_calls == [_lookback()]
     assert sources["other_feed"].fetch_calls == [cursor]
     assert _keywords_read_with(store, "free_work") == REALISTIC_KEYWORDS
 
@@ -967,18 +966,17 @@ def test_a_keyword_source_left_out_of_a_run_still_backfills_the_new_keywords(
     both = {name: FakeSource(name, supports_keywords=True) for name in ("free_work", "linkedin")}
     run(compile_run_graph(store), run_context(profile, settings, both))
     assert both["free_work"].fetch_calls == [memory.get_cursor("free_work")]
-    assert both["linkedin"].fetch_calls == [_lookback(settings)]
+    assert both["linkedin"].fetch_calls == [_lookback()]
 
 
 def test_backfill_never_starts_later_than_the_stored_cursor(
     profile: Profile, settings: Settings
 ) -> None:
     store = InMemoryStore()
-    two_days = settings.model_copy(update={"first_run_lookback_days": 2})
     old_cursor = STARTED_AT - timedelta(days=5)
     Memory(store, PROFILE_KEY).set_cursor("free_work", old_cursor)
     sources = {"free_work": FakeSource("free_work", supports_keywords=True)}
-    run(compile_run_graph(store), run_context(profile, two_days, sources))
+    run(compile_run_graph(store), run_context(profile, settings, sources, lookback_days=2))
     assert sources["free_work"].fetch_calls == [old_cursor]
 
 
@@ -998,6 +996,8 @@ def test_a_run_after_a_long_pause_reads_back_a_week_at_most(
     a_week_ago = STARTED_AT - timedelta(days=MAX_LOOKBACK_DAYS)
     assert sources["free_work"].fetch_calls == [a_week_ago]
     assert sources["other_source"].fetch_calls == [a_week_ago]
+    # Well inside what memory remembers, so an offer read again is still known.
+    assert MAX_LOOKBACK_DAYS == 7 and MAX_LOOKBACK_DAYS < SEEN_OFFERS_RETENTION_DAYS
 
 
 def test_failed_keyword_source_keeps_the_keywords_pending_for_backfill(
@@ -1017,7 +1017,7 @@ def test_failed_keyword_source_keeps_the_keywords_pending_for_backfill(
 
     healthy = {"free_work": FakeSource("free_work", supports_keywords=True)}
     run(graph, run_context(profile, settings, healthy))
-    assert healthy["free_work"].fetch_calls == [_lookback(settings)]
+    assert healthy["free_work"].fetch_calls == [_lookback()]
     assert _keywords_read_with(store, "free_work") == REALISTIC_KEYWORDS
 
 
@@ -1083,7 +1083,7 @@ def test_errored_offer_of_a_backfill_keeps_the_keywords_pending(
     retry_sources = sources()
     retry = run_context(profile, settings, retry_sources, llm=llm)
     run(graph, retry)
-    assert retry_sources["free_work"].fetch_calls == [_lookback(settings)]
+    assert retry_sources["free_work"].fetch_calls == [_lookback()]
     assert {o.title for o in _offers(emitted_events(retry), "offer_qualified")} == {
         "Mission Cassée"
     }

@@ -4,7 +4,7 @@ import { pageOfField } from "@/lib/issues";
 
 describe("the page of a field", () => {
   it("is the Settings page for every setting it shows", () => {
-    const shown = ["daily_run_enabled", "daily_run_time", "first_run_lookback_days", "relevance_prefilter.threshold", "min_score_shown", "archive_after_days", "models.qualify_offer.model", "language", "time_zone"];
+    const shown = ["daily_run_enabled", "daily_run_time", "relevance_prefilter.threshold", "min_score_shown", "archive_after_days", "models.qualify_offer.model", "language", "time_zone"];
     expect(shown.map(pageOfField)).toEqual(shown.map(() => "settings"));
   });
 

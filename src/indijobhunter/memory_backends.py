@@ -9,8 +9,9 @@ The core reads and writes memory through LangGraph's `BaseStore`; it never knows
   its profile's lock (`hold_run_lock`) while it goes, so the run of a process that is ending and
   the same run taken up by the next one never share memory at once.
 - **A CLI run**, which has no database, keeps it in RAM (LangGraph's `InMemoryStore`, which the
-  assembly builds), dropped at the end of the run: no offer is known, every source reads its
-  lookback window, and nothing is kept. It has no checkpoints: a CLI run that stops starts again.
+  assembly builds), dropped at the end of the run: no offer is known, every source reads the last
+  day (`DEFAULT_LOOKBACK_DAYS`), and nothing is kept. It has no checkpoints: a CLI run that stops
+  starts again.
 """
 
 import os

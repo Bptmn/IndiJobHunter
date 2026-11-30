@@ -16,7 +16,6 @@ const settings = {
   daily_run_enabled: false,
   daily_run_time: "07:00:00",
   language: "en",
-  first_run_lookback_days: 1,
   relevance_prefilter: { threshold: 5 },
   models: { score: { model: "some/model", fallback: { model: "other/model" } } },
 };

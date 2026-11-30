@@ -1,9 +1,8 @@
 /**
  * The settings, which tune how the tool works, the defaults of the code until changed here (the
  * sources read have a page of their own): the daily run; the time zone, which its time and the
- * offers new today follow; how a run collects (how far a first run
- * reads back, the lowest relevance kept); the lowest score the inbox shows and when its offers move
- * to the archive; the model of each step, chosen from OpenRouter's list. Each control saves itself
+ * offers new today follow; how a run collects (the lowest relevance kept); the lowest score the
+ * inbox shows and when its offers move to the archive; the model of each step, chosen from OpenRouter's list. Each control saves itself
  * at once, each problem the API finds shown on its field. Then the language of the interface, kept
  * with the settings, and the theme, kept in this browser. Last, starting again from zero.
  */
@@ -32,7 +31,6 @@ const PLACED_FIELDS = [
   "daily_run_enabled",
   "daily_run_time",
   "time_zone",
-  "first_run_lookback_days",
   "relevance_prefilter",
   "min_score_shown",
   "archive_after_days",
@@ -120,12 +118,6 @@ function SettingsForm({ saved }: { saved: Settings }) {
       </FormSection>
 
       <CollectionSection
-        firstRunWindow={{
-          value: draft.first_run_lookback_days,
-          onChange: (days) => form.edit("first_run_lookback_days", days),
-          onCommit: (days) => void form.commit("first_run_lookback_days", days),
-          field: form.field("first_run_lookback_days"),
-        }}
         relevance={{
           // The API always sends it: optional in the schema only because its default is a factory.
           value: draft.relevance_prefilter!.threshold,

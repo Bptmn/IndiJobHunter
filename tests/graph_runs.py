@@ -13,7 +13,7 @@ from fakes import REALISTIC_KEYWORDS, FakeSink, FakeSource, ScriptedLLM, realist
 from indijobhunter.config.profile import Profile
 from indijobhunter.config.settings import Settings
 from indijobhunter.domain.items import RawItem, RemotePolicy, SourceFacts
-from indijobhunter.domain.output import Event, RunCompletedEvent, RunSummary
+from indijobhunter.domain.output import MAX_LOOKBACK_DAYS, Event, RunCompletedEvent, RunSummary
 from indijobhunter.graph.build import build_run_config
 from indijobhunter.graph.state import RunContext
 from indijobhunter.sources.base import Source
@@ -127,7 +127,11 @@ def run_context(
     dry_run: bool = False,
     limit: int | None = None,
     keywords: list[str] | None = None,
+    lookback_days: int = MAX_LOOKBACK_DAYS,
 ) -> RunContext:
+    """A run of `profile` over `sources`. It reads a week back by default: the offers of these
+    runs date up to a few days back, and a week's window reads them all, where a run's own default
+    (the last day) would leave most out."""
     return RunContext(
         profile_key=PROFILE_KEY,
         profile=profile,
@@ -140,6 +144,7 @@ def run_context(
         sinks=list(sinks) if sinks is not None else [FakeSink()],
         dry_run=dry_run,
         limit=limit,
+        lookback_days=lookback_days,
     )
 
 

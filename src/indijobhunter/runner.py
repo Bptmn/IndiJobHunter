@@ -35,6 +35,7 @@ from indijobhunter.config.settings import Settings, available_sources
 from indijobhunter.domain.cities import city_by_id
 from indijobhunter.domain.items import RemotePolicy
 from indijobhunter.domain.output import (
+    DEFAULT_LOOKBACK_DAYS,
     Event,
     OfferEvent,
     OfferStatus,
@@ -97,11 +98,17 @@ class SinkError(Exception):
 
 @dataclass
 class RunOptions:
-    """How to run this pass: dry run, sources, limit, a run taken up again (CLI and API)."""
+    """How to run this pass: dry run, sources, limit, how far back it reads, a run taken up
+    again (CLI and API)."""
 
     dry_run: bool = False
     only_sources: list[str] | None = None
     limit: int | None = None
+    # How many days back a source with no cursor, or that reads its window again, reads in this
+    # run: the last day, or what the user chose for the onboarding's first run (`POST /runs`),
+    # `MAX_LOOKBACK_DAYS` at most (`plan_collection`). The run's own: never a setting, and a run
+    # taken up after a restart reads the last day, unless its checkpoints hold its plan already.
+    lookback_days: int = DEFAULT_LOOKBACK_DAYS
     # The run's id, when the caller names it before it starts (the API names each of its runs, so
     # the interface follows it from the click, and a run taken up keeps its own); otherwise the run
     # gets a new UUIDv7.
@@ -564,6 +571,7 @@ def run_watch_pass_with_parameters(
                     sinks=[_GuardedSink(sink) for sink in sinks],
                     dry_run=options.dry_run,
                     limit=options.limit,
+                    lookback_days=options.lookback_days,
                     recent_triage=parameters.recent_triage,
                     stop_requested=stop_requested,
                     pause_requested=pause_requested,

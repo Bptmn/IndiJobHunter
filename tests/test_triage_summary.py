@@ -38,8 +38,7 @@ SUMMARY_LINE = "you dismissed missions centred on a CRM platform you do not list
 
 @pytest.fixture
 def settings() -> Settings:
-    example = load_settings(ROOT / "settings.example.yaml")
-    return example.model_copy(update={"first_run_lookback_days": 7})
+    return load_settings(ROOT / "settings.example.yaml")
 
 
 def _decision(

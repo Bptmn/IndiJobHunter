@@ -1,7 +1,6 @@
 """The settings: the sources and how much each reads, a model per LLM step, the relevance
-threshold, the first run's window, and the user's own choices (the daily run, the lowest score
-shown, the archive, the language, the time zone); for the CLI, where its memory and its outputs go
-too.
+threshold, and the user's own choices (the daily run, the lowest score shown, the archive, the
+language, the time zone); for the CLI, where its memory and its outputs go too.
 
 Every setting has one default in the code: `defaults/settings.yaml` for which sources are on and
 the models, each source's options model for its options (`sources/<name>.py`), the fields below
@@ -23,7 +22,7 @@ from pydantic_core import InitErrorDetails
 
 from indijobhunter.config.base import DEFAULT_LANGUAGE, Language, StrictModel
 from indijobhunter.config.loader import read_yaml_mapping, validate_config_data
-from indijobhunter.domain.output import MAX_LOOKBACK_DAYS, MIN_SCORE_KEPT
+from indijobhunter.domain.output import MIN_SCORE_KEPT
 
 DEFAULTS_FILE = Path(__file__).parent / "defaults" / "settings.yaml"
 # Until the interface saves the browser's time zone: what a server keeps its clock in.
@@ -78,8 +77,6 @@ class Settings(StrictModel):
     its database whatever they say."""
 
     output_dir: Path = Path("output")
-    # The product gathers each day's new offers: a first run reads the last day, like a daily run.
-    first_run_lookback_days: int = Field(default=1, ge=1, le=MAX_LOOKBACK_DAYS)
     sources: dict[str, dict[str, Any]] = Field(
         description="Each source's options by name; `enabled: false` switches one off."
     )

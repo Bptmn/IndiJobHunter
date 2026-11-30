@@ -8,3 +8,6 @@ export const MAX_KEYWORD_CHARS = 40;
 export const MAX_COUNTRIES = 5;
 // The furthest back a run reads a site: `MAX_LOOKBACK_DAYS`, domain/output.py.
 export const MAX_LOOKBACK_DAYS = 7;
+// How far back a site with nothing read yet is read, unless a run asks for more (the onboarding's
+// first run): `DEFAULT_LOOKBACK_DAYS`, domain/output.py.
+export const DEFAULT_LOOKBACK_DAYS = 1;

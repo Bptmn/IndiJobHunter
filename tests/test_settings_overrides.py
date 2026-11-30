@@ -22,11 +22,7 @@ from indijobhunter.config.settings import (
     settings_from,
     settings_with_changes,
 )
-from indijobhunter.domain.output import (
-    MAX_LOOKBACK_DAYS,
-    MIN_SCORE_KEPT,
-    SEEN_OFFERS_RETENTION_DAYS,
-)
+from indijobhunter.domain.output import MIN_SCORE_KEPT
 
 DEFAULT_SOURCES = [
     "free_work",
@@ -219,14 +215,6 @@ def test_offers_move_to_the_archive_after_15_days_at_most() -> None:
         with pytest.raises(ConfigError) as caught:
             settings_from({"archive_after_days": refused})
         assert _fields(caught.value) == ["archive_after_days"]
-
-
-def test_a_first_run_reads_back_a_week_at_most_well_inside_what_memory_remembers() -> None:
-    assert settings_from({"first_run_lookback_days": 7}).first_run_lookback_days == 7
-    assert MAX_LOOKBACK_DAYS == 7 and MAX_LOOKBACK_DAYS < SEEN_OFFERS_RETENTION_DAYS
-    with pytest.raises(ConfigError) as caught:
-        settings_from({"first_run_lookback_days": MAX_LOOKBACK_DAYS + 1})
-    assert _fields(caught.value) == ["first_run_lookback_days"]
 
 
 def test_a_daily_run_time_with_an_offset_is_refused() -> None:

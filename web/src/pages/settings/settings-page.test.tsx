@@ -20,7 +20,6 @@ const settings = {
   daily_run_enabled: false,
   daily_run_time: "07:00:00",
   language: "en",
-  first_run_lookback_days: 1,
   relevance_prefilter: { threshold: 5 },
   models: { score: { model: "deepseek/deepseek-v4.1-flash", fallback: { model: "mistralai/mistral-large-4-0" } } },
 };
@@ -98,13 +97,11 @@ describe("the settings page", () => {
     expect((within(group).getByRole("combobox", { name: text.model }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("sets how far a first run reads back and the lowest relevance kept", async () => {
+  it("sets the lowest relevance kept", async () => {
     renderSettings();
     const relevance = await screen.findByRole("slider", { name: text.relevance });
     expect(relevance.getAttribute("aria-valuetext")).toBe("5 / 10");
     fireEvent.keyDown(relevance, { key: "ArrowRight" });
-    const window = screen.getByRole("slider", { name: text.firstRunWindow });
-    expect(window.getAttribute("aria-valuemax")).toBe("7");
 
     await expect.poll(() => sentRequests.some((request) => request.method === "PATCH")).toBe(true);
     const [write] = sentRequests.filter((request) => request.method === "PATCH");

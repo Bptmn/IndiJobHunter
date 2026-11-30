@@ -42,6 +42,10 @@ SEEN_OFFERS_RETENTION_DAYS = 30
 # bounds what a run collects, and so what it costs (docs/models-and-costs.md, "Costs"),
 # and stays well inside memory's window, so an offer read again is still known.
 MAX_LOOKBACK_DAYS = 7
+# A source with no cursor (its first run, a CLI run) or that reads its window again (a changed
+# profile, new keywords) reads the last day, what a daily run reads, unless the run was started
+# to read further back (`RunOptions.lookback_days`: the onboarding's first run).
+DEFAULT_LOOKBACK_DAYS = 1
 
 
 class OfferStatus(StrEnum):

@@ -16,7 +16,7 @@ from indijobhunter.config.settings import (
     load_settings,
 )
 from indijobhunter.domain.items import RemotePolicy
-from indijobhunter.domain.output import MAX_LOOKBACK_DAYS
+from indijobhunter.domain.output import DEFAULT_LOOKBACK_DAYS, MAX_LOOKBACK_DAYS
 from indijobhunter.runner import check_source_and_sink_options
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -208,6 +208,7 @@ def test_the_interface_knows_the_caps_the_models_refuse_to_go_past() -> None:
     assert f"export const MAX_KEYWORDS = {MAX_KEYWORDS};" in caps
     assert f"export const MAX_COUNTRIES = {MAX_COUNTRIES};" in caps
     assert f"export const MAX_LOOKBACK_DAYS = {MAX_LOOKBACK_DAYS};" in caps
+    assert f"export const DEFAULT_LOOKBACK_DAYS = {DEFAULT_LOOKBACK_DAYS};" in caps
 
 
 def test_the_interface_shows_every_step_s_model() -> None:

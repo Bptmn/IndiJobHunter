@@ -8,10 +8,12 @@ before are in the database, where their results went.
 from uuid import UUID
 
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
 from indijobhunter.api.models import CONFLICT, INVALID, NOT_FOUND, ErrorResponse, Responses
 from indijobhunter.api.run_manager import LastRun, RunStatus
 from indijobhunter.api.services import Parameters, Services, extra_sinks_for
+from indijobhunter.domain.output import DEFAULT_LOOKBACK_DAYS, MAX_LOOKBACK_DAYS
 from indijobhunter.runner import RunOptions
 
 router = APIRouter(tags=["runs"])
@@ -20,13 +22,30 @@ START_REFUSED = NOT_FOUND | CONFLICT | INVALID
 RUN_OVER: Responses = {409: {"model": ErrorResponse, "description": "The run is already over."}}
 
 
+class RunStart(BaseModel):
+    """How far back the run reads: the onboarding's first run asks for the days the user chose,
+    any other run reads the last day."""
+
+    lookback_days: int = Field(
+        default=DEFAULT_LOOKBACK_DAYS,
+        ge=1,
+        le=MAX_LOOKBACK_DAYS,
+        description="How many days back a source with nothing read yet, or reading its window "
+        "again after a change of the profile or the keywords, reads in this run; a source "
+        "that read since resumes where it stopped.",
+    )
+
+
 @router.post("/runs", status_code=202, response_model=RunStatus, responses=START_REFUSED)
-def start_run(parameters: Parameters, services: Services) -> RunStatus:
-    """Start a run in the background, with the sources the user switched on. It answers once its
-    graph starts, or with its parameters error; a conflict while another run goes."""
+def start_run(
+    parameters: Parameters, services: Services, start: RunStart | None = None
+) -> RunStatus:
+    """Start a run in the background, with the sources the user switched on, the last day read
+    back unless the body asks for more. It answers once its graph starts, or with its parameters
+    error; a conflict while another run goes."""
     return services.runs.start_run(
         parameters.load_run_parameters(),
-        RunOptions(),
+        RunOptions(lookback_days=(start or RunStart()).lookback_days),
         extra_sinks=extra_sinks_for(services),
     )
 
