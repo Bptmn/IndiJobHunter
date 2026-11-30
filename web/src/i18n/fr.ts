@@ -513,7 +513,7 @@ export const fr: Messages = {
     dailyRunOff: "Désactivé : seuls les passages que tu lances ont lieu.",
     dailyRunTime: "Heure du passage",
     dailyRunTimeHint: (zone: string) =>
-      `Heure de ${zone.replaceAll("_", " ")}. Un passage par jour : si celui du jour n’a pas eu lieu et que l’heure choisie est passée, il démarre dans la minute.`,
+      `Heure de ${zone.replaceAll("_", " ")}. Un passage par jour : activé ou déplacé une fois l’heure du jour passée, il a lieu pour la première fois demain.`,
     timeZone: "Fuseau horaire",
     timeZoneHint: "Là où tu es : l’heure du passage quotidien et les offres marquées nouvelles du jour le suivent.",
     collection: "Collecte",

@@ -1,5 +1,7 @@
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 import yaml
@@ -14,6 +16,7 @@ from indijobhunter.config.settings import (
     Settings,
     default_settings,
     load_settings,
+    with_daily_run_due_from,
 )
 from indijobhunter.domain.items import RemotePolicy
 from indijobhunter.domain.output import DEFAULT_LOOKBACK_DAYS, MAX_LOOKBACK_DAYS
@@ -251,3 +254,54 @@ def test_a_profile_s_fingerprint_ignores_the_order_of_its_sets(profile):
         update={"identity": profile.identity.model_copy(update={"skills": skills})}
     )
     assert other_skills.fingerprint() != profile.fingerprint()  # the prompts show them in order
+
+
+PARIS = ZoneInfo("Europe/Paris")
+
+
+def _daily_run(enabled: bool, at: time = time(7, 0)) -> Settings:
+    return default_settings().model_copy(
+        update={"daily_run_enabled": enabled, "daily_run_time": at, "time_zone": "Europe/Paris"}
+    )
+
+
+@pytest.mark.parametrize(
+    ("now", "first_day"),
+    [
+        (time(6, 59), date(2026, 3, 10)),
+        (time(7, 0), date(2026, 3, 11)),
+        (time(14, 0), date(2026, 3, 11)),
+    ],
+    ids=["before its time", "at its time", "after its time"],
+)
+def test_a_daily_run_switched_on_is_first_due_while_its_time_is_still_to_come(
+    now: time, first_day: date
+) -> None:
+    at = datetime.combine(date(2026, 3, 10), now, PARIS)
+    switched_on = with_daily_run_due_from(_daily_run(False), _daily_run(True), at)
+    assert switched_on.daily_run_due_from == first_day
+
+
+def test_the_daily_run_s_first_day_follows_the_user_s_time_zone() -> None:
+    # 06:30 in UTC, before 07:00 there, is 07:30 in Paris, past the daily run's time: the next day.
+    morning_in_utc = datetime(2026, 3, 10, 6, 30, tzinfo=UTC)
+    switched_on = with_daily_run_due_from(_daily_run(False), _daily_run(True), morning_in_utc)
+    assert switched_on.daily_run_due_from == date(2026, 3, 11)
+
+
+def test_a_moved_time_draws_the_first_day_again_another_change_keeps_it() -> None:
+    at_ten = datetime(2026, 3, 10, 10, 0, tzinfo=PARIS)
+    on = _daily_run(True).model_copy(update={"daily_run_due_from": date(2026, 3, 1)})
+
+    def after(**change: Any) -> Settings:
+        return with_daily_run_due_from(on, on.model_copy(update=change), at_ten)
+
+    assert after(daily_run_time=time(9, 0)).daily_run_due_from == date(2026, 3, 11)
+    assert after(daily_run_time=time(18, 0)).daily_run_due_from == date(2026, 3, 10)
+    assert after(min_score_shown=70).daily_run_due_from == date(2026, 3, 1)
+
+
+def test_a_daily_run_switched_off_has_no_first_day() -> None:
+    on = _daily_run(True).model_copy(update={"daily_run_due_from": date(2026, 3, 11)})
+    off = on.model_copy(update={"daily_run_enabled": False})
+    assert with_daily_run_due_from(on, off, datetime.now(UTC)).daily_run_due_from is None

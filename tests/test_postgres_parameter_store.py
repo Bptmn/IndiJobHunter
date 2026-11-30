@@ -6,9 +6,11 @@ The app has one user, so the store reads and writes the one row of `app.profile`
 
 import copy
 import threading
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
@@ -104,6 +106,26 @@ def test_only_what_differs_from_the_defaults_is_stored_and_applies_to_the_runs(
     store.change_settings({"language": "fr"})
     assert store.load_settings().language == "fr"
     assert store.load_settings().min_score_shown == 60  # the rest kept
+
+
+def test_the_daily_run_s_first_day_is_drawn_when_switched_on_never_sent(
+    store: PostgresParameterStore, database_url: str
+) -> None:
+    store.change_settings({"daily_run_enabled": True, "time_zone": "Europe/Paris"})
+    first_day = store.load_settings().daily_run_due_from
+    # Today or tomorrow, as the time of the switch falls before or after 07:00 in Paris.
+    today = datetime.now(ZoneInfo("Europe/Paris")).date()
+    assert first_day in (today, today + timedelta(days=1))
+    assert _stored_overrides(database_url)["daily_run_due_from"] == first_day.isoformat()
+
+    with pytest.raises(ConfigError) as refused:
+        store.change_settings({"daily_run_due_from": "2020-01-01"})
+    assert [issue.field for issue in refused.value.issues] == ["daily_run_due_from"]
+    assert store.load_settings().daily_run_due_from == first_day
+
+    store.change_settings({"daily_run_enabled": False})
+    assert store.load_settings().daily_run_due_from is None
+    assert "daily_run_due_from" not in (_stored_overrides(database_url) or {})
 
 
 def test_the_deployment_s_outputs_are_neither_stored_nor_read(

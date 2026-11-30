@@ -1473,6 +1473,11 @@ export interface components {
              */
             daily_run_time: string;
             /**
+             * Daily Run Due From
+             * @description The first day the daily run may take place, in the user's time zone, set by the API when the daily run is switched on or its time moved: the next day once that day's time has passed, so a change never starts a run at once. None: any day.
+             */
+            daily_run_due_from?: string | null;
+            /**
              * Language
              * @description The language of the interface; the texts the LLM writes stay in English. None until the user chooses: English then.
              */

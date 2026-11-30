@@ -114,7 +114,7 @@ When the list changes, the sources that search by keyword read the last day agai
 
 ## The settings
 
-One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time, the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
+One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time (with its first day, `daily_run_due_from`, which the code draws when it is switched on or moved: [api](api.md#the-daily-run)), the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
 
 ### Defaults and overrides
 

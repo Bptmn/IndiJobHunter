@@ -84,6 +84,9 @@ class DailyRunScheduler(PeriodicCheck):
         today = now.date()
         if not settings.daily_run_enabled or now.time() < settings.daily_run_time:
             return None
+        # Switched on or moved after that day's time: its first day is the next.
+        if settings.daily_run_due_from is not None and today < settings.daily_run_due_from:
+            return None
         if self._tried == today:
             return None
         # Read before the day is marked tried: a database hiccup here is retried next check.

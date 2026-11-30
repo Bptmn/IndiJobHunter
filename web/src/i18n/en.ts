@@ -529,7 +529,7 @@ export const en = {
     dailyRunOff: "Off: only the runs you start take place.",
     dailyRunTime: "Time of the run",
     dailyRunTimeHint: (zone: string) =>
-      `Time in ${zone.replaceAll("_", " ")}. One run a day: if today's has not taken place and the chosen time has passed, it starts within a minute.`,
+      `Time in ${zone.replaceAll("_", " ")}. One run a day: switched on or moved once today's time has passed, it first takes place tomorrow.`,
     timeZone: "Time zone",
     timeZoneHint: "Where you are: the time of the daily run and the offers marked new today follow it.",
     collection: "Collection",

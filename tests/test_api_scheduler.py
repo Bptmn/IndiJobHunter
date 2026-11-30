@@ -17,11 +17,15 @@ from indijobhunter.api import create_app
 from indijobhunter.api.run_manager import ApiRestartingError, RunAlreadyActiveError
 from indijobhunter.api.scheduler import DailyRunScheduler
 from indijobhunter.config.parameter_store import FileParameterStore
-from indijobhunter.config.settings import default_settings
+from indijobhunter.config.settings import default_settings, overrides_of, settings_with_changes
 from indijobhunter.runner import RunnerError
+from indijobhunter.sources.base import option_defaults
 
 ROOT = Path(__file__).parent.parent
 PARIS = ZoneInfo("Europe/Paris")
+# When the store's settings are changed unless a test says: before every test's clock, so a daily
+# run switched on then is due from that day.
+BEFORE_THE_TESTS = datetime(2026, 10, 1, 0, 0, tzinfo=PARIS)
 
 
 def _store(folder: Path) -> FileParameterStore:
@@ -37,8 +41,14 @@ def _store(folder: Path) -> FileParameterStore:
     return store
 
 
-def _change_settings(store: FileParameterStore, **changes: Any) -> None:
-    store.change_settings(changes)
+def _change_settings(
+    store: FileParameterStore, now: datetime = BEFORE_THE_TESTS, **changes: Any
+) -> None:
+    """As `FileParameterStore.change_settings` does, at the test's `now` rather than the machine's,
+    which draws the daily run's first day."""
+    settings = settings_with_changes(store.load_settings(), changes, store.settings_path, now=now)
+    overrides = overrides_of(settings, option_defaults())
+    store.settings_path.write_text(yaml.safe_dump(overrides, allow_unicode=True), "utf-8")
 
 
 class FakeRuns:
@@ -185,8 +195,36 @@ def test_a_daily_run_switched_off_is_not_started(store, runs, results, run_log, 
     assert scheduler.start_due_runs() == []
     assert results.skipped == []  # not a skipped run: there is no daily run at all
 
-    # Switched on again the same day, the day's run starts at once.
-    _change_settings(store, daily_run_enabled=True)
+    # Switched on again after the day's time, its first run is the next day's, never one at once.
+    _change_settings(store, now=clock.now, daily_run_enabled=True)
+    assert scheduler.start_due_runs() == []
+    clock.now = clock.now.replace(hour=23, minute=59)
+    assert scheduler.start_due_runs() == []
+    clock.now = clock.now + timedelta(days=1, minutes=-1)  # the next day, 23:58
+    clock.now = clock.now.replace(hour=7, minute=0)
+    assert scheduler.start_due_runs() == ["run-1"]
+
+
+def test_a_daily_run_switched_on_before_its_time_runs_that_day(
+    store, runs, results, run_log, clock
+) -> None:
+    _change_settings(store, daily_run_enabled=False)
+    clock.now = clock.now.replace(hour=6, minute=30)
+    _change_settings(store, now=clock.now, daily_run_enabled=True)
+    scheduler = _scheduler(store, runs, results, run_log, clock)
+    clock.now = clock.now.replace(hour=7, minute=0)
+    assert scheduler.start_due_runs() == ["run-1"]
+
+
+def test_a_time_moved_before_now_waits_for_the_next_day(
+    store, runs, results, run_log, clock
+) -> None:
+    # On, at 07:00, since before the day: at 10:00 its time moves to 09:00, already passed.
+    clock.now = clock.now.replace(hour=10, minute=0)
+    _change_settings(store, now=clock.now, daily_run_time=time(9, 0))
+    scheduler = _scheduler(store, runs, results, run_log, clock)
+    assert scheduler.start_due_runs() == []
+    clock.now = (clock.now + timedelta(days=1)).replace(hour=9, minute=0)
     assert scheduler.start_due_runs() == ["run-1"]
 
 

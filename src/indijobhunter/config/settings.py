@@ -10,11 +10,11 @@ over the defaults (`settings_from`), so a default changed in the code reaches ev
 kept it.
 """
 
-from datetime import time
+from datetime import UTC, date, datetime, time, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal
-from zoneinfo import available_timezones
+from zoneinfo import ZoneInfo, available_timezones
 
 import yaml
 from pydantic import Field, ValidationError, field_validator
@@ -37,6 +37,9 @@ MAX_ARCHIVE_AFTER_DAYS = 15
 # The settings only the CLI reads: the API keeps its runs' results in its database, with its own
 # output added to each run (`api/services.py`), so it neither changes nor stores them.
 CLI_ONLY_SETTINGS = ("output_dir", "sinks")
+# The settings the code sets itself, never a change sent to it: the first day of the daily run,
+# drawn from when it is switched on or moved (`with_daily_run_due_from`).
+SET_BY_THE_CODE_SETTINGS = ("daily_run_due_from",)
 
 REQUIRED_STEPS = (
     "triage_summary",
@@ -105,6 +108,12 @@ class Settings(StrictModel):
     )
     daily_run_time: time = Field(
         default=time(7, 0), description="Time of the daily run, in the user's time zone."
+    )
+    daily_run_due_from: date | None = Field(
+        default=None,
+        description="The first day the daily run may take place, in the user's time zone, set "
+        "by the API when the daily run is switched on or its time moved: the next day once that "
+        "day's time has passed, so a change never starts a run at once. None: any day.",
     )
     language: Language | None = Field(
         default=None,
@@ -271,11 +280,34 @@ def settings_from(overrides: dict[str, Any], source: Path = Path("settings")) ->
 
 
 def settings_with_changes(
-    settings: Settings, changes: dict[str, Any], source: Path = Path("settings")
+    settings: Settings,
+    changes: dict[str, Any],
+    source: Path = Path("settings"),
+    *,
+    now: datetime | None = None,
 ) -> Settings:
-    """`settings` with `changes` laid over them, as the overrides are over the defaults."""
+    """`settings` with `changes` laid over them, as the overrides are over the defaults, and the
+    daily run's first day drawn from them (`with_daily_run_due_from`, at `now`)."""
     data = _with_changes(settings.model_dump(mode="json"), changes)
-    return validate_config_data(source, Settings, data)
+    changed = validate_config_data(source, Settings, data)
+    return with_daily_run_due_from(settings, changed, now or datetime.now(UTC))
+
+
+def with_daily_run_due_from(before: Settings, after: Settings, now: datetime) -> Settings:
+    """`after` with the first day its daily run may take place when the change switched it on or
+    moved its time: today while that time is still to come in the user's time zone, else
+    tomorrow. A change then never starts a run at once (the scheduler would start a day's run
+    whose time has passed, as it does after a restart); a day missed later, the app off at its
+    time, is still caught up. Switched off, it has no first day."""
+    if not after.daily_run_enabled:
+        return after.model_copy(update={"daily_run_due_from": None})
+    switched_on = after.daily_run_enabled and not before.daily_run_enabled
+    moved = after.daily_run_enabled and after.daily_run_time != before.daily_run_time
+    if not (switched_on or moved):
+        return after
+    local = now.astimezone(ZoneInfo(after.time_zone_in_force))
+    first_day = local.date() if local.time() < after.daily_run_time else local.date() + timedelta(1)
+    return after.model_copy(update={"daily_run_due_from": first_day})
 
 
 def default_settings() -> Settings:
