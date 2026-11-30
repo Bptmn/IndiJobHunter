@@ -352,6 +352,10 @@ def test_a_lost_database_password_with_its_volume_still_there_stops_everything(
     done = repository.start(VOLUME_EXISTS="indijobhunter_database")
     assert done.returncode == 1
     assert "indijobhunter_database" in done.stderr
+    # It says where such a database comes from, and the ways to keep its data come first.
+    stopped = " ".join(done.stderr.split())
+    assert "outside this folder" in stopped
+    assert stopped.index("set a new one through its container") < stopped.index("lose its data")
     # The way to delete it names a value for each password, which Compose needs to read its file.
     command = (
         "INDIJOBHUNTER_DATABASE_PASSWORD=- INDIJOBHUNTER_APP_PASSWORD=- docker compose down -v"
@@ -385,6 +389,7 @@ def test_a_lost_database_password_stops_on_enter_with_nothing_changed(
     # The question says where such a database comes from, the stop how to keep it or step aside.
     assert "outside this folder" in " ".join(done.stdout.split())
     assert "Stopped: nothing was changed." in done.stderr
+    assert "set a new one through its container" in " ".join(done.stderr.split())
     assert "COMPOSE_PROJECT_NAME=<a name>" in done.stderr
     assert repository.env_file.read_bytes() == before
     assert not any("compose down" in call or "compose up" in call for call in repository.calls())
