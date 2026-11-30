@@ -351,7 +351,7 @@ Measured on 2026-11-12 signed out, from a residential address, with `curl_cffi` 
 
 ## Collection time, measured
 
-With a data and AI engineer's profile, a limited run of Free-Work and Collective.work on a fresh clone, on 2026-11-24, collected 146 offers in 25 s, before the code filters, and kept 7 of the 12 it rated; read through its API (2026-11-26), Collective.work takes that profile's keywords 31 s over the 3 days a first run reads ([Collective.work](#collectivework)). The sources go in parallel in a run, so its collection lasts about its slowest source; these two sites need no detail page.
+With a data and AI engineer's profile, a limited run of Free-Work and Collective.work on a fresh clone, on 2026-11-24, collected 146 offers in 25 s, before the code filters, and kept 7 of the 12 it rated; read through its API (2026-11-26), Collective.work takes that profile's keywords 31 s over 3 days read back ([Collective.work](#collectivework)). The sources go in parallel in a run, so its collection lasts about its slowest source; these two sites need no detail page.
 
 ## Keywords and languages, measured
 
