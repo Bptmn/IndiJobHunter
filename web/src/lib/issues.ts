@@ -20,7 +20,7 @@ const PAGES_OF_FIELDS: Record<string, keyof Messages["pages"]> = {
   daily_run_enabled: "settings",
   daily_run_time: "settings",
   relevance_prefilter: "settings",
-  min_score_shown: "settings",
+  min_score_shown: "offers",
   archive_after_days: "settings",
   models: "settings",
   language: "settings",

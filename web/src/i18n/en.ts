@@ -159,6 +159,12 @@ export const en = {
       shortest: "Shortest missions first",
       longest: "Longest missions first",
     },
+    // The lowest score shown, set from the "To review" tab: the setting `min_score_shown`.
+    minScore: {
+      label: "Lowest score shown",
+      hint: "An offer to review scored below it is hidden, but kept: lower the score to see it again. An offer scored under 50 is never kept; an offer you already sorted always shows.",
+      saveFailed: "The lowest score shown could not be saved.",
+    },
     choiceCount: (n: number) => `(${n})`,
     clearFilters: "Clear all",
     showOffers: (n: number) => (n === 0 ? "No offer" : n === 1 ? "Show 1 offer" : `Show ${n} offers`),
@@ -337,6 +343,8 @@ export const en = {
     modelCreditsExhausted: "The app's OpenRouter account lacks credit. Top it up on openrouter.ai, then try again.",
   },
   form: {
+    // A number of days, as a slider shows it: the archive's delay, the first run's days.
+    days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
     save: "Save",
     saving: "Saving…",
     reset: "Cancel",
@@ -480,17 +488,11 @@ export const en = {
     timeZonesToLabel: "To",
     timeZonesAny: "Any time zone",
   },
-  shownOffers: {
-    title: "Offers shown",
-    description:
-      "Each offer is scored out of 100, on four criteria that are the same for everyone: what you look for, your skills, the role and its level, how clear the offer is.",
-    minScore: "Lowest score shown",
-    minScoreHint:
-      "An offer scored below it does not appear in Offers, but it is kept: lower the threshold to see it again. An offer scored under 50 is never kept. An offer you already sorted stays shown.",
+  archive: {
+    title: "Archive",
     archiveAfter: "Archive offers after",
     archiveAfterHint:
       "An offer found longer ago than this moves to Archived, whatever its status, except one you applied to: you archive it yourself. Every offer is deleted 30 days after its publication, except those you applied to.",
-    days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
   },
   keywords: {
     loadFailed: "The keywords could not be loaded.",
@@ -718,7 +720,7 @@ export const en = {
         answer: [
           "On purpose: of the 500 or so offers a day's run reads with about 10 keywords, 10 to 35 usually reach Offers, the ones worth your time. About nine new offers in ten are set aside.",
           "A run sets aside, in turn: the offers already seen in earlier runs and the duplicates (the same offer on several sites, or found by several keywords); those your profile excludes from what their listing says (a word of their title, their language, work mode, place, contract, duration, rate or budget), which costs nothing; those that do not match what you look for; then, once read in full, those that miss one of your criteria, and those scored under 50.",
-          "An offer waiting to be sorted with a score under the lowest score shown, in Settings, is kept but hidden: lower that score to see it.",
+          "An offer waiting to be sorted with a score under the lowest score shown, set in Offers beside the order of the offers, is kept but hidden: lower that score to see it.",
           "History shows, under each run's Details, what each step kept and set aside, and what each site and keyword found and kept. If too few offers remain, look there for the step that sets most aside: a criterion stricter than you meant (a minimum rate, the work modes, the durations, the countries), or keywords too narrow.",
         ],
       },
@@ -753,7 +755,7 @@ export const en = {
           "Once sorted, an offer moves to the tab of its status: Interested, Applied or Dismissed.",
           "Some days after the run that found it (15 by default, from 1 to 15 in Settings), an offer moves to Archived, whatever its status, and keeps that status there; an offer you applied to moves there only when you archive it.",
           "Thirty days after its publication, an offer is deleted, except those you applied to.",
-          "An offer waiting to be sorted is hidden while its score is under the lowest score shown, in Settings; and the filters show only the offers that match them: the Filters button is green while one is on.",
+          "An offer waiting to be sorted is hidden while its score is under the lowest score shown, set in Offers beside the order of the offers; and the filters show only the offers that match them: the Filters button is green while one is on.",
         ],
       },
       {

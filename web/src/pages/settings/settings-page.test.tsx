@@ -110,14 +110,20 @@ describe("the settings page", () => {
 
   it("moves offers to the archive 15 days after they were found at most, fewer once chosen", async () => {
     renderSettings();
-    const slider = await screen.findByRole("slider", { name: messages.shownOffers.archiveAfter });
+    const slider = await screen.findByRole("slider", { name: messages.archive.archiveAfter });
     expect(slider.getAttribute("aria-valuemax")).toBe("15");
-    expect(slider.getAttribute("aria-valuetext")).toBe(messages.shownOffers.days(15));
+    expect(slider.getAttribute("aria-valuetext")).toBe(messages.form.days(15));
     fireEvent.keyDown(slider, { key: "ArrowLeft" });
 
     expect(await screen.findByText(messages.form.saved)).toBeTruthy();
     const [write] = sentRequests.filter((request) => request.method === "PATCH");
     expect(await write.json()).toEqual({ archive_after_days: 14 });
+  });
+
+  it("leaves the lowest score shown to the inbox", async () => {
+    renderSettings();
+    expect(await screen.findByRole("slider", { name: messages.archive.archiveAfter })).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull();
   });
 
   it("leaves the sources to their own page", async () => {

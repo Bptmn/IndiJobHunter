@@ -226,12 +226,18 @@ export function useSettings() {
 }
 
 /** Change the settings: the API takes only the fields that change, laid over those in force (a
- * default no field changed keeps following the code), and answers the settings as they now apply. */
+ * default no field changed keeps following the code), and answers the settings as they now apply.
+ * The inbox is read again, as some of them shape it (the lowest score shown, the archive's delay). */
 export function useSaveSettings() {
   const queryClient = useQueryClient();
   return useMutation({
+    // One save after the other: a slider moved with the keyboard saves at each step, in that order.
+    scope: { id: "settings" },
     mutationFn: (changes: Record<string, unknown>) => unwrap(api.PATCH("/settings", { body: changes })),
-    onSuccess: (saved) => queryClient.setQueryData(keys.settings, saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(keys.settings, saved);
+      void queryClient.invalidateQueries({ queryKey: keys.inbox });
+    },
   });
 }
 
