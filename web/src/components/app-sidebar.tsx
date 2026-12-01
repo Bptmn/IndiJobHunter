@@ -14,8 +14,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AppLogo } from "@/components/app-logo";
 import { useMessages, type Messages } from "@/i18n";
-import { useSignOut } from "@/lib/queries";
-import { APP_VERSION } from "@/lib/version";
+import { useSignOut, useUser } from "@/lib/queries";
 
 type MenuPage = { path: string; label: keyof Messages["nav"]; icon: LucideIcon };
 
@@ -39,6 +38,7 @@ export function AppSidebar() {
   // On a phone the sidebar is a drawer: choosing a page closes it.
   const { setOpenMobile } = useSidebar();
   const signOut = useSignOut();
+  const version = useUser().data?.version;
 
   return (
     <Sidebar variant="floating" collapsible="icon" aria-label={messages.nav.label}>
@@ -86,8 +86,11 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        {/* The version this install runs, which a release's notes name: hidden with the labels. */}
-        <p className="px-3.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">{messages.appVersion(APP_VERSION)}</p>
+        {/* The version this install runs, the API's (`GET /me`), which a release's notes name:
+            hidden with the labels, and until the API answered. */}
+        {version && (
+          <p className="px-3.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">{messages.appVersion(version)}</p>
+        )}
       </SidebarFooter>
     </Sidebar>
   );

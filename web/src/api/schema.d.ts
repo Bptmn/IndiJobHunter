@@ -376,8 +376,8 @@ export interface paths {
         };
         /**
          * Read User
-         * @description The signed-in user's language of the interface and time zone; a refusal says the session
-         *     ended.
+         * @description The signed-in user's language of the interface and time zone, and the app's version; a
+         *     refusal says the session ended.
          */
         get: operations["read_user_me_get"];
         put?: never;
@@ -1829,7 +1829,8 @@ export interface components {
         };
         /**
          * User
-         * @description The signed-in user, for the interface: the language they chose and their time zone.
+         * @description The signed-in user, for the interface: the language they chose and their time zone, with
+         *     the app's version the menu shows.
          */
         User: {
             /**
@@ -1842,6 +1843,11 @@ export interface components {
              * @description The user's time zone, an IANA name; None until it is saved, and the interface then saves the browser's (`PATCH /settings`).
              */
             time_zone?: string | null;
+            /**
+             * Version
+             * @description The app's version, the API's own, written once in pyproject.toml.
+             */
+            version: string;
         };
         /** ValidationError */
         ValidationError: {

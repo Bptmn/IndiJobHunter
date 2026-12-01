@@ -37,7 +37,7 @@ The types of every route and body come from the API: `uv run indijobhunter opena
 
 ## Screens
 
-The menu holds the pages below in this order, the FAQ apart at its foot, right above "Sign out", its last item, which signs this browser out (`DELETE /session`), with the app's version in small under it (`web/package.json`'s, written into the bundle at its build: `lib/version.ts`); the sign-in page and Onboarding are reached outside it.
+The menu holds the pages below in this order, the FAQ apart at its foot, right above "Sign out", its last item, which signs this browser out (`DELETE /session`), with the app's version in small under it (the API's, from `GET /me`, written once in `pyproject.toml`); the sign-in page and Onboarding are reached outside it.
 
 | Page | What it is for and how it behaves |
 |---|---|
@@ -83,7 +83,7 @@ web/src/
                    per field and their texts, the imported identity, whether the onboarding
                    guessed the search criteria, the LLM steps whose model can be set
                    (`model-steps.ts`), the first invalid field brought into view, a file as base64
-                   for the API, the app's version (`version.ts`), class-name helper
+                   for the API, class-name helper
   hooks/           the forms that save themselves, the onboarding flag, the state kept through the
                    onboarding's steps, the warning before leaving, a media query followed as it
                    changes, the phone layout, the current time

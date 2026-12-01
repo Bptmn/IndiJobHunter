@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from indijobhunter import __version__
 from indijobhunter.api.limits import MAX_BODY_BYTES, MAX_SIGN_IN_BODY_BYTES, RequestRateLimit
 from indijobhunter.api.models import ConfigErrorResponse, ErrorResponse, LLMErrorResponse
 from indijobhunter.api.routes import (
@@ -161,7 +162,7 @@ def create_app(services: ApiServices, requests_per_minute: int | None = None) ->
     app = FastAPI(
         title="IndiJobHunter API",
         summary="Parameters, keywords, runs and results of the freelance-mission watch agent.",
-        version="0.2.0",
+        version=__version__,
         lifespan=run_background_tasks_while_up,
         docs_url=None,
         redoc_url=None,

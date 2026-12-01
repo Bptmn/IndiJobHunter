@@ -3,5 +3,5 @@ import type { Schemas } from "@/api/client";
 
 /** The signed-in user. */
 export function user(changes: Partial<Schemas["User"]> = {}): Schemas["User"] {
-  return { language: "en", ...changes };
+  return { language: "en", version: "0.0.0", ...changes };
 }

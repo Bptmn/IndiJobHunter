@@ -1175,7 +1175,7 @@
           "user"
         ],
         "summary": "Read User",
-        "description": "The signed-in user's language of the interface and time zone; a refusal says the session\nended.",
+        "description": "The signed-in user's language of the interface and time zone, and the app's version; a\nrefusal says the session ended.",
         "operationId": "read_user_me_get",
         "responses": {
           "200": {
@@ -4512,11 +4512,19 @@
             ],
             "title": "Time Zone",
             "description": "The user's time zone, an IANA name; None until it is saved, and the interface then saves the browser's (`PATCH /settings`)."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "The app's version, the API's own, written once in pyproject.toml."
           }
         },
         "type": "object",
+        "required": [
+          "version"
+        ],
         "title": "User",
-        "description": "The signed-in user, for the interface: the language they chose and their time zone."
+        "description": "The signed-in user, for the interface: the language they chose and their time zone, with\nthe app's version the menu shows."
       },
       "ValidationError": {
         "properties": {

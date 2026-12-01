@@ -98,7 +98,7 @@ The routes are grouped as in the OpenAPI schema's tags.
 
 | Route | Role |
 |---|---|
-| `GET /me` | The interface's language and the user's time zone, `{"language": ..., "time_zone": ...}` (`en` or `fr`, and an IANA name such as `Europe/Paris`; each `null` until saved, and the interface then saves the browser's, the time zone through `PATCH /settings`); the interface reads a `401` here as a session that ended. |
+| `GET /me` | The interface's language, the user's time zone and the app's version, `{"language": ..., "time_zone": ..., "version": ...}` (`en` or `fr`, and an IANA name such as `Europe/Paris`; each `null` until saved, and the interface then saves the browser's, the time zone through `PATCH /settings`; the version is the package's, written once in `pyproject.toml`, which the menu shows); the interface reads a `401` here as a session that ended. |
 | `PUT /me/language` | Keep the language of the interface, `{"language": "en"}` or `"fr"`, with the settings (a change of `language` alone), so it follows the user across devices; the texts the models write stay in English. |
 | `DELETE /data` | Start again from zero: `204` once everything the app holds about the user is deleted but the interface's language and the time zone, in one transaction ([database](database.md#starting-again-from-zero)); the session stays. `409` while a run goes or the API pauses for a restart: the run manager does it under its lock (`RunManager.delete_all_data_while_idle`), so no run starts while it deletes, and forgets the runs it kept for the banner. `503`, nothing deleted, when another session of the database holds a table for more than 5 seconds. |
 
