@@ -116,6 +116,40 @@ random_password() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32; }
 # Every model call goes through OpenRouter, with this key.
 has_openrouter_key() { [ -n "$(env_value OPENROUTER_API_KEY)" ]; }
 
+# Whether OpenRouter takes the key of .env: `valid`, `refused` (it answers 401, as the app's own
+# client reads it: a key revoked or mistyped), or `unknown` (no curl, no network, OpenRouter down,
+# a 403 from a firewall on the way), which asks nothing. Reading the key's own details costs no
+# credit. The key reaches curl on its input, never on a command line another user of the machine
+# could read, and never through a proxy; curl reads none of the user's own configuration (`-q`),
+# which could trace the call, its key with it, to a file.
+openrouter_key_check() {
+  command -v curl >/dev/null 2>&1 || { echo unknown; return 0; }
+  key_status=$(env_value OPENROUTER_API_KEY | awk '{ printf "header = \"Authorization: Bearer %s\"\n", $0 }' |
+    curl -q --noproxy '*' --proto '=https' --silent --output /dev/null --write-out '%{http_code}' \
+      --max-time 10 --config - https://openrouter.ai/api/v1/key 2>/dev/null) || key_status=""
+  case $key_status in
+    200) echo valid ;;
+    401) echo refused ;;
+    *) echo unknown ;;
+  esac
+}
+
+# The key typed at a terminal into `key`, with its echo off before the question shows, so nothing
+# typed ever appears; empty when nothing was.
+read_openrouter_key() {
+  stty -echo 2>/dev/null || true
+  printf '   OpenRouter API key (what you type stays hidden): '
+  read -r key || key=""
+  restore_terminal
+  printf '\n'
+}
+
+# Called outside any condition, so a failed write stops the script rather than claim the key saved.
+write_openrouter_key() {
+  set_env_value OPENROUTER_API_KEY "$key"
+  say "   ✓ Key written to .env, readable by you only and never committed."
+}
+
 # Whether the local database holds a user's data: a profile, which the onboarding saves first. It
 # starts the database alone if needed and asks it through its own socket, with no password; a
 # database whose schema the API never applied holds none. `docker compose exec` passes on its
@@ -225,22 +259,15 @@ for key in INDIJOBHUNTER_DATABASE_PASSWORD INDIJOBHUNTER_APP_PASSWORD; do
 done
 
 # 4. The models' key, typed at a terminal with its echo off and written to .env; with no
-# terminal, the user is told to set it there.
+# terminal, the user is told to set it there. Then OpenRouter is asked whether it takes the key:
+# one it refuses is asked for again at a terminal, until it takes one or the user keeps it.
 if ! has_openrouter_key; then
   section "🔐 Your OpenRouter key"
   say "   The AI steps go through OpenRouter: create a key on https://openrouter.ai/keys," \
     "   on an account with a few cents of credit."
   if [ -t 0 ]; then
-    # The echo off before the question shows: nothing typed after it ever appears.
-    stty -echo 2>/dev/null || true
-    printf '   OpenRouter API key (what you type stays hidden): '
-    read -r key || key=""
-    restore_terminal
-    printf '\n'
-    if [ -n "$key" ]; then
-      set_env_value OPENROUTER_API_KEY "$key"
-      say "   ✓ Key written to .env, readable by you only and never committed."
-    fi
+    read_openrouter_key
+    [ -z "$key" ] || write_openrouter_key
   else
     say "   Set OPENROUTER_API_KEY in $PWD/.env."
   fi
@@ -248,6 +275,29 @@ if ! has_openrouter_key; then
     warn "No OpenRouter key in .env: the app starts, but refuses runs, keyword" \
       "generation and the LinkedIn import until you add one and run ./start.sh again."
   say "   Optional, in .env: a LinkedIn session, a proxy, traces, the morning report."
+fi
+if has_openrouter_key; then
+  key_check=$(openrouter_key_check)
+  if [ "$key_check" = refused ] && [ -t 0 ]; then
+    section "🔐 OpenRouter refuses your key"
+    say "   The key in .env was revoked or mistyped: create one on https://openrouter.ai/keys," \
+      "   then type it, or press Enter to keep the one in .env."
+    while [ "$key_check" = refused ]; do
+      read_openrouter_key
+      [ -n "$key" ] || break
+      write_openrouter_key
+      key_check=$(openrouter_key_check)
+      [ "$key_check" != refused ] || say "   OpenRouter refuses this one too: type another, or press Enter."
+    done
+  fi
+  case $key_check in
+    valid) say "   ✓ OpenRouter accepts the key" ;;
+    refused)
+      warn "OpenRouter refuses the key in .env: the app starts, but runs, keyword generation and" \
+        "the LinkedIn import fail at their first AI step until you replace it and run ./start.sh" \
+        "again." ;;
+    *) say "   The key could not be checked with OpenRouter now: the first run will tell." ;;
+  esac
 fi
 app_password=$(configured_value INDIJOBHUNTER_APP_PASSWORD)
 [ "${#app_password}" -ge "$MINIMUM_APP_PASSWORD_LENGTH" ] ||

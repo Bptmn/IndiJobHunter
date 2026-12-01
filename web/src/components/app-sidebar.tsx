@@ -15,6 +15,7 @@ import {
 import { AppLogo } from "@/components/app-logo";
 import { useMessages, type Messages } from "@/i18n";
 import { useSignOut } from "@/lib/queries";
+import { APP_VERSION } from "@/lib/version";
 
 type MenuPage = { path: string; label: keyof Messages["nav"]; icon: LucideIcon };
 
@@ -85,6 +86,8 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        {/* The version this install runs, which a release's notes name: hidden with the labels. */}
+        <p className="px-3.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">{messages.appVersion(APP_VERSION)}</p>
       </SidebarFooter>
     </Sidebar>
   );

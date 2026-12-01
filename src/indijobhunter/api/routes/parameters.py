@@ -201,7 +201,8 @@ def change_settings(body: JsonObject, parameters: Parameters) -> Settings:
     list too). A value equal to its default is no longer stored, so it follows the code again. The
     result is checked as a run would check its sources before anything is kept; where the runs'
     memory and results go is the CLI's alone (the API's runs keep them in its database), refused
-    by the parameters."""
+    by the parameters, as is the daily run's first day, `daily_run_due_from`, which the code draws
+    when the daily run is switched on or moved."""
     return parameters.change_settings(
         body, check=partial(check_source_and_sink_options, SETTINGS_SOURCE)
     )

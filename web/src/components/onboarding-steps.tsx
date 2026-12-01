@@ -1,12 +1,13 @@
 /**
  * The onboarding's five steps: the first four run on the pages themselves (the profile, the search
  * criteria, the keywords, the sources) while `?onboarding=1` is in the address, the first one also
- * before the profile exists; the last, the first run, on the onboarding's own page. This banner, at
- * the top and at the foot of each step, says which step it is, goes back to the previous one (on
- * the left), and leads to the next (on the right) once the page saved what changed (`onNext`,
- * which stays on the page when a field is wrong). Going back saves first too (`saveBeforeBack`): a
- * text typed and not saved yet is still there when the user comes back to the step. On the last
- * step, the right starts the first run, or leaves it for later (`onLater`).
+ * before the profile exists; the last, the first run, on the onboarding's own page. This banner
+ * says which step it is, at the top and at the foot of each step. At the top it says what to do
+ * there and goes back to the previous step: going back saves first (`saveBeforeBack`), so a text
+ * typed and not saved yet is still there when the user comes back. At the foot, once the user has
+ * gone through the page, it leads to the next step on the right, once the page saved what changed
+ * (`onNext`, which stays on the page when a field is wrong); on the last step, it starts the first
+ * run, or leaves it for later (`onLater`).
  */
 import { ArrowLeft, ArrowRight, Play } from "lucide-react";
 import { useEffect } from "react";
@@ -30,12 +31,15 @@ type OnboardingPage = keyof typeof STEPS;
 
 export function OnboardingSteps({
   page,
+  position,
   busy = false,
   onNext,
   onLater,
   saveBeforeBack,
 }: {
   page: OnboardingPage;
+  /** The top's banner says what to do and goes back; the foot's goes on. */
+  position: "top" | "bottom";
   busy?: boolean;
   onNext: () => void;
   /** The last step's "Later": ends the onboarding without a run. */
@@ -65,33 +69,19 @@ export function OnboardingSteps({
     sources: text.sourcesIntro,
     firstRun: text.firstRunIntro,
   }[page];
+  const heading = (
+    <p className="font-semibold">
+      {text.step(step.number, STEP_COUNT)} · {title}
+    </p>
+  );
   // Not a region: the banner shows at the step's top and at its foot, and two regions would share
   // one name.
-  return (
-    <div className="flex flex-col gap-4 rounded-4xl bg-brand-soft p-5">
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">
-          {text.step(step.number, STEP_COUNT)} · {title}
-        </p>
-        <p className="text-muted-foreground">{intro}</p>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {step.back ? (
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={async () => {
-              if (!saveBeforeBack || (await saveBeforeBack())) navigate(step.back);
-            }}
-          >
-            <ArrowLeft aria-hidden />
-            {text.back}
-          </Button>
-        ) : (
-          <span aria-hidden />
-        )}
+  if (position === "bottom")
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-4xl bg-brand-soft p-5">
+        {heading}
         {page === "firstRun" ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="lg" variant="secondary" onClick={onLater}>
               {text.later}
             </Button>
@@ -101,12 +91,32 @@ export function OnboardingSteps({
             </Button>
           </div>
         ) : (
-          <Button size="lg" disabled={busy} onClick={onNext}>
+          <Button size="lg" className="ml-auto" disabled={busy} onClick={onNext}>
             {text.next}
             <ArrowRight aria-hidden />
           </Button>
         )}
       </div>
+    );
+  return (
+    <div className="flex flex-col gap-4 rounded-4xl bg-brand-soft p-5">
+      <div className="flex flex-col gap-1">
+        {heading}
+        <p className="text-muted-foreground">{intro}</p>
+      </div>
+      {step.back && (
+        <Button
+          size="lg"
+          variant="outline"
+          className="self-start"
+          onClick={async () => {
+            if (!saveBeforeBack || (await saveBeforeBack())) navigate(step.back);
+          }}
+        >
+          <ArrowLeft aria-hidden />
+          {text.back}
+        </Button>
+      )}
     </div>
   );
 }

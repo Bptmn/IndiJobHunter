@@ -72,7 +72,7 @@ The app, from the first sign-in to the daily routine.
    - the keywords, which the AI proposes in the background as soon as the profile says what the user looks for;
    - the sources.
 
-   `POST /onboarding/own-profile` saves it; going back and forth keeps what was typed. A fifth step chooses how far back the first run reads, the last day to a week, beside a note that each day adds to its cost.
+   `POST /onboarding/own-profile` saves it; going back and forth keeps what was typed. A fifth step chooses how far back the first run reads, the last day to a week, beside a note that each day adds to its cost, and offers the daily run and its time.
 
 3. **The first run.** That step, or "Run now" later, starts a run in the API's process (`POST /runs`, with the days chosen for the first). The banner polls `GET /last-run` every two seconds: the step running now and, under "See live details", the run's funnel, what each step kept or set aside, with each source's share. Each qualified offer reaches the inbox as soon as its way ends; "Stop the run" ends it at its next step, the offers shown staying.
 
@@ -356,7 +356,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - the eliminatory rules: title words, contract types, accepted work modes, the home area of hybrid and on-site work (a city of the table bundled with the app, `domain/cities.py`, and a radius), the countries searched, the country one lives in, the time zones one can work in, mission durations, the minimum daily rate and budget.
 - **The keywords** (`config/keywords.py`): one search each on the sources that take keywords, edited by the user, or proposed by a model with title words to exclude (`analysis/search_keywords.py`); a proposal is saved only once the user keeps it.
 - **A profile of one's own** (`config/own_profile.py`): the defaults the onboarding builds the user's profile on.
-- **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the daily run and its time, the lowest score shown, the archive's delay, the language; for the CLI, its outputs. The interface's Sources page sets the sources, its Settings page the rest.
+- **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the daily run and its time, the lowest score shown, the archive's delay, the language; for the CLI, its outputs. The interface's Sources page sets the sources, its Settings page the rest, and the onboarding's last step offers the daily run.
 - **Defaults in the code, changes stored**, so a new default reaches every install that kept it:
   - every setting has one default (`config/defaults/settings.yaml`, each source's module, the fields of `Settings`);
   - only what differs is stored (`overrides_of`), read laid over the defaults (`settings_from`): in `settings.yaml` for the CLI, in `app.settings` for the API; secrets stay in `.env`.
@@ -612,7 +612,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 - **The variables**, in `.env` (on a server, the deployment tool's environment); the settings are in the database, so the image holds no settings file:
   - required: the database's and the app's passwords, and `OPENROUTER_API_KEY`;
   - optional: a LinkedIn session (`LINKEDIN_LI_AT`, `LINKEDIN_JSESSIONID`), `HTTP_PROXY`, LangSmith's (`LANGSMITH_*`, `INDIJOBHUNTER_LANGSMITH_PROJECT_URL`), the morning report's (`RESEND_API_KEY`, its sender and recipient) and `INDIJOBHUNTER_ADDRESS`.
-- **One command**, `./start.sh`: it checks Docker, creates `.env` with the two passwords generated, opens it for the models' key, starts the compose file and opens the interface in the browser.
+- **One command**, `./start.sh`: it checks Docker, creates `.env` with the two passwords generated, opens it for the models' key, which it has OpenRouter check, starts the compose file and opens the interface in the browser.
 - **An update** is a backup of the database, the latest release checked out (a tag `v<major>.<minor>.<patch>`, whose notes say what it changes) and `./start.sh` again: Compose rebuilds the images and recreates only the containers that changed. The old API pauses its runs within its grace period, the new one applies the new migrations before it listens and takes the runs up; the volume stays.
 - **On a server**, a reverse proxy with HTTPS (Dokploy's, Caddy...) sends the domain to the interface's port.
 - **Backups**: none in the app; on a server, `scripts/backup-database.sh` runs from root's crontab, a daily `pg_dump` kept two weeks on the server's disk.

@@ -7,11 +7,11 @@
  * with the settings, and the theme, kept in this browser. Last, starting again from zero.
  */
 import type { Schemas } from "@/api/client";
-import { Field, fieldClasses, FormSection, OtherIssues, SaveStatus, switchClasses } from "@/components/form";
+import { DailyRunSection } from "@/components/daily-run-section";
+import { Field, fieldClasses, FormSection, OtherIssues } from "@/components/form";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Page } from "@/components/page";
 import { ThemeSwitch } from "@/pages/settings/theme-switch";
-import { Switch } from "@/components/ui/switch";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useMessages } from "@/i18n";
 import { isIn } from "@/lib/issues";
@@ -59,46 +59,13 @@ function SettingsForm({ saved }: { saved: Settings }) {
   const form = useAutoSave({ saved, save: (_settings, changes) => save.mutateAsync(changes) });
   const draft = form.draft;
   const unplaced = form.issues.filter((issue) => !PLACED_FIELDS.some((path) => isIn(issue.field, path)));
-  const dailyRun = form.field("daily_run_enabled");
-  const runTime = draft.daily_run_time.slice(0, 5);
-  const runTimeField = form.field("daily_run_time");
   const timeZoneField = form.field("time_zone");
   // Until the interface saves the browser's, the API keeps to UTC.
   const timeZone = draft.time_zone ?? "UTC";
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <FormSection title={text.dailyRun}>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-6">
-            <p id="daily-run-state" className="text-muted-foreground">
-              {draft.daily_run_enabled ? text.dailyRunOn(runTime) : text.dailyRunOff}
-            </p>
-            <Switch
-              aria-label={text.dailyRun}
-              aria-describedby="daily-run-state"
-              className={switchClasses}
-              checked={draft.daily_run_enabled}
-              onCheckedChange={(checked) => form.change("daily_run_enabled", checked)}
-            />
-          </div>
-          <SaveStatus save={dailyRun.save} />
-        </div>
-        {draft.daily_run_enabled && (
-          <Field id="daily-run-time" label={text.dailyRunTime} hint={text.dailyRunTimeHint(timeZone)} errors={runTimeField.errors} save={runTimeField.save}>
-            <input
-              id="daily-run-time"
-              type="time"
-              step={60}
-              value={runTime}
-              aria-describedby="daily-run-time-hint"
-              // Kept with its seconds, as the API answers it, so the same time is no change.
-              onChange={(event) => event.target.value && form.change("daily_run_time", `${event.target.value}:00`)}
-              className={cn(fieldClasses, "h-12 w-40 tabular-nums")}
-            />
-          </Field>
-        )}
-      </FormSection>
+      <DailyRunSection form={form} />
 
       <FormSection title={text.timeZone} description={text.timeZoneHint}>
         <Field id="time-zone" label={text.timeZone} labelHidden errors={timeZoneField.errors} save={timeZoneField.save}>

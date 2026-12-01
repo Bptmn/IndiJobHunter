@@ -88,17 +88,18 @@ function CriteriaForm({ saved }: { saved: Profile }) {
   };
 
   const sectionProps = { profile: form.draft, onChange: form.change, field };
-  const steps = onboarding && <OnboardingSteps page="criteria" busy={form.saving} onNext={() => void next()} saveBeforeBack={saveBeforeBack} />;
+  const steps = (position: "top" | "bottom") =>
+    onboarding && <OnboardingSteps page="criteria" position={position} busy={form.saving} onNext={() => void next()} saveBeforeBack={saveBeforeBack} />;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      {steps}
+      {steps("top")}
       <MissionsSection {...sectionProps} guessed={onboarding && criteriaGuessed()} />
       <PaySection {...sectionProps} />
       <WorkModeSection {...sectionProps} />
 
       <OtherIssues issues={unplaced} />
-      {steps}
+      {steps("bottom")}
     </div>
   );
 }

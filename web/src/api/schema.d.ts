@@ -144,7 +144,8 @@ export interface paths {
          *     list too). A value equal to its default is no longer stored, so it follows the code again. The
          *     result is checked as a run would check its sources before anything is kept; where the runs'
          *     memory and results go is the CLI's alone (the API's runs keep them in its database), refused
-         *     by the parameters.
+         *     by the parameters, as is the daily run's first day, `daily_run_due_from`, which the code draws
+         *     when the daily run is switched on or moved.
          */
         patch: operations["change_settings_settings_patch"];
         trace?: never;
@@ -1472,6 +1473,11 @@ export interface components {
              * @default 07:00:00
              */
             daily_run_time: string;
+            /**
+             * Daily Run Due From
+             * @description The first day the daily run may take place, in the user's time zone, set by the API when the daily run is switched on or its time moved: the next day once that day's time has passed, so a change never starts a run at once. None: any day.
+             */
+            daily_run_due_from?: string | null;
             /**
              * Language
              * @description The language of the interface; the texts the LLM writes stay in English. None until the user chooses: English then.

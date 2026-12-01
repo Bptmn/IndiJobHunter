@@ -6,6 +6,7 @@ import type { Messages } from "./en";
 
 export const fr: Messages = {
   appName: "IndiJobHunter",
+  appVersion: (version: string) => `Version ${version}`,
   nav: {
     label: "Navigation principale",
     offers: "Offres",
@@ -512,7 +513,7 @@ export const fr: Messages = {
     dailyRunOff: "Désactivé : seuls les passages que tu lances ont lieu.",
     dailyRunTime: "Heure du passage",
     dailyRunTimeHint: (zone: string) =>
-      `Heure de ${zone.replaceAll("_", " ")}. Un passage par jour : si celui du jour n’a pas eu lieu et que l’heure choisie est passée, il démarre dans la minute.`,
+      `Heure de ${zone.replaceAll("_", " ")}. Un passage par jour : activé ou déplacé une fois l’heure du jour passée, il a lieu pour la première fois demain.`,
     timeZone: "Fuseau horaire",
     timeZoneHint: "Là où tu es : l’heure du passage quotidien et les offres marquées nouvelles du jour le suivent.",
     collection: "Collecte",
@@ -621,10 +622,11 @@ export const fr: Messages = {
     sourcesIntro: "Les sites que tes passages lisent : active ceux où tes missions sont publiées. Tu pourras les changer plus tard, avec leurs options, sur la page Sources.",
     firstRunStep: "Ton premier passage",
     firstRunIntro:
-      "Choisis jusqu’où remonte ton premier passage, puis lance-le : tu retrouves ses offres triées et notées dans Offres. Les passages suivants ne lisent que les nouveautés.",
+      "Choisis jusqu’où remonte ton premier passage et si un passage a lieu chaque jour, puis lance-le : tu retrouves ses offres triées et notées dans Offres. Les passages suivants ne lisent que les nouveautés.",
     firstRunWindow: "Jusqu’où il remonte",
     firstRunDays: "Remonter de",
     firstRunDaysHint: "Les offres publiées sur chaque site dans ce délai, une semaine au plus.",
+    dailyRunNote: "Le passage quotidien n’a lieu que si l’app tourne : garde allumé l’ordinateur ou le serveur qui l’héberge, avec Docker démarré. Un passage manqué pendant qu’il était éteint démarre dès que l’app tourne de nouveau ce jour-là.",
     startFirstRun: "Lancer le premier passage",
     next: "Passer à l’étape suivante",
     back: "Étape précédente",

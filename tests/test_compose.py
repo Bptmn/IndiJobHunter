@@ -3,9 +3,11 @@
 by default; the API answers to the name the interface's nginx sends /api/ to; the database gives
 the app a login of its own, through a script whose mode survives a YAML 1.2 rewrite; a run going
 has the time to pause before the API stops; the CI tests on the same Postgres, with the uv the
-API's image is built with."""
+API's image is built with; the interface shows the version the API is built with."""
 
+import json
 import re
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -122,3 +124,11 @@ def test_ci_installs_the_api_images_uv() -> None:
         if step.get("uses", "").startswith("astral-sh/setup-uv@")
     ]
     assert installs and set(installs) == {image.group(1)}
+
+
+def test_the_interface_shows_the_version_the_api_is_built_with() -> None:
+    """The two images come from one commit: the menu shows `web/package.json`'s version
+    (`web/vite.config.ts`), which a release moves with `pyproject.toml`'s, the package's."""
+    package = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    interface = json.loads((ROOT / "web" / "package.json").read_text("utf-8"))["version"]
+    assert interface == package

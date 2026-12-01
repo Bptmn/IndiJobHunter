@@ -3,11 +3,12 @@
 A background thread looks every minute whether the profile exists, read again at each check, so an
 onboarding finished while the API runs gets its daily run: once the day's run time, in the user's
 time zone (the settings' `time_zone`), has passed and no daily run of that day is recorded, unless
-the user switched it off, it starts one through the `RunManager`, like "run now", so it shows in the
-banner. The check against the recorded runs is what catches up after a restart; a run is tried once
-per day and process, so a run that fails is not started again every minute. A run refused before it
-starts (another run in progress, parameters or settings refused) is recorded as skipped; one that
-fails once started is recorded as failed by the `RunManager`.
+the user switched it off or the day comes before its first (`daily_run_due_from`, so a change of
+the settings never starts one at once), it starts one through the `RunManager`, like "run now", so
+it shows in the banner. The check against the recorded runs is what catches up after a restart; a
+run is tried once per day and process, so a run that fails is not started again every minute. A
+run refused before it starts (another run in progress, parameters or settings refused) is recorded
+as skipped; one that fails once started is recorded as failed by the `RunManager`.
 """
 
 import logging
@@ -41,7 +42,8 @@ class ScheduledRunLog(Protocol):
 
 
 class DailyRunScheduler(PeriodicCheck):
-    """Starts the daily run once its time has passed, once the profile exists."""
+    """Starts the daily run once its time has passed, from its first day, once the profile
+    exists."""
 
     thread_name = "daily-runs"
 
@@ -83,6 +85,9 @@ class DailyRunScheduler(PeriodicCheck):
         now = self._now().astimezone(ZoneInfo(settings.time_zone_in_force))
         today = now.date()
         if not settings.daily_run_enabled or now.time() < settings.daily_run_time:
+            return None
+        # Switched on or moved after that day's time: its first day is the next.
+        if settings.daily_run_due_from is not None and today < settings.daily_run_due_from:
             return None
         if self._tried == today:
             return None

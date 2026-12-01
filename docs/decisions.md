@@ -388,11 +388,13 @@ The app has one user ([one user, one compose file](#one-user-one-compose-file)),
 
 ### The daily run
 
-*2026-10-24, last changed 2026-11-26.*
+*2026-10-24, last changed 2026-11-30.*
 
 The daily run starts in the API process: a thread checks every minute whether the user's run time has passed and starts the run like "run now", rather than a separate scheduler or cron to deploy. The run is off until the user switches it on, as it spends their model credit. The recorded run of the day prevents a second and lets a restart catch up; a run that fails once started is recorded and counts as the day's, or each restart would start, and bill, it again. One run at a time, as the runs share the profile's memory: a daily run due while "run now" goes is skipped, never run beside it, and no two runs read the sites at once.
 
 **In the user's time zone**, an IANA name in the settings (`time_zone`), which the interface saves from the browser at the first visit and the Settings page changes; the morning report and the inbox's offers new today follow it. A name rather than a UTC offset, so the hours stay right across summer time; the browser's rather than one guessed from the profile's country, which may hold several zones. UTC until it is saved, as a server keeps its clock.
+
+**At its time, never at a change** (2026-11-30): switched on or moved once the day's time has passed, the daily run first takes place the next day (`daily_run_due_from`, drawn by the code). Catching up that day at once would start a paid run the user did not ask for, and during the onboarding one that refuses the first run they are about to start, with the days they chose; a day missed while the app was off is still caught up, as that run was due. The first day is kept with the settings, so a restart the same day does not catch it up either.
 
 ### The morning report
 
