@@ -87,4 +87,12 @@ describe("the profile page", () => {
     const [sent] = await sentProfiles();
     expect(sent.identity.skills).toEqual([]);
   });
+
+  it("asks for the working languages right after the name, saying an offer in another is set aside", async () => {
+    renderProfile();
+    const languages = await screen.findByLabelText(text.languages);
+    const labels = [...document.querySelectorAll("label")].map((label) => label.textContent);
+    expect(labels.slice(0, 3)).toEqual([text.name, text.jobTitle, text.languages]);
+    expect(document.getElementById(languages.getAttribute("aria-describedby") ?? "")?.textContent).toBe(text.languagesHint);
+  });
 });

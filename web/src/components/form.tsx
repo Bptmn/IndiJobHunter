@@ -5,7 +5,7 @@
  * Fields are fills, like every surface; an invalid one gets a red ring. The forms save themselves
  * (`useAutoSave`): a free-text field with changes shows its Save and Cancel buttons under it.
  */
-import { Check, Plus, X } from "lucide-react";
+import { Check, Plus, X, type LucideIcon } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import type { Schemas } from "@/api/client";
@@ -62,6 +62,7 @@ export function Field({
   id,
   label,
   hint,
+  hintIcon: HintIcon,
   errors = [],
   save,
   className,
@@ -71,6 +72,8 @@ export function Field({
   id: string;
   label: string;
   hint?: string;
+  /** For a hint the user must not miss, what a field decides: drawn with this icon, in the text's colour. */
+  hintIcon?: LucideIcon;
   errors?: string[];
   save?: FieldSave;
   className?: string;
@@ -86,8 +89,9 @@ export function Field({
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="-mt-1 text-sm text-muted-foreground">
-          {hint}
+        <p id={`${id}-hint`} className={cn("-mt-1 text-sm", HintIcon ? "flex gap-2 font-medium" : "text-muted-foreground")}>
+          {HintIcon && <HintIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />}
+          {HintIcon ? <span>{hint}</span> : hint}
         </p>
       )}
       {children}

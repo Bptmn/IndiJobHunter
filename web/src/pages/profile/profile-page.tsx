@@ -1,8 +1,9 @@
 /**
- * Who the user is, as a LinkedIn profile would tell it: name, title, summary, skills, experiences,
- * languages, which "re-import" fills again from LinkedIn's PDF, read for what the user looks for
- * (set on the search criteria, like how offers are scored). The form saves itself: skills and
- * languages at once, each text from the button under it; each problem shows on its field.
+ * Who the user is, as a LinkedIn profile would tell it: name, title, working languages (right
+ * under them: an offer in another is set aside), summary, skills, experiences, which "re-import"
+ * fills again from LinkedIn's PDF, read for what the user looks for (set on the search criteria,
+ * like how offers are scored). The form saves itself: skills and languages at once, each text
+ * from the button under it; each problem shows on its field.
  */
 import { useState } from "react";
 import { useNavigate } from "react-router";

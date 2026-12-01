@@ -428,7 +428,7 @@ export const en = {
       experiencesHint: "One entry per position, its lines as LinkedIn gives them.",
       addExperience: "Add an experience",
       languages: "Working languages",
-      languagesHint: "Two-letter codes: en, fr… An offer written in another language is set aside.",
+      languagesHint: "Only offers written in one of these languages are kept: one in any other language is set aside. Add each language you work in, as a two-letter code: en, fr…",
     },
   },
   search: {

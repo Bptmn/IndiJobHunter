@@ -1,6 +1,8 @@
 /** Who the user is, as a LinkedIn profile tells it: the fields of the Profile page and of the
  * onboarding's first step. An experience keeps its line breaks, as LinkedIn's export gives them.
  * On the Profile page each field saves itself (`save`); in the onboarding, "next" saves them all. */
+import { Languages } from "lucide-react";
+
 import type { Schemas } from "@/api/client";
 import { Field, LinesInput, TermsInput, TextArea, TextInput, type FieldSave } from "@/components/form";
 import { useMessages } from "@/i18n";
@@ -30,6 +32,16 @@ export function IdentityFields({
           <TextInput id="job-title" value={identity.title} invalid={errors("title").length > 0} onChange={(title) => onChange({ title })} />
         </Field>
       </div>
+      {/* Right under the name: an offer in a language left out is set aside, so the user must see it. */}
+      <Field id="languages" label={text.languages} hint={text.languagesHint} hintIcon={Languages} errors={errors("languages")} save={save?.("languages")}>
+        <TermsInput
+          id="languages"
+          hasHint
+          values={identity.languages}
+          invalid={errors("languages").length > 0}
+          onChange={(languages) => onChange({ languages: languages.map((language) => language.toLowerCase()) })}
+        />
+      </Field>
       <Field id="summary" label={text.summary} hint={text.summaryHint} errors={errors("summary")} save={save?.("summary")}>
         <TextArea id="summary" hasHint rows={6} value={identity.summary} invalid={errors("summary").length > 0} onChange={(summary) => onChange({ summary })} />
       </Field>
@@ -46,15 +58,6 @@ export function IdentityFields({
           addLabel={text.addExperience}
           invalid={errors("experiences").length > 0}
           onChange={(experiences) => onChange({ experiences })}
-        />
-      </Field>
-      <Field id="languages" label={text.languages} hint={text.languagesHint} errors={errors("languages")} save={save?.("languages")}>
-        <TermsInput
-          id="languages"
-          hasHint
-          values={identity.languages}
-          invalid={errors("languages").length > 0}
-          onChange={(languages) => onChange({ languages: languages.map((language) => language.toLowerCase()) })}
         />
       </Field>
     </>
