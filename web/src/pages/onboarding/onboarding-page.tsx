@@ -202,7 +202,7 @@ function FirstRunStep() {
             min={1}
             max={MAX_LOOKBACK_DAYS}
             slider={{ value: days, onChange: setDays, onCommit: setDays, field: { errors: [] } }}
-            valueText={messages.shownOffers.days}
+            valueText={messages.archive.days}
           />
           <CostNote text={messages.costNote.firstRun} />
         </FormSection>

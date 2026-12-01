@@ -128,11 +128,11 @@ describe("the onboarding's last step, the first run", () => {
     expect(await screen.findAllByText(`${text.step(5, 5)} · ${text.firstRunStep}`)).toHaveLength(2);
     expect(screen.getByText(messages.costNote.firstRun)).toBeTruthy();
     const days = screen.getByRole("slider", { name: text.firstRunDays });
-    expect(days.getAttribute("aria-valuetext")).toBe(messages.shownOffers.days(1));
+    expect(days.getAttribute("aria-valuetext")).toBe(messages.archive.days(1));
     expect(days.getAttribute("aria-valuemax")).toBe("7");
     fireEvent.keyDown(days, { key: "ArrowRight" });
     fireEvent.keyDown(days, { key: "ArrowRight" });
-    expect(days.getAttribute("aria-valuetext")).toBe(messages.shownOffers.days(3));
+    expect(days.getAttribute("aria-valuetext")).toBe(messages.archive.days(3));
 
     fireEvent.click(screen.getByRole("button", { name: text.startFirstRun }));
     await waitFor(() => expect(location()).toBe("/offers"));

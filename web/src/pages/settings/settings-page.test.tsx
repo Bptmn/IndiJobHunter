@@ -110,9 +110,9 @@ describe("the settings page", () => {
 
   it("moves offers to the archive 15 days after they were found at most, fewer once chosen", async () => {
     renderSettings();
-    const slider = await screen.findByRole("slider", { name: messages.shownOffers.archiveAfter });
+    const slider = await screen.findByRole("slider", { name: messages.archive.archiveAfter });
     expect(slider.getAttribute("aria-valuemax")).toBe("15");
-    expect(slider.getAttribute("aria-valuetext")).toBe(messages.shownOffers.days(15));
+    expect(slider.getAttribute("aria-valuetext")).toBe(messages.archive.days(15));
     fireEvent.keyDown(slider, { key: "ArrowLeft" });
 
     expect(await screen.findByText(messages.form.saved)).toBeTruthy();
