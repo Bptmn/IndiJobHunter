@@ -3,12 +3,11 @@
  * takes, why so few offers are kept, how to get better offers for less, what a change of the
  * profile does, where an offer went, why a source fails, what the proxy and the LinkedIn session
  * are for, and where the user's data goes. One card per question, its answer folded under it
- * until the question is clicked, each reachable by its anchor (`/faq#cost`, the link of the cost
- * notes on the Keywords and Search criteria pages), which opens that answer.
+ * until the question is clicked. The answer on how the cost adds up also opens in place from the
+ * cost notes (`components/cost-note.tsx`).
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { useLocation } from "react-router";
 import { cn } from "cn";
 
 import { Page } from "@/components/page";
@@ -17,19 +16,7 @@ import { useMessages } from "@/i18n";
 export function FaqPage() {
   const messages = useMessages();
   const text = messages.faq;
-  const { hash } = useLocation();
-  // The answer a link names is open, at the first render as when the anchor changes on a page
-  // already shown (the browser's Back to `/faq#cost`).
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(hash ? [hash.slice(1)] : []));
-  const [openedForHash, setOpenedForHash] = useState(hash);
-  if (hash !== openedForHash) {
-    setOpenedForHash(hash);
-    if (hash) setOpened((current) => new Set(current).add(hash.slice(1)));
-  }
-  // The router does not scroll to an anchor: the answer a link names comes into view.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
 
   function toggle(id: string) {
     setOpened((current) => {
@@ -46,7 +33,7 @@ export function FaqPage() {
         {text.questions.map((entry) => {
           const open = opened.has(entry.id);
           return (
-            <section key={entry.id} id={entry.id} className="scroll-mt-6 rounded-4xl bg-card">
+            <section key={entry.id} className="rounded-4xl bg-card">
               {/* A heading holding its button, so the questions read as headings and toggle as buttons. */}
               <h2 className="text-lg font-bold tracking-[-0.01em]">
                 <button
