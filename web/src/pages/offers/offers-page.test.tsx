@@ -171,6 +171,89 @@ describe("on a phone", () => {
   });
 });
 
+describe("the lowest score shown", () => {
+  // The settings the inbox reads, and how the fake API saves a change to them.
+  function answerWithSettings(saved: { min_score_shown: number }) {
+    return async (request: Request) => {
+      if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
+      if (request.method === "PATCH") Object.assign(saved, await request.json());
+      return json(saved);
+    };
+  }
+  const inboxReads = () => sentRequests.filter((request) => request.method === "GET" && new URL(request.url).pathname === "/offers").length;
+
+  it("is set beside the order, saved once moved, and the inbox read again", async () => {
+    renderInbox(answerWithSettings({ min_score_shown: 60 }));
+    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    expect(slider.getAttribute("aria-valuemin")).toBe("50");
+    expect(slider.getAttribute("aria-valuenow")).toBe("60");
+    expect(slider.getAttribute("aria-valuetext")).toBe(messages.score.label(60));
+    await waitFor(() => expect(inboxReads()).toBeGreaterThan(0));
+    const readsBefore = inboxReads();
+
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+
+    await expect.poll(() => sentRequests.some((request) => request.method === "PATCH")).toBe(true);
+    const [write] = sentRequests.filter((request) => request.method === "PATCH");
+    expect(await write.json()).toEqual({ min_score_shown: 65 });
+    await waitFor(() => expect(inboxReads()).toBeGreaterThan(readsBefore));
+    expect(slider.getAttribute("aria-valuenow")).toBe("65");
+  });
+
+  it("is not on the other tabs, where it would hide nothing", async () => {
+    renderInbox(answerWithSettings({ min_score_shown: 60 }));
+    await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    const tabs = screen.getByRole("group", { name: messages.offers.filters });
+    fireEvent.click(within(tabs).getByRole("button", { name: new RegExp(`^${messages.trackingStatus.interested}`) }));
+
+    await waitFor(() => expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull());
+  });
+
+  it("saves a move back to the stored score made while a save travels", async () => {
+    const saved = { min_score_shown: 60 };
+    const writes: number[] = [];
+    let answerFirst = () => {};
+    renderInbox(async (request) => {
+      if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
+      if (request.method !== "PATCH") return json(saved);
+      const body = (await request.json()) as { min_score_shown: number };
+      writes.push(body.min_score_shown);
+      // The first save is slow: the second move happens while it travels.
+      if (writes.length === 1) await new Promise<void>((resolve) => (answerFirst = resolve));
+      Object.assign(saved, body);
+      return json(saved);
+    });
+    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    await waitFor(() => expect(writes).toEqual([65]));
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    answerFirst();
+
+    await waitFor(() => expect(writes).toEqual([65, 60]));
+    await waitFor(() => expect(saved.min_score_shown).toBe(60));
+    expect(slider.getAttribute("aria-valuenow")).toBe("60");
+  });
+
+  it("has a row of its own on a phone, once", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
+    renderInbox(answerWithSettings({ min_score_shown: 60 }));
+    await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    expect(screen.getAllByRole("slider", { name: messages.offers.minScore.label })).toHaveLength(1);
+  });
+
+  it("goes back to the saved score when the save fails, and says so", async () => {
+    renderInbox(async (request) => {
+      if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
+      return request.method === "PATCH" ? json({ detail: "down" }, 502) : json({ min_score_shown: 60 });
+    });
+    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+
+    expect(await screen.findByText(messages.offers.minScore.saveFailed)).toBeTruthy();
+    expect(slider.getAttribute("aria-valuenow")).toBe("60");
+  });
+});
+
 describe("below a laptop's width", () => {
   // Narrower than 768 px: every max-width query matches, no min-width one.
   const narrow = () =>

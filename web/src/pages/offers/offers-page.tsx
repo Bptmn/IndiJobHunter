@@ -1,7 +1,8 @@
 /**
  * The inbox: how many offers wait, the latest run, the offers of a tab that pass the filters (best
  * score first, or by duration), and the one selected, in full. A tab is a tracking status's current
- * offers, or the archive, whatever their status. The tab, the filters, the order and the offer
+ * offers, or the archive, whatever their status; the "To review" tab sets beside its order the lowest
+ * score shown, a setting kept with the others, which hides only offers left to review. The tab, the filters, the order and the offer
  * selected are kept in the address, so a reload or a shared link opens the same view.
  */
 import { ArrowDownUp } from "lucide-react";
@@ -21,6 +22,7 @@ import { useInbox, useMarkOpened } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
 import { InboxFiltersButton } from "@/pages/offers/inbox-filters";
+import { MinScoreSlider } from "@/pages/offers/min-score-slider";
 import { OfferDetail } from "@/pages/offers/offer-detail";
 import { OfferRow } from "@/pages/offers/offer-row";
 import { RunBanner } from "@/pages/offers/run-banner";
@@ -259,8 +261,14 @@ function Inbox() {
                 onChange={(next) => show({ sort: next, offer: null })}
                 className="max-w-full"
               />
+              {/* Beside the order on one line where 24rem are left (its own threshold for one line), else
+                  on a row of its own. */}
+              {tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} className="min-w-0 grow basis-96" />}
             </div>
             )}
+            {/* On a phone the toolbar holds two icons only: the lowest score shown has a row of its own.
+                Saved, it may hide the offer open: as a filter does, it shows the list's first again. */}
+            {phone && tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} className="mb-2" />}
             {offers.map((offer) => (
               <OfferRow
                 stale={stale}

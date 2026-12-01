@@ -1,8 +1,8 @@
 /**
  * The settings, which tune how the tool works, the defaults of the code until changed here (the
  * sources read have a page of their own): the daily run; the time zone, which its time and the
- * offers new today follow; how a run collects (the lowest relevance kept); the lowest score the
- * inbox shows and when its offers move to the archive; the model of each step, chosen from OpenRouter's list. Each control saves itself
+ * offers new today follow; how a run collects (the lowest relevance kept); when the inbox's offers
+ * move to the archive (the lowest score it shows is set in the inbox); the model of each step, chosen from OpenRouter's list. Each control saves itself
  * at once, each problem the API finds shown on its field. Then the language of the interface, kept
  * with the settings, and the theme, kept in this browser. Last, starting again from zero.
  */
@@ -18,9 +18,9 @@ import { isIn } from "@/lib/issues";
 import { useChooseLanguage } from "@/lib/language";
 import { useSaveSettings, useSettings } from "@/lib/queries";
 import { timeZoneChoices } from "@/lib/time-zone";
+import { ArchiveSection } from "@/pages/settings/archive-section";
 import { CollectionSection } from "@/pages/settings/collection-section";
 import { ModelsSection } from "@/pages/settings/models-section";
-import { ShownOffersSection } from "@/pages/settings/shown-offers-section";
 import { StartAgainSection } from "@/pages/settings/start-again-section";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +32,6 @@ const PLACED_FIELDS = [
   "daily_run_time",
   "time_zone",
   "relevance_prefilter",
-  "min_score_shown",
   "archive_after_days",
   "models",
 ];
@@ -94,13 +93,7 @@ function SettingsForm({ saved }: { saved: Settings }) {
         }}
       />
 
-      <ShownOffersSection
-        minScore={{
-          value: draft.min_score_shown,
-          onChange: (minScore) => form.edit("min_score_shown", minScore),
-          onCommit: (minScore) => void form.commit("min_score_shown", minScore),
-          field: form.field("min_score_shown"),
-        }}
+      <ArchiveSection
         archiveAfter={{
           value: draft.archive_after_days,
           onChange: (days) => form.edit("archive_after_days", days),
