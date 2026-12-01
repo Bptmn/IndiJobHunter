@@ -44,10 +44,14 @@ describe("the menu", () => {
     expect(signOutItem?.previousElementSibling?.contains(screen.getByRole("link", { name: messages.nav.faq }))).toBe(true);
   });
 
-  it("shows the app's version under signing out, package.json's", async () => {
+  it("shows the app's version under signing out, the API's", async () => {
+    answerApi((request) =>
+      new URL(request.url).pathname === "/me"
+        ? Response.json({ language: "en", time_zone: "Europe/Paris", version: "9.8.7" })
+        : new Response(null, { status: 404 }),
+    );
     renderMenu();
-    const { version } = (await import("../../package.json")).default;
-    const shown = screen.getByText(messages.appVersion(version));
+    const shown = await screen.findByText(messages.appVersion("9.8.7"));
     const signOutList = screen.getByRole("button", { name: messages.nav.signOut }).closest("ul");
     expect(signOutList?.nextElementSibling).toBe(shown);
   });
@@ -59,8 +63,8 @@ describe("the menu", () => {
     fireEvent.click(screen.getByRole("button", { name: messages.nav.signOut }));
 
     await expect.poll(() => (signedOut.rerender(), signedOut.result.current)).toBe(true);
-    const [request] = sentRequests;
-    expect(request?.method).toBe("DELETE");
-    expect(new URL(request?.url ?? "").pathname).toBe("/session");
+    // The menu also asked for the version (`GET /me`): the sign-out is the one DELETE.
+    const deletes = sentRequests.filter((request) => request.method === "DELETE");
+    expect(deletes.map((request) => new URL(request.url).pathname)).toEqual(["/session"]);
   });
 });

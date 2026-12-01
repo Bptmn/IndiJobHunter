@@ -4,6 +4,7 @@ from zero."""
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from indijobhunter import __version__
 from indijobhunter.api.data_reset import DatabaseBusyError
 from indijobhunter.api.models import CONFLICT, INVALID, ErrorResponse, Responses
 from indijobhunter.api.services import Parameters, Services
@@ -17,7 +18,8 @@ BUSY: Responses = {
 
 
 class User(BaseModel):
-    """The signed-in user, for the interface: the language they chose and their time zone."""
+    """The signed-in user, for the interface: the language they chose and their time zone, with
+    the app's version the menu shows."""
 
     language: Language | None = Field(
         default=None,
@@ -29,6 +31,9 @@ class User(BaseModel):
         description="The user's time zone, an IANA name; None until it is saved, and the "
         "interface then saves the browser's (`PATCH /settings`).",
     )
+    version: str = Field(
+        description="The app's version, the API's own, written once in pyproject.toml.",
+    )
 
 
 class LanguageChoice(BaseModel):
@@ -39,10 +44,10 @@ class LanguageChoice(BaseModel):
 
 @router.get("/me", response_model=User)
 def read_user(parameters: Parameters) -> User:
-    """The signed-in user's language of the interface and time zone; a refusal says the session
-    ended."""
+    """The signed-in user's language of the interface and time zone, and the app's version; a
+    refusal says the session ended."""
     settings = parameters.load_settings()
-    return User(language=settings.language, time_zone=settings.time_zone)
+    return User(language=settings.language, time_zone=settings.time_zone, version=__version__)
 
 
 @router.put("/me/language", response_model=LanguageChoice, responses=INVALID)
