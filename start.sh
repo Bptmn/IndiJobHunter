@@ -1,12 +1,12 @@
 #!/bin/sh
 # The whole app on this machine in one command (docs/deployment.md, "First start"): it checks
 # Docker, prepares .env (the two passwords generated, the models' key typed hidden), starts the
-# compose file and opens the interface in the browser. Run it again after an update (a backup, then
-# the latest release checked out: docs/deployment.md, "Redeploying"): it rebuilds what changed and
-# keeps the data. It never overwrites a value already set and never prints a secret. A person
-# reads what it prints: each part apart, with a sign and a bold title,
-# Docker's own output kept in a log shown only when the start fails. macOS and Linux; Windows
-# through WSL.
+# compose file and opens the interface in the browser, then, on a first start, .env for the app's
+# password. Run it again after an update (a backup, then the latest release checked out:
+# docs/deployment.md, "Redeploying"): it rebuilds what changed and keeps the data. It never
+# overwrites a value already set and never prints a secret. A person reads what it prints: each
+# part apart, with a sign and a bold title, what they must do pointed at in bold, Docker's own
+# output kept in a log shown only when the start fails. macOS and Linux; Windows through WSL.
 set -eu
 cd "$(dirname "$0")"
 
@@ -138,7 +138,8 @@ openrouter_key_check() {
 # typed ever appears; empty when nothing was.
 read_openrouter_key() {
   stty -echo 2>/dev/null || true
-  printf '   OpenRouter API key (what you type stays hidden): '
+  # In bold and pointed at: the script waits here, and a person must not miss it.
+  printf '\n%s👉 Paste your OpenRouter key, then press Enter (what you type stays hidden):%s ' "$bold" "$plain"
   read -r key || key=""
   restore_terminal
   printf '\n'
@@ -160,16 +161,23 @@ has_user_data() {
     'select exists (select from app.profile)' </dev/null 2>/dev/null)" = t ]
 }
 
+# Whether this machine has a desktop to open things on: none over SSH.
+has_desktop() {
+  [ "$(uname -s)" = Darwin ] ||
+    { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; }
+}
+
 # Open the app in the browser, with the desktop's own application. Fails when there is none, as
 # over SSH: the caller then prints the address.
 open_in_browser() {
-  if [ "$(uname -s)" = Darwin ]; then
-    open "$1"
-  elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "$1" >/dev/null 2>&1
-  else
-    return 1
-  fi
+  has_desktop || return 1
+  if [ "$(uname -s)" = Darwin ]; then open "$1"; else xdg-open "$1" >/dev/null 2>&1; fi
+}
+
+# Open a file in the desktop's text editor: `open -t` on macOS, which knows no application for
+# `.env`. The caller checks there is a desktop.
+open_in_editor() {
+  if [ "$(uname -s)" = Darwin ]; then open -t "$1"; else xdg-open "$1" >/dev/null 2>&1; fi
 }
 
 printf '%s👋 IndiJobHunter: the whole app on this machine%s\n\n' "$bold" "$plain"
@@ -251,10 +259,13 @@ if [ ! -f .env ]; then
   (umask 077 && cp .env.example .env)
   say "   ✓ .env created from .env.example"
 fi
+# The app's password generated now: the user has never seen it, so .env opens at the end.
+app_password_generated=""
 for key in INDIJOBHUNTER_DATABASE_PASSWORD INDIJOBHUNTER_APP_PASSWORD; do
   if [ -z "$(configured_value "$key")" ]; then
     set_env_value "$key" "$(random_password)"
     say "   ✓ $key generated in .env"
+    [ "$key" != INDIJOBHUNTER_APP_PASSWORD ] || app_password_generated=yes
   fi
 done
 
@@ -352,7 +363,7 @@ fi
 rm -f "$log"
 say "   ✓ Started in $(($(date +%s) - began)) s"
 
-# 7. The browser, at the address the interface is published on.
+# 7. The browser, at the address the interface is published on, and where the app's password is.
 address=$(docker compose port web 8080 2>/dev/null || true)
 address=${address:-127.0.0.1:8080}
 host=${address%:*}
@@ -363,7 +374,21 @@ if open_in_browser "$url"; then
 else
   section "✅ IndiJobHunter runs at $url"
 fi
-say "   Sign in with the app's password: INDIJOBHUNTER_APP_PASSWORD, in $PWD/.env." \
-  "   Stop it: docker compose stop, from that folder." \
+say "   Stop it: docker compose stop, from that folder." \
   "   Update it: back up the database, check out the latest release, then ./start.sh" \
   "   (docs/deployment.md, \"Redeploying\")."
+# The app's password, which the sign-in asks for, is never printed: the line that says where it
+# is comes last and stands out, and on a first start, read at a terminal on a desktop, .env opens
+# in a text editor once the user has had 5 seconds to read where to look.
+if [ -n "$app_password_generated" ] && [ -t 1 ] && has_desktop; then open_env=yes; else open_env=""; fi
+printf "\n%s👉 Sign in with the app's password: the value of INDIJOBHUNTER_APP_PASSWORD in .env%s\n" \
+  "$bold" "$plain"
+if [ -n "$open_env" ]; then
+  say "   ($PWD/.env, which opens in 5 seconds)."
+else
+  say "   ($PWD/.env)."
+fi
+if [ -n "$open_env" ]; then
+  sleep 5
+  open_in_editor "$PWD/.env" || say "   .env could not be opened: open $PWD/.env yourself."
+fi

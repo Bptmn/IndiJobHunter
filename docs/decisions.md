@@ -448,12 +448,12 @@ The API, the interface (static files served by nginx) and Postgres are the three
 
 ### The whole app starts with `./start.sh`
 
-*2026-11-25.*
+*2026-11-25, last changed 2026-12-01.*
 
 A visitor goes from a clone to the app open in the browser with one command, `./start.sh`: copying `.env`, making up two passwords and typing a Compose command were three steps where a visitor gives up, and a password typed by hand is weaker than a generated one ([deployment](deployment.md#first-start)).
 
 - **A POSIX shell script at the root**, as the whole app needs only Docker: a command of the CLI would need uv and Python first, and `make` is not on every machine and says less when something is missing.
-- **Both passwords generated into `.env`**, never printed: the browser remembers the app's. A value already set is never replaced, as the database keeps the password of its first start; an empty one beside an existing volume stops the script rather than generate a password that would not open it.
+- **Both passwords generated into `.env`**, never printed: the browser remembers the app's. On a first start, `.env` opens in a text editor 5 seconds after the script's last line says where the app's password is: the user finds it without looking for a hidden file, and it never stays in the terminal's scrollback, as a printed password would. A value already set is never replaced, as the database keeps the password of its first start; an empty one beside an existing volume stops the script rather than generate a password that would not open it.
 - **The app's password kept locally**: the interface's nginx answers any host name, so without it a page of any site the user opens could reach the app through a domain that resolves to `127.0.0.1` (DNS rebinding) and spend their model credit; a way in without a password would also be a second code path to test ([one password of the app](#one-password-of-the-app-a-session-in-a-cookie)).
 - **The key asked for, not required**: the app starts without it and refuses what needs it, naming the missing key, so a visitor sees the interface first.
 - Set aside: the update in the script (a backup, then the latest release checked out), as an update stays the user's act; Windows outside WSL.
