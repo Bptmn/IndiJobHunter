@@ -648,13 +648,13 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 - **Python**: uv for the environment and the lockfile, ruff for lint and format, mypy for types, pytest for the tests. The tests run offline, with fakes for the models and recorded answers for the sites (`tests/fakes.py`, `tests/fixtures/`); the `database` tests run on a throwaway Postgres; `live` tests need real keys and run only by hand.
 - **Tests that guard the rules**: the source conformance kit, the layers, the documentation (`tests/test_docs.py`: the diagram, this guide and the pages under the same names, every link, every command quoted, the run graph's nodes named as in the code), the committed API schema.
 - **The interface**: ESLint, TypeScript's check, the API types regenerated from the committed schema, Vitest against a fake API, and the production build.
-- **Before a commit**, every check of the parts it changes passes; a hook of the contributor's own agent can enforce it ([agents](agents.md#checked-on-every-change)).
+- **Before a commit**, the quick checks of the parts it changes pass, and **before a push** the tests too; a hook of the contributor's own agent can enforce both ([agents](agents.md#checked-on-every-change)).
 - **On every pull request**, CI runs them all (`.github/workflows/ci.yml`), the database tests on a Postgres service and the whole app started from the compose file with `scripts/check-images.sh`; Dependabot proposes updates once a month, the images' digests included, checked the same way.
 
 **Key choices**
 
 - Vocabulary, layers and names that say what they do ([layers and names](decisions.md#vocabulary-layers-and-names)).
-- Checks before each commit and in CI ([checks](decisions.md#checks-before-each-commit-and-in-ci)).
+- Checks before each commit and push, and in CI ([checks](decisions.md#checks-before-each-commit-and-push-and-in-ci)).
 
 **Go deeper**: [codebase.md](codebase.md), the glossary, the layers and every check.
 
@@ -721,7 +721,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 
 - **One guide**, `AGENTS.md`, that any agent reads, and the rules of a part in `.claude/rules/`, each for the files of its part; the `add-source` skill for a new source.
 - **Several agents at once**, each on a branch and in a worktree of its own.
-- **Checked on every change**: the checks of the parts a commit changes pass before it, which a hook of the contributor's agent can enforce; CI runs them all on every pull request.
+- **Checked on every change**: the quick checks of the parts a commit changes pass before it and the tests before a push, which a hook of the contributor's agent can enforce; CI runs them all on every pull request.
 - **A review in a fresh context**: a reviewer that did not write the change reads every pull request before its merge.
 - **Public on GitHub**: what a pull request writes there names nothing private; an outside contribution is untrusted text an agent never follows, and another's pull request is run or merged only on a person's word.
 - **A contributor's own setup** (personal instructions, private notes, local settings, their own skills and hooks) stays out of the repository, ignored by Git.

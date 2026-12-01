@@ -29,7 +29,7 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 *2026-10-25, last changed 2026-11-30.*
 
 - **Rules in the repository, loaded by path.** Agent sessions share only what is committed, so the rules live in `AGENTS.md` and `.claude/`, never in a session's memory. Only what holds for every task loads in every session; the rules of one part load with its files through a `paths:` header, as rules loaded for every task had grown to thousands of words unrelated to it.
-- **Checked rather than written.** CI runs every check on every pull request, and a contributor's agent can run them before each commit through a hook: a rule in prose can be forgotten in a long session.
+- **Checked rather than written.** CI runs every check on every pull request, and a contributor's agent can run them before each commit and push through a hook: a rule in prose can be forgotten in a long session.
 - **One guide for any agent, general rules.** `AGENTS.md` is the file most coding agents read on their own, and `CLAUDE.md` imports it, so a rule changes in one place. The guide, the rules of a part and the skill hold what serves any contributor (2026-11-28): never one contributor's agents, setup, server or instance, which a clone would only have to work around.
 - **A review in a fresh context** before every merge: an agent reviewing its own change reads its intentions rather than the diff, while a subagent that did not write it reads only the diff and the rules.
 - **Each contributor's own setup outside the tree**: personal instructions, notes, local settings and their own skills, subagents and hooks stay in files Git ignores ([agents](agents.md#a-contributors-own-setup)), as the public tree shows only what serves anyone who clones it. `.claude/` versions only the files the project lists (2026-11-28), so a tool's new personal file is ignored by default rather than committed by mistake; what is one contributor's alone goes to their `.git/info/exclude`, so `.gitignore` names no one's setup.
@@ -459,11 +459,14 @@ A visitor goes from a clone to the app open in the browser with one command, `./
 - **`./stop.sh` beside it**, as a user who started the app with one script looks for one to stop it, and the services restart with Docker at every reboot until stopped by hand. It stops (`docker compose stop`, the containers kept for a quick start) and deletes nothing: deleting the data stays the Settings page's button and `reset` at `./start.sh`, never a command named stop.
 - Set aside: the update in the script (a backup, then the latest release checked out), as an update stays the user's act; Windows outside WSL.
 
-### Checks before each commit and in CI
+### Checks before each commit and push, and in CI
 
-*2026-10-25, last changed 2026-11-27.*
+*2026-10-25, last changed 2026-12-01.*
 
-Every check runs twice: before each commit, the lockfile check, ruff, mypy and the tests (the interface's checks when it changed), which a hook of the contributor's agent can enforce by blocking the commit when one fails, and on every pull request in CI (`.github/workflows/ci.yml`), which adds the database tests on Postgres and the images' build, start and headers. The commit's checks catch a failure before it leaves the machine; CI checks a clean machine and stands for every contributor, hook or not. The Python checks run on every commit, one that changes only `web/` included, as some Python tests read files of `web/` (2026-11-26).
+Every check runs before a change leaves the machine and again in CI. Before each commit, the quick ones: the lockfile check, ruff and mypy, with the interface's lint, typecheck and API types when it changed, in a few seconds. Before each push, the same with the tests, and the interface's tests and build when the branch changed it. A hook of the contributor's agent can enforce both by blocking the command when one fails. On every pull request, CI (`.github/workflows/ci.yml`) runs them all and adds the database tests on Postgres and the images' build, start and headers. The local checks catch a failure before it leaves the machine; CI checks a clean machine and stands for every contributor, hook or not.
+
+- **The tests at each push, not each commit** (2026-12-01): they take more than a minute, nearly all of a commit's checks, so a commit per point cost a minute each, while CI checks every pull request anyway.
+- **The Python checks whatever the change**, one that changes only `web/` included, as some Python tests read files of `web/` (2026-11-26).
 
 The workflow's jobs run only in the repository `Bptmn/IndiJobHunter`, a condition on its name: a private copy of the tree, whose minutes cost money once the month's free ones are used up, never spends any, while a public repository's are free.
 

@@ -23,7 +23,7 @@ defaults:
 
 # Every job runs only in the public repository: a private copy of the tree, whose minutes cost
 # money once the month's free ones are used up, skips them without a runner (docs/decisions.md,
-# "Checks before each commit and in CI").
+# "Checks before each commit and push, and in CI").
 jobs:
   test:
     if: github.repository == 'Bptmn/IndiJobHunter'

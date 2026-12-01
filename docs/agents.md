@@ -12,8 +12,8 @@ How the project is written with AI coding agents: the rules any agent follows, w
 
 ## Checked on every change
 
-- **Before each commit**, every check of the parts it changes passes ([tests and checks](codebase.md#tests-and-checks)); a hook of the contributor's own agent can enforce it, blocking the commit when one fails.
-- **On every pull request**, CI runs the same checks, the interface's whatever the change, and those a commit leaves out: the database tests on Postgres and the images started from the compose file.
+- **Before each commit**, the quick checks of the parts it changes pass, and **before each push** the tests too ([tests and checks](codebase.md#tests-and-checks)); a hook of the contributor's own agent can enforce both, blocking the command when one fails.
+- **On every pull request**, CI runs the same checks, the interface's whatever the change, and those a push leaves out: the database tests on Postgres and the images started from the compose file.
 
 ## A pull request, reviewed in a fresh context
 

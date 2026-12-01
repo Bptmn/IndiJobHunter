@@ -127,16 +127,19 @@ The tests in `web/` check what calls the API, not the design: the client (the AP
 cd web && npm test
 ```
 
-### Before a commit
+### Before a commit and a push
 
-The lockfile check, ruff, ruff format, mypy and the offline tests pass before every commit, whatever it changes (some Python tests read files of `web/`, its API schema and nginx configuration among them), and the checks of `web/` when it changed (lint, typecheck, the API types generated from the committed schema and left unchanged, tests, build). A hook of the contributor's own agent can run them before each `git commit` and block it when one fails ([agents](agents.md#checked-on-every-change)):
+The lockfile check, ruff, ruff format and mypy pass before every commit, whatever it changes, and the lint, typecheck and API types of `web/` when it changed (generated from the committed schema and left unchanged): a few seconds, so a commit per point stays cheap. Before every push, the same pass again with the offline tests, which take more than a minute (some Python tests read files of `web/`, its API schema and nginx configuration among them), and the tests and build of `web/` when the branch changed it. A hook of the contributor's own agent can run them before each `git commit` and each `git push` and block it when one fails ([agents](agents.md#checked-on-every-change)):
 
 ```bash
+# before a commit
 uv lock --check
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
+cd web && npm run lint && npm run typecheck && npm run api:types && git diff --exit-code src/api/schema.d.ts
+# before a push, also
 uv run pytest -m "not live"
-cd web && npm run lint && npm run typecheck && npm run api:types && git diff --exit-code src/api/schema.d.ts && npm test && npm run build
+cd web && npm test && npm run build
 ```
 
 ### After changing the API
@@ -152,7 +155,7 @@ A Python test fails when the committed schema is not the API's, and the interfac
 
 ### In CI
 
-Every pull request and every push to `main` runs `.github/workflows/ci.yml` ([decision](decisions.md#checks-before-each-commit-and-in-ci)): the commit's checks above, in a `test` and a `web` job, and, in jobs of their own, what a commit's checks leave out. Run them locally before pushing when their part changed:
+Every pull request and every push to `main` runs `.github/workflows/ci.yml` ([decision](decisions.md#checks-before-each-commit-and-push-and-in-ci)): the checks above, in a `test` and a `web` job, and, in jobs of their own, what they leave out. Run them locally before pushing when their part changed:
 
 | When it changed | What runs |
 |---|---|
