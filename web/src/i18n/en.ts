@@ -164,6 +164,9 @@ export const en = {
       label: "Lowest score shown",
       hint: "An offer to review scored below it is hidden, but kept: lower the score to see it again. An offer scored under 50 is never kept; an offer you already sorted always shows.",
       saveFailed: "The lowest score shown could not be saved.",
+      // Under an empty "To review" list, while the score is above 50: the setting stays from one day to the next.
+      mayHide: (score: number) => `The lowest score shown, ${score}, may be hiding offers to review.`,
+      lower: "Lower it to 50",
     },
     choiceCount: (n: number) => `(${n})`,
     clearFilters: "Clear all",
@@ -720,6 +723,7 @@ export const en = {
         answer: [
           "On purpose: of the 500 or so offers a day's run reads with about 10 keywords, 10 to 35 usually reach Offers, the ones worth your time. About nine new offers in ten are set aside.",
           "A run sets aside, in turn: the offers already seen in earlier runs and the duplicates (the same offer on several sites, or found by several keywords); those your profile excludes from what their listing says (a word of their title, their language, work mode, place, contract, duration, rate or budget), which costs nothing; those that do not match what you look for; then, once read in full, those that miss one of your criteria, and those scored under 50.",
+          "Each offer is scored out of 100, on four criteria that are the same for everyone: what you look for, your skills, the role and its level, how clear the offer is.",
           "An offer waiting to be sorted with a score under the lowest score shown, set in Offers beside the order of the offers, is kept but hidden: lower that score to see it.",
           "History shows, under each run's Details, what each step kept and set aside, and what each site and keyword found and kept. If too few offers remain, look there for the step that sets most aside: a criterion stricter than you meant (a minimum rate, the work modes, the durations, the countries), or keywords too narrow.",
         ],

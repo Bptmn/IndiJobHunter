@@ -3,10 +3,12 @@
  * of 5, marked at 60 and 80 like the score badges' bands (a ring from 60, a filled disc from 80).
  * It is the `min_score_shown` setting itself, saved once released (or moved with the keyboard), not
  * at each step of a drag; the inbox and its counts are then read again. Only offers left to review
- * are hidden under it, so the page shows it on that tab alone.
+ * are hidden under it, so the page shows it on that tab alone; under that tab's empty list, a note
+ * says it may be hiding offers.
  */
 import { useRef, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useMessages } from "@/i18n";
 import { useSaveSettings, useSettings } from "@/lib/queries";
@@ -111,6 +113,35 @@ export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; cl
       </p>
       {save.isError && (
         <p role="alert" className="px-4 text-sm text-destructive">
+          {text.saveFailed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Under an empty "To review" list, while the lowest score shown is above 50: the setting stays from
+ * one day to the next, so an empty list could read as a run that found nothing. It says the score
+ * may be hiding offers (the inbox's counts leave hidden ones out, so it cannot be sure) and offers
+ * to lower it to 50 at once, the list then read again. Nothing while the score is 50. Its button goes
+ * once the score is saved: `onLowered` puts the focus somewhere that stays.
+ */
+export function MinScoreEmptyNote({ onLowered }: { onLowered: () => void }) {
+  const messages = useMessages();
+  const text = messages.offers.minScore;
+  const settings = useSettings();
+  const save = useSaveSettings();
+  const saved = settings.data?.min_score_shown;
+  if (saved === undefined || saved <= MIN_SCORE_KEPT) return null;
+  return (
+    <div className="flex flex-col items-start gap-3 px-3 pb-3">
+      <p className="text-muted-foreground">{text.mayHide(saved)}</p>
+      <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate({ min_score_shown: MIN_SCORE_KEPT }, { onSuccess: onLowered })}>
+        {text.lower}
+      </Button>
+      {save.isError && (
+        <p role="alert" className="text-sm text-destructive">
           {text.saveFailed}
         </p>
       )}

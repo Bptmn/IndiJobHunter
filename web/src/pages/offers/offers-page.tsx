@@ -22,7 +22,7 @@ import { useInbox, useMarkOpened } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
 import { InboxFiltersButton } from "@/pages/offers/inbox-filters";
-import { MinScoreSlider } from "@/pages/offers/min-score-slider";
+import { MinScoreEmptyNote, MinScoreSlider } from "@/pages/offers/min-score-slider";
 import { OfferDetail } from "@/pages/offers/offer-detail";
 import { OfferRow } from "@/pages/offers/offer-row";
 import { RunBanner } from "@/pages/offers/run-banner";
@@ -292,7 +292,11 @@ function Inbox() {
             )}
             {/* The data, not the status: after a failed refresh the status is an error, the list kept. */}
             {inbox.data && offers.length === 0 && (
-              <p className="p-3 text-muted-foreground">{chosenCount(filters) > 0 ? text.emptyFiltered : text.empty}</p>
+              <>
+                <p className="p-3 text-muted-foreground">{chosenCount(filters) > 0 ? text.emptyFiltered : text.empty}</p>
+                {/* The lowest score shown hides only offers left to review. */}
+                {tab === "to_review" && <MinScoreEmptyNote onLowered={() => list.current?.focus()} />}
+              </>
             )}
           </section>
           {current && (
