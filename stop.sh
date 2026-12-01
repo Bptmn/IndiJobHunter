@@ -28,10 +28,19 @@ compose() { INDIJOBHUNTER_DATABASE_PASSWORD=- INDIJOBHUNTER_APP_PASSWORD=- docke
 
 printf '%s🛑 IndiJobHunter: stopping the app on this machine%s\n\n' "$bold" "$plain"
 
-# Without Docker answering, whatever it ran is stopped already.
-if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-  say "   ✓ Docker is not running, so neither is the app: nothing to stop."
+# Without Docker, nothing of the app runs. Docker not answering is not a stop: stopped, it starts
+# the app again when it starts (`restart: unless-stopped`), and refused (a user not in the docker
+# group), the app may be running.
+if ! command -v docker >/dev/null 2>&1; then
+  say "   ✓ Docker is not installed, so the app is not running: nothing to stop."
   exit 0
+fi
+if ! docker_error=$(docker info 2>&1 >/dev/null); then
+  reason=$(printf '%s\n' "$docker_error" | grep -v '^[[:space:]]*$' | head -n 1)
+  fail "Docker does not answer${reason:+: $reason}" \
+    "The app is not stopped: when Docker starts again, so does the app. Start Docker Desktop," \
+    "or Colima (colima start); on Linux, check that your user may use Docker (the docker" \
+    "group). Then run ./stop.sh again."
 fi
 # A service restarting after a crash counts as running: it would start again by itself. When
 # Compose cannot tell, the stop goes ahead and says what fails.
@@ -41,14 +50,15 @@ if [ -z "$running" ]; then
   exit 0
 fi
 
-# A run going pauses at the stop and starts again where it was at the next start (docs/api.md,
-# "Restarts"), the API taking up to a minute to pause it. Asked of the database through its own
-# socket, with no password, as start.sh asks it whether a profile exists.
+# A run going pauses at the stop, and the next start takes it up (docs/api.md, "Restarts"); the
+# API may take up to the compose file's stop grace period, two minutes, to let it pause. Asked of
+# the database through its own socket, with no password, as start.sh asks it whether a profile
+# exists.
 run_going=$(compose exec -T db psql -U indijobhunter -d indijobhunter -tAc \
   "select exists (select from app.runs where state = 'running')" </dev/null 2>/dev/null || true)
 if [ "$run_going" = t ]; then
-  say "   A run is going: it pauses now and starts again where it was at the next ./start.sh." \
-    "   Pausing it can take up to a minute."
+  say "   A run is going: it pauses now, and the next ./start.sh takes it up." \
+    "   Stopping can take up to two minutes."
 fi
 
 # Docker's own output goes to a log, shown only when the stop fails.

@@ -1,7 +1,7 @@
 """stop.sh, which stops the whole app ./start.sh started, run against a stand-in `docker`: it stops
 the three services and keeps everything, says when a run going pauses, stops nothing when the app
-or Docker is not running, and deletes nothing. Each test runs under the machine's `sh` and, where
-it is installed, under dash, the smallest POSIX shell."""
+is not running, says Docker not answering is no stop, and deletes nothing. Each test runs under
+the machine's `sh` and, where it is installed, under dash, the smallest POSIX shell."""
 
 import os
 import shutil
@@ -15,11 +15,14 @@ SCRIPT_TIMEOUT = 30
 # The tools the script needs beside docker; Docker itself is installed elsewhere.
 SYSTEM_PATH = "/usr/bin:/bin"
 SHELLS = ["sh", *(["dash"] if shutil.which("dash") else [])]
-# Each call is logged with the folder it ran in and the database's password Compose was given.
+# Each call is logged with the folder it ran in and the two passwords Compose was given.
 DOCKER = """#!/bin/bash
-echo "in=$PWD password=${INDIJOBHUNTER_DATABASE_PASSWORD:-} $*" >>"$LOG"
+passwords="${INDIJOBHUNTER_DATABASE_PASSWORD:-},${INDIJOBHUNTER_APP_PASSWORD:-}"
+echo "in=$PWD passwords=$passwords $*" >>"$LOG"
 case "$*" in
-  info) [ -z "${DOCKER_DOWN:-}" ] || { echo "Cannot connect to the Docker daemon" >&2; exit 1; } ;;
+  info)
+    [ -z "${DOCKER_DOWN:-}" ] || { printf '\\nCannot connect to the Docker daemon\\n' >&2; exit 1; }
+    ;;
   "compose ps --quiet --status running --status restarting")
     [ -z "${PS_FAILS:-}" ] || exit 1
     [ -z "${RUNNING:-}" ] || echo "$RUNNING" ;;
@@ -95,14 +98,19 @@ def test_compose_runs_in_the_script_s_folder_with_placeholder_passwords(folder: 
     compose_calls = [call for call in folder.calls() if " compose " in call]
     assert compose_calls
     for call in compose_calls:
-        assert call.startswith(f"in={folder.path} password=- ")
+        assert call.startswith(f"in={folder.path} passwords=-,- ")
 
 
-def test_a_run_going_is_said_to_pause_and_start_again(folder: Folder) -> None:
+def test_a_run_going_is_said_to_pause_and_be_taken_up(folder: Folder) -> None:
     done = folder.stop(RUNNING="0123456789ab", RUN_GOING="t")
     assert done.returncode == 0, done.stderr
-    assert "A run is going: it pauses now and starts again where it was" in done.stdout
-    assert "up to a minute" in done.stdout
+    assert "A run is going: it pauses now, and the next ./start.sh takes it up." in done.stdout
+    assert "up to two minutes" in done.stdout
+    # The runs the API takes up at its next start (docs/api.md, "Restarts").
+    assert (
+        "compose exec -T db psql -U indijobhunter -d indijobhunter -tAc "
+        "select exists (select from app.runs where state = 'running')"
+    ) in folder.commands()
     assert folder.commands()[-1] == "compose stop"
 
 
@@ -113,13 +121,23 @@ def test_an_app_not_running_is_left_alone(folder: Folder) -> None:
     assert "compose stop" not in folder.commands()
 
 
-@pytest.mark.parametrize("docker", ["stopped", "missing"])
-def test_without_docker_nothing_is_stopped(folder: Folder, docker: str) -> None:
-    if docker == "missing":
-        (folder.bin / "docker").unlink()
-    done = folder.stop(DOCKER_DOWN="1")
+@pytest.mark.skipif(
+    shutil.which("docker", path=SYSTEM_PATH) is not None, reason="Docker is installed in /usr/bin"
+)
+def test_without_docker_installed_nothing_runs(folder: Folder) -> None:
+    (folder.bin / "docker").unlink()
+    done = folder.stop()
     assert done.returncode == 0, done.stderr
-    assert "Docker is not running, so neither is the app" in done.stdout
+    assert "Docker is not installed, so the app is not running" in done.stdout
+
+
+def test_docker_not_answering_is_no_stop(folder: Folder) -> None:
+    """Stopped, Docker starts the app again when it starts; refused, the app may be running."""
+    done = folder.stop(DOCKER_DOWN="1")
+    assert done.returncode == 1
+    assert "Docker does not answer: Cannot connect to the Docker daemon" in done.stderr
+    assert "The app is not stopped: when Docker starts again, so does the app." in done.stderr
+    assert "run ./stop.sh again" in done.stderr
     assert [command for command in folder.commands() if command.startswith("compose")] == []
 
 
