@@ -26,7 +26,7 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 
 ### How the project is built with agents
 
-*2026-10-25, last changed 2026-11-30.*
+*2026-10-25, last changed 2026-12-01.*
 
 - **Rules in the repository, loaded by path.** Agent sessions share only what is committed, so the rules live in `AGENTS.md` and `.claude/`, never in a session's memory. Only what holds for every task loads in every session; the rules of one part load with its files through a `paths:` header, as rules loaded for every task had grown to thousands of words unrelated to it.
 - **Checked rather than written.** CI runs every check on every pull request, and a contributor's agent can run them before each commit and push through a hook: a rule in prose can be forgotten in a long session.
@@ -465,7 +465,7 @@ A visitor goes from a clone to the app open in the browser with one command, `./
 
 Every check runs before a change leaves the machine and again in CI. Before each commit, the quick ones: the lockfile check, ruff and mypy, with the interface's lint, typecheck and API types when it changed, in a few seconds. Before each push, the same with the tests, and the interface's tests and build when the branch changed it. A hook of the contributor's agent can enforce both by blocking the command when one fails. On every pull request, CI (`.github/workflows/ci.yml`) runs them all and adds the database tests on Postgres and the images' build, start and headers. The local checks catch a failure before it leaves the machine; CI checks a clean machine and stands for every contributor, hook or not.
 
-- **The tests at each push, not each commit** (2026-12-01): they take more than a minute, nearly all of a commit's checks, so a commit per point cost a minute each, while CI checks every pull request anyway.
+- **The tests at each push, not each commit** (2026-12-01): they take more than a minute ([tests and checks](codebase.md#before-a-commit-and-a-push)), nearly all of a commit's checks, so a commit per point cost a minute each, while CI checks every pull request anyway.
 - **The Python checks whatever the change**, one that changes only `web/` included, as some Python tests read files of `web/` (2026-11-26).
 
 The workflow's jobs run only in the repository `Bptmn/IndiJobHunter`, a condition on its name: a private copy of the tree, whose minutes cost money once the month's free ones are used up, never spends any, while a public repository's are free.

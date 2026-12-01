@@ -51,8 +51,8 @@ cd web && npm ci && npm run lint && npm run typecheck && npm run api:types && np
 ```
 
 `npm run api:types` must leave `web/src/api/schema.d.ts` unchanged. The tests run offline, on fakes
-and recorded answers. What each part needs before a commit, the database tests and the images
-included, is in [docs/codebase.md](docs/codebase.md), "Tests and checks". A real run calls the
+and recorded answers. What each part needs before a commit or a push, the database tests and the
+images included, is in [docs/codebase.md](docs/codebase.md), "Tests and checks". A real run calls the
 sites and paid models with your own keys, a `--limit` run too: `--limit` keeps it short, it
 does not make it free.
 

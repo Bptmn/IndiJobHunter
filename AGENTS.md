@@ -51,8 +51,7 @@ scripts/check-images.sh                  # no argument: start the whole compose 
 Before every commit, `uv lock --check`, ruff and mypy pass, and when `web/` changed its lint,
 typecheck and `npm run api:types` with `src/api/schema.d.ts` unchanged: a few seconds. Before
 every push, the same again with the tests, and the `web` tests and build when the branch changed
-`web/`. Changes to `src/` or a database test also need `pytest -m database -rs` with none
-skipped, and what goes into an image or the compose file needs `scripts/check-images.sh`. CI runs
+`web/`; and changes to `src/` or a database test need `pytest -m database -rs` with none skipped, and what goes into an image or the compose file needs `scripts/check-images.sh`. CI runs
 all of them on every pull request (`.github/workflows/ci.yml`; `docs/codebase.md`, "Tests and
 checks"). A CLI run keeps nothing, and `--limit` bounds what it sends to the models: use it for live checks. A
 real run calls LinkedIn and paid LLMs: ask first.

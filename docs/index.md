@@ -21,7 +21,7 @@ The three levels use the same names: the [architecture diagram](architecture.exc
 | [outputs.md](outputs.md) | The output modules and the output contract (`QualifiedOffer`). | Add or change an output. |
 | [database.md](database.md) | The API's Postgres: schemas and tables, access, the migrations the API applies at its start, the test database, emptying the data. | Write a migration or a query, run the database tests. |
 | [deployment.md](deployment.md) | The whole app from one compose file, on a laptop or a server: what it runs, the variables, first start, updates, backups, logs, a reverse proxy with HTTPS. | Run the app, deploy it, or change how it starts. |
-| [codebase.md](codebase.md) | The glossary, the layers and their import rules, the tests and the checks before a commit and in CI. | Name a concept, place a module, run the checks. |
+| [codebase.md](codebase.md) | The glossary, the layers and their import rules, the tests and the checks before a commit or a push and in CI. | Name a concept, place a module, run the checks. |
 | [security.md](security.md) | What is protected, against what, and each measure in place. | Touch sign-in, data access, the limits, web headers, offer text. |
 | [privacy.md](privacy.md) | What stays local and what goes to the models, the sources and LangSmith. | Send new data out of the machine. |
 | [decisions.md](decisions.md) | Each lasting choice, dated, with its reason. | Know why something is so, or record a new choice. |
