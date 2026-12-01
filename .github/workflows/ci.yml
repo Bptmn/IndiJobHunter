@@ -37,7 +37,7 @@ jobs:
         with:
           # The API image's uv (Dockerfile), never whatever release is latest: tests/test_compose.py
           # keeps them equal, so a Dependabot update of the image fails here until this follows.
-          version: "0.13.10"
+          version: "0.13.11"
       - run: uv lock --check
       - run: uv sync --locked
       - run: uv run ruff check .
@@ -70,7 +70,7 @@ jobs:
         with:
           # The API image's uv (Dockerfile), never whatever release is latest: tests/test_compose.py
           # keeps them equal, so a Dependabot update of the image fails here until this follows.
-          version: "0.13.10"
+          version: "0.13.11"
       - run: uv sync --locked
       # The app's kind of login, owner of its database and not a superuser, so a migration needing
       # more than ownership fails here as it would on a deployment (docs/database.md).
