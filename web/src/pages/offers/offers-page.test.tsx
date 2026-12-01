@@ -241,6 +241,38 @@ describe("the lowest score shown", () => {
     expect(screen.getAllByRole("slider", { name: messages.offers.minScore.label })).toHaveLength(1);
   });
 
+  // An empty "To review" list, the lowest score shown at `score`.
+  function renderEmptyInbox(score: number) {
+    const saved = { min_score_shown: score };
+    const empty = { offers: [], total: 0, counts: { to_review: 0, interested: 0, applied: 0, dismissed: 0, archived: 0 }, filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] } };
+    renderInbox(async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/offers") return json(empty);
+      if (path !== "/settings") return answerInbox(request);
+      if (request.method === "PATCH") Object.assign(saved, await request.json());
+      return json(saved);
+    });
+    return saved;
+  }
+
+  it("says under an empty list that it may be hiding offers, and lowers it to 50", async () => {
+    const saved = renderEmptyInbox(75);
+    expect(await screen.findByText(messages.offers.minScore.mayHide(75))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: messages.offers.minScore.lower }));
+
+    await waitFor(() => expect(saved.min_score_shown).toBe(50));
+    const [write] = sentRequests.filter((request) => request.method === "PATCH");
+    expect(await write.json()).toEqual({ min_score_shown: 50 });
+    await waitFor(() => expect(screen.queryByText(messages.offers.minScore.mayHide(75))).toBeNull());
+  });
+
+  it("says nothing more under an empty list while it is 50", async () => {
+    renderEmptyInbox(50);
+    await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    expect(await screen.findByText(messages.offers.empty)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: messages.offers.minScore.lower })).toBeNull();
+  });
+
   it("goes back to the saved score when the save fails, and says so", async () => {
     renderInbox(async (request) => {
       if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
