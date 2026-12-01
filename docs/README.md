@@ -612,7 +612,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 - **The variables**, in `.env` (on a server, the deployment tool's environment); the settings are in the database, so the image holds no settings file:
   - required: the database's and the app's passwords, and `OPENROUTER_API_KEY`;
   - optional: a LinkedIn session (`LINKEDIN_LI_AT`, `LINKEDIN_JSESSIONID`), `HTTP_PROXY`, LangSmith's (`LANGSMITH_*`, `INDIJOBHUNTER_LANGSMITH_PROJECT_URL`), the morning report's (`RESEND_API_KEY`, its sender and recipient) and `INDIJOBHUNTER_ADDRESS`.
-- **One command**, `./start.sh`: it checks Docker, creates `.env` with the two passwords generated, opens it for the models' key, which it has OpenRouter check, starts the compose file and opens the interface in the browser.
+- **One command**, `./start.sh`: it checks Docker, creates `.env` with the two passwords generated, asks for the models' key, which it has OpenRouter check, starts the compose file, opens the interface in the browser and, until a profile exists, `.env` for the app's password.
 - **An update** is a backup of the database, the latest release checked out (a tag `v<major>.<minor>.<patch>`, whose notes say what it changes) and `./start.sh` again: Compose rebuilds the images and recreates only the containers that changed. The old API pauses its runs within its grace period, the new one applies the new migrations before it listens and takes the runs up; the volume stays.
 - **On a server**, a reverse proxy with HTTPS (Dokploy's, Caddy...) sends the domain to the interface's port.
 - **Backups**: none in the app; on a server, `scripts/backup-database.sh` runs from root's crontab, a daily `pg_dump` kept two weeks on the server's disk.

@@ -1,11 +1,13 @@
-"""start.sh, the whole app in one command, run against stand-in `docker`, `open` and `xdg-open`
-commands: it prepares `.env` (both passwords generated, never one overwritten, never printed),
-asks for the models' key, asks whether to continue with the data already there or start again
-from zero, starts the compose file and opens the browser at its address. Each test runs under the
+"""start.sh, the whole app in one command, run against stand-in `docker`, `curl`, `open`,
+`xdg-open` and `sleep` commands: it prepares `.env` (both passwords generated, never one
+overwritten, never printed), asks for the models' key, asks whether to continue with the data
+already there or start again from zero, starts the compose file, opens the browser at its address
+and, at a terminal until a profile exists, `.env` for the app's password. Each test runs under the
 machine's `sh` and, where it is installed, under dash, the smallest POSIX shell."""
 
 import contextlib
 import os
+import platform
 import pty
 import re
 import select
@@ -53,6 +55,8 @@ case "$*" in
 esac
 """
 OPENER = '#!/bin/bash\necho "opened $*" >>"$LOG"\n'
+# A wait passes at once, logged: a test reads it and never waits.
+SLEEP = '#!/bin/bash\necho "slept $*" >>"$LOG"\n'
 # OpenRouter's key check: the key comes on curl's input, as its configuration, never in its
 # arguments. It answers 401 for the key REFUSED_KEY names, 200 for any other, and nothing at all
 # while OpenRouter is unreachable.
@@ -95,6 +99,7 @@ class Repository:
             ("curl", CURL),
             ("open", OPENER),
             ("xdg-open", OPENER),
+            ("sleep", SLEEP),
         ):
             (self.bin / name).write_text(script, "utf-8")
             (self.bin / name).chmod(0o755)
@@ -161,12 +166,14 @@ class Repository:
             kill_process_group(script)
         return subprocess.CompletedProcess(script.args, script.returncode, stdout, stderr)
 
-    def converse(self, question: str, answer: str) -> tuple[int, str]:
+    def converse(self, question: str, answer: str, **docker: str) -> tuple[int, str]:
         """Run the script at a terminal, as a person would: once `question` shows, type `answer`.
         Returns the exit code and everything the terminal showed, the echo of what was typed
         included."""
         terminal, script_side = pty.openpty()
-        script = self.launch_script({}, stdin=script_side, stdout=script_side, stderr=script_side)
+        script = self.launch_script(
+            docker, stdin=script_side, stdout=script_side, stderr=script_side
+        )
         os.close(script_side)
         shown, answered = b"", False
         deadline = time.monotonic() + SCRIPT_TIMEOUT
@@ -245,7 +252,8 @@ def test_a_first_start_generates_both_passwords_asks_for_the_key_and_opens_the_a
     assert "Set OPENROUTER_API_KEY in" in done.stdout
     assert "No OpenRouter key" in done.stderr
     assert "BUILDX=1 compose up -d --build --wait" in repository.calls()
-    assert repository.opened() == ["http://localhost:8080"]  # the app, never .env
+    # The app; with no terminal, nobody reads where the password is, so .env stays closed.
+    assert repository.opened() == ["http://localhost:8080"]
 
 
 def test_the_key_typed_at_the_terminal_is_written_to_env_and_never_shown(
@@ -259,6 +267,71 @@ def test_the_key_typed_at_the_terminal_is_written_to_env_and_never_shown(
     assert "sk-or-typed-key" not in shown
     assert "Key written to .env" in shown
     assert "No OpenRouter key" not in shown
+
+
+def test_a_first_start_at_a_terminal_opens_env_for_the_app_s_password(
+    repository: Repository,
+) -> None:
+    """The password is never printed: the line that says where it is stands out, and .env opens
+    in a text editor once the user has had 5 seconds to read it."""
+    code, shown = repository.converse("what you type stays hidden", "sk-or-typed-key\n")
+    assert code == 0, shown
+    assert "👉 Paste your OpenRouter key" in shown
+    assert "👉 Sign in with the app's password" in shown
+    assert "which opens in 5 seconds" in shown
+    assert repository.value("INDIJOBHUNTER_APP_PASSWORD") not in shown
+    calls = repository.calls()
+    [env_opened] = [call for call in calls if call.startswith("opened") and call.endswith("/.env")]
+    assert env_opened.endswith(f"{repository.folder.name}/.env")
+    # macOS's `open` knows no application for .env: -t names the text editor.
+    assert env_opened.startswith("opened -t ") == (platform.system() == "Darwin")
+    assert calls.index("slept 5") < calls.index(env_opened)
+    assert calls.index("opened http://localhost:8080") < calls.index(env_opened)
+
+
+SET_ENV = (
+    "OPENROUTER_API_KEY=a-key\n"
+    "INDIJOBHUNTER_APP_PASSWORD=chosen by the user\n"
+    "INDIJOBHUNTER_DATABASE_PASSWORD='set at the first start'\n"
+)
+
+
+def test_a_start_again_before_any_profile_opens_env_too(repository: Repository) -> None:
+    """A first start that failed (a port taken, Ctrl+C during the build) left .env written: the
+    start that works, its retry, is still the user's first sign-in."""
+    repository.env_file.write_text(SET_ENV, "utf-8")
+    code, shown = repository.converse("never asked", "")
+    assert code == 0, shown
+    assert "which opens in 5 seconds" in shown
+    assert repository.opened()[-1].endswith("/.env")
+
+
+def test_once_a_profile_exists_the_password_line_opens_only_the_app(
+    repository: Repository,
+) -> None:
+    repository.env_file.write_text(SET_ENV, "utf-8")
+    code, shown = repository.converse("never asked", "", USER_DATA="t")
+    assert code == 0, shown
+    assert "👉 Sign in with the app's password" in shown
+    # Where to stop it from, named in full: the script may run from another folder.
+    assert re.search(rf"docker compose stop, from /\S+/{repository.folder.name}\.", shown)
+    assert "opens in 5 seconds" not in shown
+    assert repository.opened() == ["http://localhost:8080"]
+    assert "slept 5" not in repository.calls()
+
+
+def test_over_ssh_nothing_opens_on_the_machine_s_own_screen(repository: Repository) -> None:
+    """On a Mac reached over SSH, `open` would show the app, and .env with its secrets, on the
+    Mac's own screen, out of the user's sight: the script prints the address instead."""
+    repository.env_file.write_text(SET_ENV, "utf-8")
+    code, shown = repository.converse(
+        "never asked", "", SSH_CONNECTION="192.0.2.1 50000 192.0.2.2 22"
+    )
+    assert code == 0, shown
+    assert "IndiJobHunter runs at http://localhost:8080" in shown
+    assert "opened in your browser" not in shown
+    assert "opens in 5 seconds" not in shown
+    assert repository.opened() == []
 
 
 def test_no_key_typed_starts_the_app_and_says_what_it_refuses(repository: Repository) -> None:

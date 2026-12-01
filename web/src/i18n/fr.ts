@@ -413,7 +413,7 @@ export const fr: Messages = {
       experiencesHint: "Une entrée par poste, avec ses lignes telles que LinkedIn les donne.",
       addExperience: "Ajouter une expérience",
       languages: "Langues de travail",
-      languagesHint: "Codes à deux lettres : fr, en… Une offre écrite dans une autre langue est écartée.",
+      languagesHint: "Une offre clairement écrite dans une autre langue est écartée. Ajoute chaque langue dans laquelle tu travailles, en code à deux lettres : fr, en…",
     },
   },
   search: {

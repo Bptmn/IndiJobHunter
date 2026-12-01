@@ -172,9 +172,9 @@ describe("the country the user lives in", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    // Beside the places searched, what each one adds to a run's cost, and where that is told.
+    // Beside the places searched, what each one adds to a run's cost, and the button that tells how.
     expect(screen.getByText(messages.costNote.countries)).toBeTruthy();
-    expect(screen.getByRole("link", { name: messages.costNote.link }).getAttribute("href")).toBe("/faq#cost");
+    expect(screen.getByRole("button", { name: messages.costNote.link })).toBeTruthy();
 
     const residence = screen.getByLabelText<HTMLSelectElement>(messages.workMode.residence);
     expect(residence.value).toBe("FR");
