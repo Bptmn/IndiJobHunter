@@ -35,6 +35,7 @@ Outside `docs/`:
 - `.env.example`: the variables of `.env` a user sets, the secrets and personal values that the whole app (and the CLI) read, a line of comment each; every variable: [the variables](deployment.md#the-variables).
 - `docker-compose.yml`: the whole app (Postgres, the API, the interface), the same on a laptop and on a server ([deployment](deployment.md)).
 - `start.sh`: the whole app in one command: Docker checked, `.env` prepared with its passwords generated, the app started and opened in the browser ([first start](deployment.md#first-start)).
+- `stop.sh`: the whole app stopped, everything kept, until `./start.sh` ([stopping](deployment.md#stopping-and-changing-a-password)).
 
 ## The architecture in brief
 
@@ -110,6 +111,7 @@ docker-compose.yml   the whole app: db (Postgres, with its first-start script: t
              login), api, web (the interface, the one published port)
 start.sh     the whole app in one command: .env prepared, the compose file started, the browser
              opened
+stop.sh      the whole app stopped, everything kept, until ./start.sh
 Dockerfile   the API's image, at the repository root (.dockerignore beside it)
 .github/     workflows/ci.yml, the checks of every pull request (Python, the database, the
              interface, the images); Dependabot's monthly updates (dependabot.yml)

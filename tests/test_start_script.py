@@ -314,7 +314,7 @@ def test_once_a_profile_exists_the_password_line_opens_only_the_app(
     assert code == 0, shown
     assert "👉 Sign in with the app's password" in shown
     # Where to stop it from, named in full: the script may run from another folder.
-    assert re.search(rf"docker compose stop, from /\S+/{repository.folder.name}\.", shown)
+    assert re.search(rf"Stop it: ./stop.sh, in /\S+/{repository.folder.name}\.", shown)
     assert "opens in 5 seconds" not in shown
     assert repository.opened() == ["http://localhost:8080"]
     assert "slept 5" not in repository.calls()

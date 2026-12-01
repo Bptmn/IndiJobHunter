@@ -41,6 +41,7 @@ INDIJOBHUNTER_TEST_DATABASE_URL=postgresql://app_test:test@127.0.0.1:55440/indij
 docker rm -f -v indijobhunter-test-db             # once done: the container with its volume (never a global prune)
 uv run indijobhunter api                 # applies the schema, then the HTTP API on 127.0.0.1:8000, its settings in the database (its variables: docs/deployment.md; working on the code: docs/api.md)
 ./start.sh                               # the whole app for a user: .env prepared (passwords generated), started, browser opened
+./stop.sh                                # stops it, everything kept, until ./start.sh
 docker compose up -d --build --wait      # the whole app on http://localhost:8080: Postgres, API, interface (.env; docs/deployment.md)
 # from a worktree: -p <worktree name>, INDIJOBHUNTER_ADDRESS=127.0.0.1: (a project, a volume and a port of its own),
 # the two passwords in the shell and no copy of the main checkout's .env; then down -v --rmi local

@@ -373,7 +373,7 @@ if open_in_browser "$url"; then
 else
   section "✅ IndiJobHunter runs at $url"
 fi
-say "   Stop it: docker compose stop, from $PWD." \
+say "   Stop it: ./stop.sh, in $PWD." \
   "   Update it: back up the database, check out the latest release, then ./start.sh" \
   "   (docs/deployment.md, \"Redeploying\")."
 # The app's password, which the sign-in asks for, is never printed: the line that says where it
