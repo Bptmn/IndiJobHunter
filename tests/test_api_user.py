@@ -26,4 +26,4 @@ def test_the_interface_learns_who_is_signed_in_and_nothing_else() -> None:
 def test_the_version_is_pyproject_s_the_one_place_a_release_moves() -> None:
     """The package, the OpenAPI document and the menu (through `GET /me`) all read it."""
     written = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
-    assert __version__ == written
+    assert __version__ == written, "the installed package is stale: run `uv sync`"

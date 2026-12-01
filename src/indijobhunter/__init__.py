@@ -3,5 +3,6 @@
 from importlib.metadata import version
 
 # Written once, in pyproject.toml, and read from the installed package: the API serves it to the
-# interface (`GET /me`), so a release moves one line.
+# interface (`GET /me`). A release moves that line, then regenerates uv.lock (`uv lock`) and the
+# OpenAPI document (`uv run indijobhunter openapi`), which the checks hold to it.
 __version__ = version("indijobhunter")
