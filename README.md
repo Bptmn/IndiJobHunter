@@ -90,7 +90,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 ./start.sh
 ```
 
-This runs the latest release; each one's notes say what it changes. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app. Sign in with the app's password from `.env`, which it opens the first time, then import your LinkedIn profile or fill it in by hand. The database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)). On a server, where Upwork needs a paid proxy: [deployment](docs/deployment.md).
+This runs the latest release, whose notes say what changes. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app. Sign in with the app's password from `.env`, which it opens the first time, then import your LinkedIn profile or fill it in by hand. `./stop.sh` stops it. The database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)). On a server, where Upwork needs a paid proxy: [deployment](docs/deployment.md).
 
 ## 🔒 Security
 
