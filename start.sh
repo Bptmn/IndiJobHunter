@@ -1,8 +1,8 @@
 #!/bin/sh
 # The whole app on this machine in one command (docs/deployment.md, "First start"): it checks
 # Docker, prepares .env (the two passwords generated, the models' key typed hidden), starts the
-# compose file and opens the interface in the browser, then, on a first start, .env for the app's
-# password. Run it again after an update (a backup, then the latest release checked out:
+# compose file and opens the interface in the browser, then, until a profile exists, .env for the
+# app's password. Run it again after an update (a backup, then the latest release checked out:
 # docs/deployment.md, "Redeploying"): it rebuilds what changed and keeps the data. It never
 # overwrites a value already set and never prints a secret. A person reads what it prints: each
 # part apart, with a sign and a bold title, what they must do pointed at in bold, Docker's own
@@ -161,8 +161,10 @@ has_user_data() {
     'select exists (select from app.profile)' </dev/null 2>/dev/null)" = t ]
 }
 
-# Whether this machine has a desktop to open things on: none over SSH.
+# Whether the person running the script sits at this machine's desktop: not over SSH, where a Mac
+# would open things on its own screen, out of their sight.
 has_desktop() {
+  [ -z "${SSH_CONNECTION:-}${SSH_TTY:-}" ] || return 1
   [ "$(uname -s)" = Darwin ] ||
     { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; }
 }
@@ -259,13 +261,10 @@ if [ ! -f .env ]; then
   (umask 077 && cp .env.example .env)
   say "   ✓ .env created from .env.example"
 fi
-# The app's password generated now: the user has never seen it, so .env opens at the end.
-app_password_generated=""
 for key in INDIJOBHUNTER_DATABASE_PASSWORD INDIJOBHUNTER_APP_PASSWORD; do
   if [ -z "$(configured_value "$key")" ]; then
     set_env_value "$key" "$(random_password)"
     say "   ✓ $key generated in .env"
-    [ "$key" != INDIJOBHUNTER_APP_PASSWORD ] || app_password_generated=yes
   fi
 done
 
@@ -374,13 +373,14 @@ if open_in_browser "$url"; then
 else
   section "✅ IndiJobHunter runs at $url"
 fi
-say "   Stop it: docker compose stop, from that folder." \
+say "   Stop it: docker compose stop, from $PWD." \
   "   Update it: back up the database, check out the latest release, then ./start.sh" \
   "   (docs/deployment.md, \"Redeploying\")."
 # The app's password, which the sign-in asks for, is never printed: the line that says where it
-# is comes last and stands out, and on a first start, read at a terminal on a desktop, .env opens
-# in a text editor once the user has had 5 seconds to read where to look.
-if [ -n "$app_password_generated" ] && [ -t 1 ] && has_desktop; then open_env=yes; else open_env=""; fi
+# is comes last and stands out. Until the onboarding saved a profile, the user may never have
+# signed in (a first start, or its retry after a failed one): read at a terminal on a desktop,
+# .env then opens in a text editor once they have had 5 seconds to read where to look.
+if [ -t 1 ] && has_desktop && ! has_user_data; then open_env=yes; else open_env=""; fi
 printf "\n%s👉 Sign in with the app's password: the value of INDIJOBHUNTER_APP_PASSWORD in .env%s\n" \
   "$bold" "$plain"
 if [ -n "$open_env" ]; then

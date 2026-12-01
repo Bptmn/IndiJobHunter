@@ -2,7 +2,7 @@
 `xdg-open` and `sleep` commands: it prepares `.env` (both passwords generated, never one
 overwritten, never printed), asks for the models' key, asks whether to continue with the data
 already there or start again from zero, starts the compose file, opens the browser at its address
-and, on a first start at a terminal, `.env` for the app's password. Each test runs under the
+and, at a terminal until a profile exists, `.env` for the app's password. Each test runs under the
 machine's `sh` and, where it is installed, under dash, the smallest POSIX shell."""
 
 import contextlib
@@ -166,12 +166,14 @@ class Repository:
             kill_process_group(script)
         return subprocess.CompletedProcess(script.args, script.returncode, stdout, stderr)
 
-    def converse(self, question: str, answer: str) -> tuple[int, str]:
+    def converse(self, question: str, answer: str, **docker: str) -> tuple[int, str]:
         """Run the script at a terminal, as a person would: once `question` shows, type `answer`.
         Returns the exit code and everything the terminal showed, the echo of what was typed
         included."""
         terminal, script_side = pty.openpty()
-        script = self.launch_script({}, stdin=script_side, stdout=script_side, stderr=script_side)
+        script = self.launch_script(
+            docker, stdin=script_side, stdout=script_side, stderr=script_side
+        )
         os.close(script_side)
         shown, answered = b"", False
         deadline = time.monotonic() + SCRIPT_TIMEOUT
@@ -287,21 +289,49 @@ def test_a_first_start_at_a_terminal_opens_env_for_the_app_s_password(
     assert calls.index("opened http://localhost:8080") < calls.index(env_opened)
 
 
-def test_a_later_start_says_where_the_password_is_and_opens_only_the_app(
-    repository: Repository,
-) -> None:
-    repository.env_file.write_text(
-        "OPENROUTER_API_KEY=a-key\n"
-        "INDIJOBHUNTER_APP_PASSWORD=chosen by the user\n"
-        "INDIJOBHUNTER_DATABASE_PASSWORD='set at the first start'\n",
-        "utf-8",
-    )
+SET_ENV = (
+    "OPENROUTER_API_KEY=a-key\n"
+    "INDIJOBHUNTER_APP_PASSWORD=chosen by the user\n"
+    "INDIJOBHUNTER_DATABASE_PASSWORD='set at the first start'\n"
+)
+
+
+def test_a_start_again_before_any_profile_opens_env_too(repository: Repository) -> None:
+    """A first start that failed (a port taken, Ctrl+C during the build) left .env written: the
+    start that works, its retry, is still the user's first sign-in."""
+    repository.env_file.write_text(SET_ENV, "utf-8")
     code, shown = repository.converse("never asked", "")
     assert code == 0, shown
+    assert "which opens in 5 seconds" in shown
+    assert repository.opened()[-1].endswith("/.env")
+
+
+def test_once_a_profile_exists_the_password_line_opens_only_the_app(
+    repository: Repository,
+) -> None:
+    repository.env_file.write_text(SET_ENV, "utf-8")
+    code, shown = repository.converse("never asked", "", USER_DATA="t")
+    assert code == 0, shown
     assert "👉 Sign in with the app's password" in shown
+    # Where to stop it from, named in full: the script may run from another folder.
+    assert re.search(rf"docker compose stop, from /\S+/{repository.folder.name}\.", shown)
     assert "opens in 5 seconds" not in shown
     assert repository.opened() == ["http://localhost:8080"]
     assert "slept 5" not in repository.calls()
+
+
+def test_over_ssh_nothing_opens_on_the_machine_s_own_screen(repository: Repository) -> None:
+    """On a Mac reached over SSH, `open` would show the app, and .env with its secrets, on the
+    Mac's own screen, out of the user's sight: the script prints the address instead."""
+    repository.env_file.write_text(SET_ENV, "utf-8")
+    code, shown = repository.converse(
+        "never asked", "", SSH_CONNECTION="192.0.2.1 50000 192.0.2.2 22"
+    )
+    assert code == 0, shown
+    assert "IndiJobHunter runs at http://localhost:8080" in shown
+    assert "opened in your browser" not in shown
+    assert "opens in 5 seconds" not in shown
+    assert repository.opened() == []
 
 
 def test_no_key_typed_starts_the_app_and_says_what_it_refuses(repository: Repository) -> None:

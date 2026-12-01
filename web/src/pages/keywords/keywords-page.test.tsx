@@ -114,7 +114,7 @@ describe("the keywords page", () => {
     expect(sentRequests.some((request) => new URL(request.url).pathname === "/me")).toBe(false);
   });
 
-  it("says that each keyword adds to a run's cost, and links to how it adds up", async () => {
+  it("says that each keyword adds to a run's cost, with the button that tells how it adds up", async () => {
     renderKeywords(["press relations"]);
     expect(await screen.findByText(messages.costNote.keywords)).toBeTruthy();
     expect(screen.getByRole("button", { name: messages.costNote.link })).toBeTruthy();
