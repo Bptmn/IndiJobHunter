@@ -263,11 +263,12 @@ function Inbox() {
               />
               {/* Beside the order on one line where 24rem are left (its own threshold for one line), else
                   on a row of its own. */}
-              {tab === "to_review" && <MinScoreSlider className="min-w-0 grow basis-96" />}
+              {tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} className="min-w-0 grow basis-96" />}
             </div>
             )}
-            {/* On a phone the toolbar holds two icons only: the lowest score shown has a row of its own. */}
-            {phone && tab === "to_review" && <MinScoreSlider className="mb-2" />}
+            {/* On a phone the toolbar holds two icons only: the lowest score shown has a row of its own.
+                Saved, it may hide the offer open: as a filter does, it shows the list's first again. */}
+            {phone && tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} className="mb-2" />}
             {offers.map((offer) => (
               <OfferRow
                 stale={stale}

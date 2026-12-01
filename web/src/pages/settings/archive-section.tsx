@@ -27,7 +27,7 @@ export function ArchiveSection({
         min={1}
         max={MAX_ARCHIVE_AFTER_DAYS}
         slider={archiveAfter}
-        valueText={text.days}
+        valueText={messages.form.days}
       />
     </FormSection>
   );

@@ -343,6 +343,8 @@ export const en = {
     modelCreditsExhausted: "The app's OpenRouter account lacks credit. Top it up on openrouter.ai, then try again.",
   },
   form: {
+    // A number of days, as a slider shows it: the archive's delay, the first run's days.
+    days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
     save: "Save",
     saving: "Saving…",
     reset: "Cancel",
@@ -491,7 +493,6 @@ export const en = {
     archiveAfter: "Archive offers after",
     archiveAfterHint:
       "An offer found longer ago than this moves to Archived, whatever its status, except one you applied to: you archive it yourself. Every offer is deleted 30 days after its publication, except those you applied to.",
-    days: (n: number) => (n === 1 ? "1 day" : `${n} days`),
   },
   keywords: {
     loadFailed: "The keywords could not be loaded.",

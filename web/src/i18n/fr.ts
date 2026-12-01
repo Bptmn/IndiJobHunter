@@ -327,6 +327,7 @@ export const fr: Messages = {
     modelCreditsExhausted: "Le compte OpenRouter de l’app manque de crédit. Recharge-le sur openrouter.ai, puis réessaie.",
   },
   form: {
+    days: (n: number) => (n === 1 ? "1 jour" : `${n} jours`),
     save: "Enregistrer",
     saving: "Enregistrement…",
     reset: "Annuler",
@@ -474,7 +475,6 @@ export const fr: Messages = {
     archiveAfter: "Archiver les offres après",
     archiveAfterHint:
       "Une offre trouvée depuis plus longtemps passe dans Archivées, quel que soit son statut, sauf une offre où tu as candidaté : tu l’archives toi-même. Toute offre est supprimée 30 jours après sa publication, sauf celles où tu as candidaté.",
-    days: (n: number) => (n === 1 ? "1 jour" : `${n} jours`),
   },
   keywords: {
     loadFailed: "Les mots-clés n’ont pas pu être chargés.",

@@ -209,6 +209,38 @@ describe("the lowest score shown", () => {
     await waitFor(() => expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull());
   });
 
+  it("saves a move back to the stored score made while a save travels", async () => {
+    const saved = { min_score_shown: 60 };
+    const writes: number[] = [];
+    let answerFirst = () => {};
+    renderInbox(async (request) => {
+      if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
+      if (request.method !== "PATCH") return json(saved);
+      const body = (await request.json()) as { min_score_shown: number };
+      writes.push(body.min_score_shown);
+      // The first save is slow: the second move happens while it travels.
+      if (writes.length === 1) await new Promise<void>((resolve) => (answerFirst = resolve));
+      Object.assign(saved, body);
+      return json(saved);
+    });
+    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    await waitFor(() => expect(writes).toEqual([65]));
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    answerFirst();
+
+    await waitFor(() => expect(writes).toEqual([65, 60]));
+    await waitFor(() => expect(saved.min_score_shown).toBe(60));
+    expect(slider.getAttribute("aria-valuenow")).toBe("60");
+  });
+
+  it("has a row of its own on a phone, once", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
+    renderInbox(answerWithSettings({ min_score_shown: 60 }));
+    await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    expect(screen.getAllByRole("slider", { name: messages.offers.minScore.label })).toHaveLength(1);
+  });
+
   it("goes back to the saved score when the save fails, and says so", async () => {
     renderInbox(async (request) => {
       if (new URL(request.url).pathname !== "/settings") return answerInbox(request);

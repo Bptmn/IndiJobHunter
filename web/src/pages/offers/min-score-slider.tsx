@@ -5,7 +5,7 @@
  * at each step of a drag; the inbox and its counts are then read again. Only offers left to review
  * are hidden under it, so the page shows it on that tab alone.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Slider } from "@/components/ui/slider";
 import { useMessages } from "@/i18n";
@@ -27,29 +27,41 @@ function markPosition(score: number): string {
   return `calc(${percent}% + ${THUMB_HALF_WIDTH_PX * (1 - percent / 50)}px)`;
 }
 
-export function MinScoreSlider({ className }: { className?: string }) {
+export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; className?: string }) {
   const messages = useMessages();
   const text = messages.offers.minScore;
   const settings = useSettings();
   const save = useSaveSettings();
   // The value while the thumb moves; null once it is the saved one again.
   const [moving, setMoving] = useState<number | null>(null);
+  // The last score sent and not answered yet: a move back to the stored score while it travels is
+  // a change too.
+  const sending = useRef<number | null>(null);
   const saved = settings.data?.min_score_shown;
   if (saved === undefined) return null;
   const value = moving ?? saved;
 
   const commit = (next: number) => {
-    if (next === saved) {
-      setMoving(null);
+    if (next === (sending.current ?? saved)) {
+      if (sending.current === null) setMoving(null);
       return;
     }
+    sending.current = next;
     save.mutate(
       { min_score_shown: next },
       {
         // Saved, the inbox is read again (useSaveSettings); a later move still waiting keeps its value.
-        onSuccess: () => setMoving((current) => (current === next ? null : current)),
+        onSuccess: () => {
+          if (sending.current !== next) return;
+          sending.current = null;
+          setMoving(null);
+          onSaved();
+        },
         // Refused or lost, the slider goes back to the saved score, and says so.
-        onError: () => setMoving(null),
+        onError: () => {
+          sending.current = null;
+          setMoving(null);
+        },
       },
     );
   };
