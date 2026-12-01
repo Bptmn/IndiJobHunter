@@ -124,9 +124,10 @@ export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; cl
  * Under an empty "To review" list, while the lowest score shown is above 50: the setting stays from
  * one day to the next, so an empty list could read as a run that found nothing. It says the score
  * may be hiding offers (the inbox's counts leave hidden ones out, so it cannot be sure) and offers
- * to lower it to 50 at once, the list then read again. Nothing while the score is 50.
+ * to lower it to 50 at once, the list then read again. Nothing while the score is 50. Its button goes
+ * once the score is saved: `onLowered` puts the focus somewhere that stays.
  */
-export function MinScoreEmptyNote() {
+export function MinScoreEmptyNote({ onLowered }: { onLowered: () => void }) {
   const messages = useMessages();
   const text = messages.offers.minScore;
   const settings = useSettings();
@@ -136,7 +137,7 @@ export function MinScoreEmptyNote() {
   return (
     <div className="flex flex-col items-start gap-3 px-3 pb-3">
       <p className="text-muted-foreground">{text.mayHide(saved)}</p>
-      <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate({ min_score_shown: MIN_SCORE_KEPT })}>
+      <Button variant="outline" disabled={save.isPending} onClick={() => save.mutate({ min_score_shown: MIN_SCORE_KEPT }, { onSuccess: onLowered })}>
         {text.lower}
       </Button>
       {save.isError && (

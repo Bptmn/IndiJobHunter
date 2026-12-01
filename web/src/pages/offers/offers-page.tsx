@@ -295,7 +295,7 @@ function Inbox() {
               <>
                 <p className="p-3 text-muted-foreground">{chosenCount(filters) > 0 ? text.emptyFiltered : text.empty}</p>
                 {/* The lowest score shown hides only offers left to review. */}
-                {tab === "to_review" && <MinScoreEmptyNote />}
+                {tab === "to_review" && <MinScoreEmptyNote onLowered={() => list.current?.focus()} />}
               </>
             )}
           </section>

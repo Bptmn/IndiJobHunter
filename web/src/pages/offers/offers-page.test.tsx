@@ -264,6 +264,32 @@ describe("the lowest score shown", () => {
     const [write] = sentRequests.filter((request) => request.method === "PATCH");
     expect(await write.json()).toEqual({ min_score_shown: 50 });
     await waitFor(() => expect(screen.queryByText(messages.offers.minScore.mayHide(75))).toBeNull());
+    // Its button gone, the focus is on the list, not lost on the page.
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: messages.pages.offers }));
+  });
+
+  it("says nothing under the empty list of another tab, where it hides nothing", async () => {
+    renderEmptyInbox(75);
+    await screen.findByText(messages.offers.minScore.mayHide(75));
+    const tabs = screen.getByRole("group", { name: messages.offers.filters });
+    fireEvent.click(within(tabs).getByRole("button", { name: new RegExp(`^${messages.trackingStatus.interested}`) }));
+
+    await waitFor(() => expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull());
+    expect(screen.queryByText(messages.offers.minScore.mayHide(75))).toBeNull();
+  });
+
+  it("keeps the note and says so when lowering the score fails", async () => {
+    const empty = { offers: [], total: 0, counts: { to_review: 0, interested: 0, applied: 0, dismissed: 0, archived: 0 }, filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] } };
+    renderInbox(async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/offers") return json(empty);
+      if (path !== "/settings") return answerInbox(request);
+      return request.method === "PATCH" ? json({ detail: "down" }, 502) : json({ min_score_shown: 75 });
+    });
+    fireEvent.click(await screen.findByRole("button", { name: messages.offers.minScore.lower }));
+
+    expect(await screen.findByText(messages.offers.minScore.saveFailed)).toBeTruthy();
+    expect(screen.getByText(messages.offers.minScore.mayHide(75))).toBeTruthy();
   });
 
   it("says nothing more under an empty list while it is 50", async () => {
