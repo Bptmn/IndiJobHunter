@@ -160,7 +160,7 @@ Each is kept with its reasons, and the alternatives set aside, in [decisions](de
 | `analyse_offer` | Sends each new offer its own way through the three steps below, one branch per offer, without waiting for the others; a qualified offer reaches the inbox at once. | [Outputs](#outputs) |
 | `rate_relevance` | A light model rates the offer as listed, 0 to 10; below the threshold, it is excluded. | [Models and costs](#models-and-costs) |
 | `fetch_offer_details` | Reads the detail page of a relevant offer listed with only a summary, one page at a time per site. | [Sources](#sources) |
-| `qualify_offer` | Checks the language and the budget on the full text, rates again an offer rated on a summary, extracts the facts, applies the filters to them, scores. | [Models and costs](#models-and-costs) |
+| `qualify_offer` | Checks the language and the budget on the full text, rates again an offer rated on a summary, extracts the facts, applies the filters to them, counts a fixed price's days of work, scores. | [Models and costs](#models-and-costs) |
 | `emit_and_commit` | Builds the result and the run's summary, sends the events to the outputs, then commits memory (unless it is a dry run). | [Outputs](#outputs), [Memory](#memory) |
 
 The [CLI](#cli) or the [API](#api) starts a run, the [run graph](#run-graph) runs it, and [an offer, step by step](#an-offer-step-by-step) follows one offer through it with the shape of its data.
@@ -174,7 +174,7 @@ Every exclusion records its stage (`excluded_at`), so the run's funnel can say w
   - a refused work mode, a hybrid or on-site offer outside the home area, or one not said remote outside the countries searched;
   - a refused contract or duration, a daily rate under the minimum, or a fixed price under the minimum budget for an offer listed in full.
 - **At the relevance filter**: rated under the settings' threshold; an offer listed as a summary is rated on its card, then again on its full text once its page is read.
-- **At qualification**: the language or the budget read on the full page, then what the extraction read: a refused work mode or place, a remote offer reserved to residents of other countries, a refused contract or duration, a rate under the minimum, a time zone the user cannot work in.
+- **At qualification**: the language or the budget read on the full page, then what the extraction read: a refused work mode or place, a remote offer reserved to residents of other countries, a refused contract or duration, a rate under the minimum, a time zone the user cannot work in; then a fixed price that pays under the minimum daily rate over the fewest days a model counts in its work ([the fixed-price filter](parameters.md#the-fixed-price-filter)).
 - **At the score**: under 50 (`MIN_SCORE_KEPT`), an offer is never stored nor shown, but it is remembered as seen, so it is never scored again.
 - **Kept with a badge**: an offer that leaves its work mode, contract or duration unstated is kept and says so (`unconfirmed_requirements`), and the inbox filters on "not stated". An offer whose model step failed is emitted as an error and retried by the next run.
 
@@ -691,7 +691,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 **How it works**
 
 - **The repository**: Git ignores secrets, real profiles, settings and run data; the repository holds only synthetic data.
-- **Each model step receives only what it decides on**: the relevance filter the profile and the offer, the extraction the offer alone, the score the profile, the offer and the triage summary, the triage summary the user's recent decisions with their reasons and notes. The language check and the minimum rate and budget never leave the machine, being applied in code.
+- **Each model step receives only what it decides on**: the relevance filter the profile and the offer, the extraction the offer alone, the effort estimate a fixed-price offer's title and text, the score the profile, the offer and the triage summary, the triage summary the user's recent decisions with their reasons and notes. The language check and the minimum rate and budget never leave the machine, being applied in code.
 - **Providers that keep nothing**: every model call asks OpenRouter for a provider that keeps nothing of it and never trains on it (its zero-data-retention endpoints), which still allows those that keep calls for abuse monitoring unless the account is set to "ZDR only" ([privacy](privacy.md)). The Settings page offers only the models such a provider serves.
 - **The sources** receive the keywords and, where a site can filter on them, the contract types, countries or work modes the profile accepts, and LinkedIn the home city and its radius for a profile that refuses full remote; never the rest of the profile.
 - **The proxy** of `HTTP_PROXY`, when set, carries the requests of any source once its site blocks the machine's address (Cloudflare's check, HTTP 401 or 403) or refuses a request for now three times in a row (HTTP 429, a site's own status, a sign-in wall); never LinkedIn's signed-in search, nor a model call.

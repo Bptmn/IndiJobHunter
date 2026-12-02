@@ -225,14 +225,14 @@ An offer is excluded by rules in code, free, predictable and tested, before any 
 
 ### Pay in euros, dollars and pounds
 
-*2026-11-13, last changed 2026-11-19.*
+*2026-11-13, last changed 2026-12-02.*
 
 The profile's minimums are in euros, but missions are paid in euros, US dollars (Upwork, some remote boards) and pounds sterling (London contracts). So a source states its amounts in its site's currency (`SourceFacts.currency`), the extraction reads the currency of a rate in the text, and the minimum daily rate and the minimum fixed-price budget compare euro equivalents (`domain/money.py`):
 
 - **Fixed rates, not live ones**: the European Central Bank's reference rates are kept in the code, as a threshold filter does not need the day's rate and a run reads no exchange service. They are updated when they drift by several percent.
 - **An hourly rate counts over 8 hours**, Upwork's full-time week of 40 hours and the usual day of a French daily rate.
 - **Only a known top below the minimum excludes**; another currency is never converted nor excluded on its pay, and the amounts stay as stated in the inbox: only the filters convert.
-- **A fixed price is not turned into a daily rate**; only the minimum budget applies to it. A duration label such as "1 to 3 months" is a calendar window, not an effort, so a deduced rate would put almost every fixed-price gig under any daily minimum; a one-off project would also need a threshold of its own.
+- **A fixed price is held to the minimum daily rate over the days its work takes**, which a model counts from the offer's title and text, never from a site's duration label: a label such as "1 to 3 months" is a calendar window, not an effort, and the workload assumed over it decides the outcome (on 17 fixed-price Upwork offers on 2026-12-02: 16 under 400 euros a day at full time, 7 at one day a week). The minimum budget alone let through a large price for months of work. The model is given neither the price, the site's duration nor the profile, so it is not anchored on them and does not decide: code divides the price by its fewest days, and keeps an offer the model cannot count, as an unclear offer is kept. A pay criterion in the score was set aside: a weighted rating moves the score both ways, so for a low pay to exclude, pay would weigh half the score and lift a well-paid offer that fits badly, while an offer with a stated rate gets no bonus once over the minimum. A threshold of its own was set aside too: a price over days of work is a daily rate ([the filter](parameters.md#the-fixed-price-filter)).
 
 ### Relevance read on the full text whenever it is known
 

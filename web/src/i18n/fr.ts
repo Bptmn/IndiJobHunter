@@ -255,7 +255,7 @@ export const fr: Messages = {
       rate_relevance: "Garde les offres qui correspondent à ce que tu cherches, d’après leur annonce, et met les autres de côté.",
       fetch_offer_details: "Ouvre l’annonce complète des offres gardées, quand le site n’en montrait qu’un résumé.",
       qualify_offer:
-        "Lit chaque offre en entier : met de côté celles qui ne respectent pas tes critères (langue, budget, mode de travail, contrat, durée, taux, fuseau horaire), puis note les autres selon ton profil.",
+        "Lit chaque offre en entier : met de côté celles qui ne respectent pas tes critères (langue, budget, mode de travail, contrat, durée, taux, fuseau horaire, un forfait trop bas pour son travail), puis note les autres selon ton profil.",
     },
     // What learning from the triage gave: offers read again, preferences learned.
     learning: {
@@ -429,7 +429,7 @@ export const fr: Messages = {
     payTitle: "Rémunération",
     payDescription: "Une offre payée sous ton minimum est écartée.",
     minDailyRate: "TJM minimum",
-    minDailyRateHint: "Une offre dont le TJM, même au haut de sa fourchette, est inférieur est écartée. Un taux en dollars ou en livres est converti en euros, un taux horaire compté sur une journée de 8 heures. Une offre sans taux est gardée. Vide : pas de minimum.",
+    minDailyRateHint: "Une offre dont le TJM, même au haut de sa fourchette, est inférieur est écartée. Un taux en dollars ou en livres est converti en euros, un taux horaire compté sur une journée de 8 heures. Un forfait est écarté aussi quand, réparti sur les jours de travail qu’il demande, il paie moins. Une offre sans taux est gardée. Vide : pas de minimum.",
     dailyRateUnit: "€/j",
     minProjectBudget: "Budget minimum d’un forfait",
     minProjectBudgetHint: "Un projet au forfait dont le budget maximal est inférieur ou égal est écarté ; un budget en dollars ou en livres est converti en euros. Vide : pas de minimum.",

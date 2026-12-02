@@ -27,6 +27,7 @@ Test fixtures in the repository are synthetic: no real offer, company or person.
 | `profile_import` | the text of the LinkedIn PDF the user chose (20,000 characters at most), contact details included as they appear in it, and `looking_for` as the form holds it; the file and its text are kept nowhere, the prompt tells the model to leave contact details out of its answer, and the user checks every field before saving | none |
 | `relevance` | identity, `looking_for`, `avoid` | title, full text (6,000 characters at most) and the facts its source stated; for an offer its source lists as a summary, first its title, the summary's first 600 characters and the source's skills, then, once it passes, its full text and facts |
 | `extract` | none | title, full text (20,000 characters at most), the facts the source stated |
+| `effort` | none | title and full text (20,000 characters at most) of an offer whose only pay is a fixed price, without its source's facts |
 | `triage_summary` | identity, `looking_for`, `avoid`; the decisions of the last 14 days in the inbox, with their dismissal reasons and notes | the title, client and stack of each offer decided on, and the score the run gave it with its justification |
 | `score` | identity, `looking_for`, `avoid`, the summary of the recent triage | title, full text (20,000 characters at most), extracted facts |
 

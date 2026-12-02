@@ -273,7 +273,7 @@ export const en = {
       rate_relevance: "Keeps the offers that match what you look for, from their listing, and sets the others aside.",
       fetch_offer_details: "Opens the full listing of the offers kept, when the site only showed a summary.",
       qualify_offer:
-        "Reads each offer in full: sets aside those that miss your criteria (language, budget, work mode, contract, duration, rate, time zone), then scores the others against your profile.",
+        "Reads each offer in full: sets aside those that miss your criteria (language, budget, work mode, contract, duration, rate, time zone, a fixed price too low for its work), then scores the others against your profile.",
     } as Record<string, string>,
     // What learning from the triage gave: offers read again, preferences learned.
     learning: {
@@ -450,7 +450,7 @@ export const en = {
     payDescription: "An offer paid below your minimum is set aside.",
     minDailyRate: "Minimum daily rate",
     minDailyRateHint:
-      "An offer whose daily rate, even at the top of its range, is lower is set aside. A rate in dollars or pounds is converted to euros, an hourly rate counted over an 8-hour day. An offer without a rate is kept. Empty: no minimum.",
+      "An offer whose daily rate, even at the top of its range, is lower is set aside. A rate in dollars or pounds is converted to euros, an hourly rate counted over an 8-hour day. A fixed price is set aside too when, spread over the days its work takes, it pays less. An offer without a rate is kept. Empty: no minimum.",
     dailyRateUnit: "€/day",
     minProjectBudget: "Minimum fixed-price budget",
     minProjectBudgetHint: "A fixed-price project whose highest budget is lower or equal is set aside; a budget in dollars or pounds is converted to euros. Empty: no minimum.",
