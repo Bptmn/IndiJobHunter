@@ -45,4 +45,7 @@ INVALID: Responses = {422: {"model": ConfigErrorResponse}}
 CONFLICT: Responses = {
     409: {"model": ErrorResponse, "description": "A run is in progress, or the API is restarting."}
 }
+BUSY: Responses = {
+    503: {"model": ErrorResponse, "description": "Another session holds the database: try again."}
+}
 LLM_FAILED: Responses = {502: {"model": LLMErrorResponse, "description": "The LLM step failed."}}

@@ -23,8 +23,9 @@ RUN_OVER: Responses = {409: {"model": ErrorResponse, "description": "The run is 
 
 
 class RunStart(BaseModel):
-    """How far back the run reads: the onboarding's first run asks for the days the user chose,
-    any other run reads the last day."""
+    """How far back the run reads: a first run (the onboarding's, or the inbox's fresh start once
+    no source has read anything) asks for the days the user chose, any other run reads the last
+    day."""
 
     lookback_days: int = Field(
         default=DEFAULT_LOOKBACK_DAYS,

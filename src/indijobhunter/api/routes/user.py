@@ -6,15 +6,11 @@ from pydantic import BaseModel, Field
 
 from indijobhunter import __version__
 from indijobhunter.api.data_reset import DatabaseBusyError
-from indijobhunter.api.models import CONFLICT, INVALID, ErrorResponse, Responses
+from indijobhunter.api.models import BUSY, CONFLICT, INVALID
 from indijobhunter.api.services import Parameters, Services
 from indijobhunter.config.base import Language
 
 router = APIRouter(tags=["user"])
-
-BUSY: Responses = {
-    503: {"model": ErrorResponse, "description": "Another session holds the database: try again."}
-}
 
 
 class User(BaseModel):

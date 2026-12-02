@@ -362,9 +362,21 @@ Nine offers in ten are excluded, those scored under 50 included, and nobody look
 
 The user starts again as on the first day from the Settings page, or locally from `./start.sh`, where it needed commands and knowing a deletion's order ([starting again from zero](database.md#starting-again-from-zero)).
 
-- **One deletion, not one per page**: the profile, the settings, the offers and their decisions, the runs and memory go together, as a profile kept without its offers or settings kept without a profile serve no case the user raised.
+- **One deletion, not one per page**: the profile, the settings, the offers and their decisions, the runs and memory go together, as settings kept without a profile serve no case; the profile kept without its offers is the other deletion, [deleting offers](#deleting-offers-starts-every-source-again).
 - **The environment kept**: the password and keys live there, never in the database.
 - **`./start.sh` deletes the volume** rather than call the route: the same result with no app built nor sign-in first. It asks only a person at a terminal, and only `reset` typed in full deletes, so a stray Enter or a script never does.
+
+### Deleting offers starts every source again
+
+*2026-12-02.*
+
+After days away, offers pile up: the user deletes the tabs of the inbox they choose from the Settings page, the profile, keywords, settings and history kept, and starts again as after the onboarding ([deleting offers](database.md#deleting-offers)).
+
+- **Memory goes with the offers**: each offer's record and keys, so an offer read again is judged as new rather than skipped as already seen, which would bias the runs that follow.
+- **Every source's cursor goes, whatever the tabs**: the next run reads back the days the user chooses, as a first run does; the offers left stay known, so reading them again costs nothing.
+- **The whole memory once no offer is left**: the excluded offers, what each source read its window with and the triage summary go too, a first run in all but the profile. After a partial deletion the summary needs nothing: its fingerprint holds the decisions it was drawn from.
+- **The history stays**: it keeps the runs' costs, and the day's run, still recorded, keeps a restart of the API from starting a paid daily run again the same day.
+- **The fresh start follows the cursors**: the inbox offers the days of the next run and the daily run whenever no source holds a cursor (a first run left for later, any deletion), which is when the days have an effect; an empty To review tab alone is not one, as it also follows a triage done or a high lowest score.
 
 ## API, sign-in and limits
 

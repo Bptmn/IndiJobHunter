@@ -282,6 +282,82 @@ describe("starting again from zero", () => {
     renderWithOnboarding({ run_id: "r1", state: "running", started_at: "2026-11-26T07:00:00Z" });
     const button = await screen.findByRole("button", { name: startAgain.button });
     await expect.poll(() => (button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(startAgain.runGoing)).toBeTruthy();
+    expect(screen.getByText(messages.dataSection.runGoing)).toBeTruthy();
+    expect(screen.getByRole("button", { name: messages.deleteOffers.button })).toHaveProperty("disabled", true);
+  });
+});
+
+describe("deleting offers", () => {
+  const text = messages.deleteOffers;
+  const counts = { to_review: 12, interested: 3, applied: 1, dismissed: 7, archived: 40 };
+
+  function renderWithInbox(deletion = () => json({ counts: { ...counts, to_review: 0, dismissed: 0 }, first_run: true })) {
+    answerApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/stored-offers" && request.method === "DELETE") return deletion();
+      if (path === "/stored-offers") return json({ counts, first_run: false });
+      if (path === "/settings") return json(settings);
+      if (path === "/last-run") return json(null);
+      return json({ detail: "not found" }, 404);
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/settings"]}>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/offers" element={<p>the inbox</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  const deletions = () => sentRequests.filter((request) => request.method === "DELETE");
+  async function openDialog() {
+    fireEvent.click(await screen.findByRole("button", { name: text.button }));
+    const dialog = await screen.findByRole("dialog", { name: text.title });
+    // Every stored offer, counted by tab, the lowest score shown hiding none.
+    await within(dialog).findByRole("checkbox", { name: `${messages.trackingStatus.to_review} (12)` });
+    return dialog;
+  }
+
+  it("deletes the tabs ticked, with the warning, then opens the inbox", async () => {
+    renderWithInbox();
+    const dialog = await openDialog();
+    expect(within(dialog).getByText(text.warning)).toBeTruthy();
+    expect(within(dialog).getByRole("checkbox", { name: `${messages.offers.archivedTab} (40)` })).toBeTruthy();
+    const confirm = within(dialog).getByRole("button", { name: text.confirm });
+    expect(confirm).toHaveProperty("disabled", true); // nothing ticked yet
+
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: `${messages.trackingStatus.dismissed} (7)` }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: `${messages.trackingStatus.to_review} (12)` }));
+    expect(confirm).toHaveProperty("disabled", false);
+    fireEvent.click(confirm);
+
+    expect(await screen.findByText("the inbox")).toBeTruthy();
+    const [deletion] = deletions();
+    expect(new URL(deletion.url).pathname).toBe("/stored-offers");
+    expect(new URL(deletion.url).searchParams.getAll("tab")).toEqual(["to_review", "dismissed"]);
+  });
+
+  it("deletes nothing when cancelled", async () => {
+    renderWithInbox();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: `${messages.trackingStatus.to_review} (12)` }));
+    fireEvent.click(within(dialog).getByRole("button", { name: text.cancel }));
+
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+    expect(deletions()).toHaveLength(0);
+  });
+
+  it("says a refusal and stays open", async () => {
+    renderWithInbox(() => json({ detail: "a run is in progress" }, 409));
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: `${messages.trackingStatus.to_review} (12)` }));
+    fireEvent.click(within(dialog).getByRole("button", { name: text.confirm }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveProperty("textContent", messages.errors.runInProgress);
+    expect(screen.queryByText("the inbox")).toBeNull();
   });
 });

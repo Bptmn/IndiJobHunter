@@ -14,7 +14,8 @@ import { useLastRun, useRefreshAfterRun, useSourceName, useStartRun } from "@/li
 import { RunLiveDialog } from "@/pages/offers/run-live-dialog";
 import { StopRunButton } from "@/pages/offers/stop-run-button";
 
-export function RunBanner() {
+/** `canStart` false leaves "Start a run" to the fresh start's panel, which gives the run its days. */
+export function RunBanner({ canStart = true }: { canStart?: boolean }) {
   const messages = useMessages();
   const text = messages.run;
   const lastRun = useLastRun(); // polled while a run goes
@@ -108,7 +109,7 @@ export function RunBanner() {
           </Button>
         )}
         {running && <StopRunButton runId={run.run_id} stopping={!!run.stop_requested} size="lg" />}
-        {!running && (
+        {!running && canStart && (
           <Button size="lg" disabled={startRun.isPending} onClick={() => startRun.mutate()}>
             <Play aria-hidden />
             {text.start}

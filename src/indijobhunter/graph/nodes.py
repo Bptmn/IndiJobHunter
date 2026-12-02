@@ -200,7 +200,7 @@ def summarize_triage(state: RunState, runtime: Runtime[RunContext]) -> RunState:
 def plan_collection(state: RunState, runtime: Runtime[RunContext]) -> RunState:  # noqa: ARG001
     """Decide where each source restarts: its cursor, or the run's lookback window without one
     (the last day, `DEFAULT_LOOKBACK_DAYS`, unless the run was started to read further back, as
-    the onboarding's first run is: `RunContext.lookback_days`).
+    a first run is, the onboarding's or the inbox's fresh start: `RunContext.lookback_days`).
 
     The parameters themselves (profile, keywords, sources, settings) come with the run context;
     this node adds what memory knows. A source also reads the lookback window again when the

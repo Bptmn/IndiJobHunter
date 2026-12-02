@@ -19,7 +19,7 @@ The three levels use the same names: the [architecture diagram](architecture.exc
 | [models-and-costs.md](models-and-costs.md) | The LLM client, models per step, prompts, costs, traces in LangSmith, the labelled test, the model benchmark. | Change a model, a prompt, tracing, or measure a cost. |
 | [memory.md](memory.md) | What runs remember (seen offers and the profile that excluded each excluded one, cursors, what each source read its window with, the last triage summary) and where it is stored. | Change what a run remembers or its storage. |
 | [outputs.md](outputs.md) | The output modules and the output contract (`QualifiedOffer`). | Add or change an output. |
-| [database.md](database.md) | The API's Postgres: schemas and tables, access, the migrations the API applies at its start, the test database, emptying the data. | Write a migration or a query, run the database tests. |
+| [database.md](database.md) | The API's Postgres: schemas and tables, access, the migrations the API applies at its start, the test database, deleting offers or everything. | Write a migration or a query, run the database tests. |
 | [deployment.md](deployment.md) | The whole app from one compose file, on a laptop or a server: what it runs, the variables, first start, updates, backups, logs, a reverse proxy with HTTPS. | Run the app, deploy it, or change how it starts. |
 | [codebase.md](codebase.md) | The glossary, the layers and their import rules, the tests and the checks before a commit or a push and in CI. | Name a concept, place a module, run the checks. |
 | [security.md](security.md) | What is protected, against what, and each measure in place. | Touch sign-in, data access, the limits, web headers, offer text. |
@@ -84,7 +84,8 @@ src/indijobhunter/
               and run_log.py, the background tasks over periodic_check.py (scheduler.py: the
               daily run, health_report.py: the morning report, offer_retention.py), limits.py
               (requests, sign-in attempts and body sizes), same_origin.py (writes from the
-              interface's own page only), data_reset.py (starting again from zero), trace_links.py
+              interface's own page only), data_reset.py (starting again from zero), offer_deletion.py (deleting
+              offers with what memory knows of them), trace_links.py
   evals/      model benchmark only (sample from the sources, comparison with a reference model;
               no labelled dataset, no LangSmith experiment)
   dedup.py    exact keys and similar-title matching

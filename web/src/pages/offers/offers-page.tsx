@@ -17,9 +17,10 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMessages } from "@/i18n";
 import { chosenCount, readFilters, writeFilters, type InboxFilters } from "@/lib/inbox-filters";
-import { useInbox, useMarkOpened } from "@/lib/queries";
+import { useInbox, useLastRun, useMarkOpened, useStoredOffers } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
+import { FreshStartPanel } from "@/pages/offers/fresh-start-panel";
 import { InboxFiltersButton } from "@/pages/offers/inbox-filters";
 import { MinScoreEmptyNote, MinScoreSlider } from "@/pages/offers/min-score-slider";
 import { OfferDetail } from "@/pages/offers/offer-detail";
@@ -61,6 +62,10 @@ function Inbox() {
   // Every page carries the tabs' counts and the filters'; the latest one is the freshest.
   const lastPage = inbox.data?.pages.at(-1);
   const counts = lastPage?.counts;
+  // No site read yet and no run going: the next run is a first run, given its days below the banner.
+  const stored = useStoredOffers();
+  const lastRun = useLastRun();
+  const freshStart = stored.data?.first_run === true && lastRun.isSuccess && lastRun.data?.state !== "running";
 
   const show = (next: { tab?: InboxTab; filters?: InboxFilters; offer?: string | null }) => {
     const updated = next.filters ? writeFilters(params, next.filters) : new URLSearchParams(params);
@@ -157,8 +162,10 @@ function Inbox() {
   // the title, the latest run and the statuses left with the list.
   return (
     <Page title={headline} headerHiddenBelowLg={selected !== null}>
-      <div className={cn(selected && "hidden lg:block")}>
-        <RunBanner />
+      <div className={cn("flex flex-col gap-6", selected && "hidden lg:flex")}>
+        {/* A fresh start has its own button, which starts the run with the days chosen. */}
+        <RunBanner canStart={!freshStart} />
+        {freshStart && <FreshStartPanel />}
       </div>
       {/* On a phone the four statuses and the archive would wrap: tabs instead, scrolled sideways, with the same counts. */}
       {phone ? (
