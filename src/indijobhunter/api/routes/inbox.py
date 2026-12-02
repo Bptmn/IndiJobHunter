@@ -24,7 +24,6 @@ from indijobhunter.reporting.inbox import (
     DurationChoice,
     Inbox,
     InboxFilters,
-    InboxSort,
     OfferDetail,
     OfferNotApplied,
     PayChoice,
@@ -120,13 +119,6 @@ def list_offers(
         list[SourceChoice],
         Query(description="Only the offers found on one of these sources."),
     ] = [],  # noqa: B006
-    sort: Annotated[
-        InboxSort,
-        Query(
-            description="`score`: best score first, then newest; `shortest` or `longest`: by "
-            "duration, then best score, the unknown durations last."
-        ),
-    ] = "score",
     offset: Annotated[
         int,
         Query(
@@ -137,10 +129,10 @@ def list_offers(
     ] = 0,
 ) -> Inbox:
     """The current offers with these tracking statuses that pass the filters, or their archived
-    ones, in the order asked for, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with how many
-    the whole list holds; how many offers each tab holds with the filters applied (each status's
-    current offers, and the archive); and, for each filter choice, how many offers of the list
-    asked for it would show. An offer left to review and scored below the user's
+    ones, best score first, then newest, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with
+    how many the whole list holds; how many offers each tab holds with the filters applied (each
+    status's current offers, and the archive); and, for each filter choice, how many offers of
+    the list asked for it would show. An offer left to review and scored below the user's
     `min_score_shown` is hidden, from the counts too."""
     filters = InboxFilters(
         period=period,
@@ -160,7 +152,6 @@ def list_offers(
         archived=archived,
         min_score=settings.min_score_shown,
         offset=offset,
-        sort=sort,
     )
 
 

@@ -5,19 +5,17 @@
  * score shown, a setting kept with the others, which hides only offers left to review. The tab, the filters, the order and the offer
  * selected are kept in the address, so a reload or a shared link opens the same view.
  */
-import { ArrowDownUp } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Schemas } from "@/api/client";
-import { ChoiceSelect, IconChoiceSelect } from "@/pages/offers/choice-select";
 import { Page } from "@/components/page";
 import { ProfileGate } from "@/components/profile-gate";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMessages } from "@/i18n";
-import { INBOX_SORTS, chosenCount, readFilters, readSort, writeFilters, writeSort, type InboxFilters, type InboxSort } from "@/lib/inbox-filters";
+import { chosenCount, readFilters, writeFilters, type InboxFilters } from "@/lib/inbox-filters";
 import { useInbox, useMarkOpened } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
@@ -55,18 +53,16 @@ function Inbox() {
   const tab: InboxTab = isInboxTab(requested) ? requested : "to_review";
   const tabLabel = (shown: InboxTab) => (shown === "archived" ? text.archivedTab : messages.trackingStatus[shown]);
   const filters = readFilters(params);
-  const sort = readSort(params);
   const selected = params.get("offer");
-  const inbox = useInbox(tab, filters, sort);
+  const inbox = useInbox(tab, filters);
   const markOpened = useMarkOpened();
   const offers = offersOf(inbox.data?.pages ?? []);
   // Every page carries the tabs' counts and the filters'; the latest one is the freshest.
   const lastPage = inbox.data?.pages.at(-1);
   const counts = lastPage?.counts;
 
-  const show = (next: { tab?: InboxTab; filters?: InboxFilters; sort?: InboxSort; offer?: string | null }) => {
-    let updated = next.filters ? writeFilters(params, next.filters) : new URLSearchParams(params);
-    if (next.sort) updated = writeSort(updated, next.sort);
+  const show = (next: { tab?: InboxTab; filters?: InboxFilters; offer?: string | null }) => {
+    const updated = next.filters ? writeFilters(params, next.filters) : new URLSearchParams(params);
     if (next.tab) updated.set("status", next.tab);
     if (next.offer === null) updated.delete("offer");
     else if (next.offer) updated.set("offer", next.offer);
@@ -140,8 +136,8 @@ function Inbox() {
   useLayoutEffect(() => {
     if (window.matchMedia(SIDE_BY_SIDE).matches) detail.current?.scrollTo({ top: 0 });
   }, [current]);
-  // On a phone only an offer opened or closed moves the page: another status, filter or order, or
-  // a refresh that puts another offer first, leaves the list where it is.
+  // On a phone only an offer opened or closed moves the page: another status or filter, or a
+  // refresh that puts another offer first, leaves the list where it is.
   useLayoutEffect(() => {
     const closed = selectedBefore.current;
     selectedBefore.current = selected;
@@ -227,26 +223,9 @@ function Inbox() {
             aria-busy={stale}
             className={cn("flex flex-col gap-1 outline-none lg:w-[42%] lg:shrink-0", selected && "hidden lg:flex")}
           >
-            {/* On a phone the filters and the order are secondary: two outlined icons, the order written beside them. */}
-            {phone ? (
-            <div className="mb-2 flex items-center gap-2 pl-1">
-              <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{text.sorts[sort]}</p>
-              <InboxFiltersButton
-                compact
-                filters={filters}
-                counts={lastPage?.filter_counts}
-                shown={counts?.[tab] ?? 0}
-                onChange={(next) => show({ filters: next, offer: null })}
-              />
-              <IconChoiceSelect
-                icon={ArrowDownUp}
-                label={text.sortLabel}
-                value={sort}
-                options={INBOX_SORTS.map((value) => ({ value, label: text.sorts[value] }))}
-                onChange={(next) => show({ sort: next, offer: null })}
-              />
-            </div>
-            ) : (
+            {/* The filters, then, on To review only (the one tab it hides offers from), the lowest score
+                shown, on every width. Saved, the score may hide the offer open: as a filter does, it
+                shows the list's first again. */}
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <InboxFiltersButton
                 filters={filters}
@@ -254,21 +233,8 @@ function Inbox() {
                 shown={counts?.[tab] ?? 0}
                 onChange={(next) => show({ filters: next, offer: null })}
               />
-              <ChoiceSelect
-                label={text.sortLabel}
-                value={sort}
-                options={INBOX_SORTS.map((value) => ({ value, label: text.sorts[value] }))}
-                onChange={(next) => show({ sort: next, offer: null })}
-                className="max-w-full"
-              />
-              {/* Beside the order on one line where 24rem are left (its own threshold for one line), else
-                  on a row of its own. */}
-              {tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} className="min-w-0 grow basis-96" />}
+              {tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} />}
             </div>
-            )}
-            {/* On a phone the toolbar holds two icons only: the lowest score shown has a row of its own.
-                Saved, it may hide the offer open: as a filter does, it shows the list's first again. */}
-            {phone && tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} className="mb-2" />}
             {offers.map((offer) => (
               <OfferRow
                 stale={stale}

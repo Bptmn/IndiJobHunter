@@ -36,7 +36,6 @@ export function InboxFiltersButton({
   counts,
   shown,
   onChange,
-  compact = false,
 }: {
   filters: InboxFilters;
   // The counts of every choice; undefined until the inbox has loaded once.
@@ -44,8 +43,6 @@ export function InboxFiltersButton({
   // How many offers the list shows with these filters.
   shown: number;
   onChange: (filters: InboxFilters) => void;
-  // The phone's: an outlined icon, filled with the number of choices once one is chosen.
-  compact?: boolean;
 }) {
   const messages = useMessages();
   const text = messages.offers;
@@ -63,13 +60,6 @@ export function InboxFiltersButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        {compact ? (
-          <Button variant={chosen ? "default" : "outline"} size={chosen ? "default" : "icon"} disabled={!counts} className={cn(chosen && "px-4")}>
-            <SlidersHorizontal aria-hidden />
-            <span className="sr-only">{text.filterButton}</span>
-            {chosen > 0 && <span className="tabular-nums"> {chosen}</span>}
-          </Button>
-        ) : (
         <button
           type="button"
           disabled={!counts}
@@ -84,7 +74,6 @@ export function InboxFiltersButton({
           {/* A space for screen readers; a flex row draws none. */}
           {chosen > 0 && <> <span className="tabular-nums opacity-80">· {chosen}</span></>}
         </button>
-        )}
       </PopoverTrigger>
       <PopoverContent
         align="start"

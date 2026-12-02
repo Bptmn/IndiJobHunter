@@ -14,7 +14,6 @@ from indijobhunter.reporting.inbox import (
     build_inbox,
     count_filter_choices,
     is_archived,
-    sorted_offers,
 )
 
 NOW = datetime(2026, 11, 10, 9, 0, tzinfo=UTC)
@@ -232,17 +231,6 @@ def test_a_duration_filter_keeps_its_missions_and_counts_each_choice() -> None:
     assert [offer.offer_id for offer in shown.offers] == ["long-90", "unknown-85", "long-60"]
     counts = shown.filter_counts.duration
     assert counts == {"short": 1, "intermediate": 1, "long": 2, "unknown": 1}
-
-
-def test_a_sort_by_duration_keeps_the_best_score_first_within_each_and_unknown_last() -> None:
-    def ids(sort: str) -> list[str]:
-        return [offer.offer_id for offer in sorted_offers(BY_SCORE, sort)]  # type: ignore[arg-type]
-
-    assert ids("score") == [offer.offer_id for offer in BY_SCORE]
-    assert ids("shortest") == ["short-80", "intermediate-75", "long-90", "long-60", "unknown-85"]
-    assert ids("longest") == ["long-90", "long-60", "intermediate-75", "short-80", "unknown-85"]
-    shown = build_inbox(BY_SCORE, ["to_review"], InboxFilters(), NOW, sort="shortest")
-    assert shown.offers[0].offer_id == "short-80"
 
 
 def test_an_offer_goes_to_the_archive_days_after_it_was_found_unless_applied_to() -> None:

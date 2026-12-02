@@ -1,7 +1,7 @@
 /**
- * The inbox's filters and order, kept in the address: a publication period (one choice), and work
- * modes, countries, contracts, ways of pay, durations and sources (any of their choices; an offer
- * matches one of them); then the order, best score first or by duration. The API filters the offers
+ * The inbox's filters, kept in the address: a publication period (one choice), and work modes,
+ * countries, contracts, ways of pay, durations and sources (any of their choices; an offer matches
+ * one of them). The API filters the offers
  * and counts every choice (`GET /offers`); this module only reads and writes the choices. Every
  * offer but an application is deleted 30 days after its publication and archived before (the user's
  * preference, 15 days at most), so "30d" matters in the archive and for applications only.
@@ -20,9 +20,6 @@ type PayChoice = (typeof PAY_CHOICES)[number];
 /** How long a mission lasts, or not stated. */
 export const DURATION_CHOICES = ["short", "intermediate", "long", "unknown"] as const;
 type DurationChoice = (typeof DURATION_CHOICES)[number];
-/** Best score first, or by duration, shortest or longest first. */
-export const INBOX_SORTS = ["score", "shortest", "longest"] as const;
-export type InboxSort = (typeof INBOX_SORTS)[number];
 /** The country choice of the offers that name no country, as the API calls it. */
 export const NO_COUNTRY = "unknown";
 
@@ -48,7 +45,6 @@ const PARAMS = {
   durations: "duration",
   sources: "source",
 } as const;
-const SORT_PARAM = "sort";
 // A source's registered name, as the API calls it.
 const SOURCE_CHOICE = /^[a-z0-9_-]+$/;
 // A country code, a region an offer names instead ("150" Europe, "001" the world), or none.
@@ -97,20 +93,6 @@ export function chosenCount(filters: InboxFilters): number {
     filters.durations.length +
     filters.sources.length
   );
-}
-
-/** The order of the address; best score first when it names none the API knows. */
-export function readSort(params: URLSearchParams): InboxSort {
-  const sort = params.get(SORT_PARAM);
-  return INBOX_SORTS.includes(sort as InboxSort) ? (sort as InboxSort) : "score";
-}
-
-/** The address with this order; the default, best score first, is left out. */
-export function writeSort(params: URLSearchParams, sort: InboxSort): URLSearchParams {
-  const updated = new URLSearchParams(params);
-  if (sort === "score") updated.delete(SORT_PARAM);
-  else updated.set(SORT_PARAM, sort);
-  return updated;
 }
 
 /** The list with the value added, or taken out when it is there. */

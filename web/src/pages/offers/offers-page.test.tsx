@@ -150,7 +150,7 @@ describe("a refresh that fails", () => {
 });
 
 describe("on a phone", () => {
-  it("lists the statuses as tabs with their counts, the filters and the order as two icons", async () => {
+  it("lists the statuses as tabs with their counts, then the filters", async () => {
     // Narrower than 768 px: every max-width query matches, no min-width one.
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
     renderInbox();
@@ -166,8 +166,6 @@ describe("on a phone", () => {
       ]),
     );
     expect(screen.getByRole("button", { name: messages.offers.filterButton })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: messages.offers.sortLabel })).toBeTruthy();
-    expect(screen.getByText(messages.offers.sorts.score, { selector: "p" })).toBeTruthy();
   });
 });
 
@@ -180,11 +178,17 @@ describe("the lowest score shown", () => {
       return json(saved);
     };
   }
+  // The button beside the filters, which writes the score; clicked, it opens the slider.
+  const minScoreButton = (score: number) => ({ name: `${messages.offers.minScore.short}${messages.ui.colon}${score}` });
+  async function openSlider(score: number) {
+    fireEvent.click(await screen.findByRole("button", minScoreButton(score)));
+    return screen.findByRole("slider", { name: messages.offers.minScore.label });
+  }
   const inboxReads = () => sentRequests.filter((request) => request.method === "GET" && new URL(request.url).pathname === "/offers").length;
 
-  it("is set beside the order, saved once moved, and the inbox read again", async () => {
+  it("is a button beside the filters that opens a slider, saved once moved, and the inbox read again", async () => {
     renderInbox(answerWithSettings({ min_score_shown: 60 }));
-    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    const slider = await openSlider(60);
     expect(slider.getAttribute("aria-valuemin")).toBe("50");
     expect(slider.getAttribute("aria-valuenow")).toBe("60");
     expect(slider.getAttribute("aria-valuetext")).toBe(messages.score.label(60));
@@ -198,15 +202,16 @@ describe("the lowest score shown", () => {
     expect(await write.json()).toEqual({ min_score_shown: 65 });
     await waitFor(() => expect(inboxReads()).toBeGreaterThan(readsBefore));
     expect(slider.getAttribute("aria-valuenow")).toBe("65");
+    expect(screen.getByRole("button", minScoreButton(65))).toBeTruthy();
   });
 
   it("is not on the other tabs, where it would hide nothing", async () => {
     renderInbox(answerWithSettings({ min_score_shown: 60 }));
-    await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    await screen.findByRole("button", minScoreButton(60));
     const tabs = screen.getByRole("group", { name: messages.offers.filters });
     fireEvent.click(within(tabs).getByRole("button", { name: new RegExp(`^${messages.trackingStatus.interested}`) }));
 
-    await waitFor(() => expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", minScoreButton(60))).toBeNull());
   });
 
   it("saves a move back to the stored score made while a save travels", async () => {
@@ -223,7 +228,7 @@ describe("the lowest score shown", () => {
       Object.assign(saved, body);
       return json(saved);
     });
-    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    const slider = await openSlider(60);
     fireEvent.keyDown(slider, { key: "ArrowRight" });
     await waitFor(() => expect(writes).toEqual([65]));
     fireEvent.keyDown(slider, { key: "ArrowLeft" });
@@ -234,11 +239,11 @@ describe("the lowest score shown", () => {
     expect(slider.getAttribute("aria-valuenow")).toBe("60");
   });
 
-  it("has a row of its own on a phone, once", async () => {
+  it("is beside the filters on a phone too, once", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
     renderInbox(answerWithSettings({ min_score_shown: 60 }));
-    await screen.findByRole("slider", { name: messages.offers.minScore.label });
-    expect(screen.getAllByRole("slider", { name: messages.offers.minScore.label })).toHaveLength(1);
+    await screen.findByRole("button", minScoreButton(60));
+    expect(screen.getAllByRole("button", minScoreButton(60))).toHaveLength(1);
   });
 
   // An empty "To review" list, the lowest score shown at `score`.
@@ -274,7 +279,7 @@ describe("the lowest score shown", () => {
     const tabs = screen.getByRole("group", { name: messages.offers.filters });
     fireEvent.click(within(tabs).getByRole("button", { name: new RegExp(`^${messages.trackingStatus.interested}`) }));
 
-    await waitFor(() => expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", minScoreButton(75))).toBeNull());
     expect(screen.queryByText(messages.offers.minScore.mayHide(75))).toBeNull();
   });
 
@@ -294,7 +299,7 @@ describe("the lowest score shown", () => {
 
   it("says nothing more under an empty list while it is 50", async () => {
     renderEmptyInbox(50);
-    await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    await screen.findByRole("button", minScoreButton(50));
     expect(await screen.findByText(messages.offers.empty)).toBeTruthy();
     expect(screen.queryByRole("button", { name: messages.offers.minScore.lower })).toBeNull();
   });
@@ -304,7 +309,7 @@ describe("the lowest score shown", () => {
       if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
       return request.method === "PATCH" ? json({ detail: "down" }, 502) : json({ min_score_shown: 60 });
     });
-    const slider = await screen.findByRole("slider", { name: messages.offers.minScore.label });
+    const slider = await openSlider(60);
     fireEvent.keyDown(slider, { key: "ArrowRight" });
 
     expect(await screen.findByText(messages.offers.minScore.saveFailed)).toBeTruthy();

@@ -144,13 +144,8 @@ export const fr: Messages = {
       long: "6 mois ou plus",
       unknown: "Non précisée",
     },
-    sortLabel: "Ordre des offres",
-    sorts: {
-      score: "Meilleure note d’abord",
-      shortest: "Missions courtes d’abord",
-      longest: "Missions longues d’abord",
-    },
     minScore: {
+      short: "Score minimum",
       label: "Score minimum affiché",
       hint: "Une offre à trier notée en dessous est masquée, mais gardée : baisse le score pour la revoir. Une offre notée sous 50 n’est jamais gardée ; une offre que tu as déjà classée reste toujours affichée.",
       saveFailed: "Le score minimum affiché n’a pas pu être enregistré.",
@@ -703,7 +698,7 @@ export const fr: Messages = {
           "C’est voulu : sur les quelque 500 offres qu’un passage du jour lit avec une dizaine de mots-clés, 10 à 35 arrivent en général dans Offres, celles qui valent ton temps. Environ neuf nouvelles offres sur dix sont écartées.",
           "Un passage écarte, dans l’ordre : les offres déjà vues aux passages précédents et les doublons (la même offre sur plusieurs sites, ou trouvée par plusieurs mots-clés) ; celles que ton profil exclut d’après leur annonce (un mot de leur titre, leur langue, leur mode de travail, leur lieu, leur contrat, leur durée, leur tarif ou leur budget), ce qui ne coûte rien ; celles qui ne correspondent pas à ce que tu cherches ; puis, une fois lues en entier, celles qui ne remplissent pas un de tes critères, et celles notées sous 50.",
           "Chaque offre est notée sur 100, sur quatre critères identiques pour tous : ce que tu cherches, tes compétences, le rôle et son niveau, la clarté de l’offre.",
-          "Une offre à trier dont le score est sous le score minimum affiché, réglé dans Offres à côté de l’ordre des offres, est gardée mais masquée : baisse ce score pour la voir.",
+          "Une offre à trier dont le score est sous le score minimum affiché, réglé dans Offres à côté des filtres, est gardée mais masquée : baisse ce score pour la voir.",
           "L’Historique montre, sous les Détails de chaque passage, ce que chaque étape a gardé et écarté, et ce que chaque site et chaque mot-clé a trouvé et retenu. S’il reste trop peu d’offres, cherches-y l’étape qui en écarte le plus : un critère plus strict que voulu (un tarif minimum, les modes de travail, les durées, les pays), ou des mots-clés trop étroits.",
         ],
       },
@@ -738,7 +733,7 @@ export const fr: Messages = {
           "Une fois triée, une offre passe dans l’onglet de son statut : Intéressé, Candidaté ou Écarté.",
           "Quelques jours après le passage qui l’a trouvée (15 par défaut, de 1 à 15 dans Paramètres), une offre passe dans Archivées, quel que soit son statut, et y garde ce statut ; une offre où tu as candidaté n’y passe que quand tu l’archives.",
           "Trente jours après sa publication, une offre est supprimée, sauf celles où tu as candidaté.",
-          "Une offre à trier est masquée tant que son score est sous le score minimum affiché, réglé dans Offres à côté de l’ordre des offres ; et les filtres ne montrent que les offres qui leur correspondent : le bouton Filtres est vert tant que l’un d’eux est actif.",
+          "Une offre à trier est masquée tant que son score est sous le score minimum affiché, réglé dans Offres à côté des filtres ; et les filtres ne montrent que les offres qui leur correspondent : le bouton Filtres est vert tant que l’un d’eux est actif.",
         ],
       },
       {

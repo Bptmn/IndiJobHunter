@@ -52,10 +52,6 @@ PAY_CHOICES: tuple[PayChoice, ...] = ("rate", "fixed_price", "unknown")
 # How long a mission lasts (`MissionDuration`), or `unknown` for an offer that states no duration.
 DurationChoice = Literal["short", "intermediate", "long", "unknown"]
 DURATION_CHOICES: tuple[DurationChoice, ...] = ("short", "intermediate", "long", "unknown")
-# How the inbox is ordered: best score first (then newest), or by duration, shortest or longest
-# first (then best score); an offer of unknown duration comes last either way.
-InboxSort = Literal["score", "shortest", "longest"]
-_DURATION_RANK = {duration: rank for rank, duration in enumerate(MissionDuration)}
 FilterName = Literal["period", "work_mode", "country", "contract", "pay", "duration", "source"]
 MAX_NOTE_CHARS = 2000
 # How many offers a list sends at a time: the interface shows the next ones on demand ("Show
@@ -361,24 +357,8 @@ def count_filter_choices(
     )
 
 
-def sorted_offers(offers: list[InboxOffer], sort: InboxSort) -> list[InboxOffer]:
-    """The offers in the order asked for. They come best score first, then newest, which a sort by
-    duration keeps within each duration (a stable sort)."""
-    if sort == "score":
-        return offers
-    last = len(_DURATION_RANK)
-
-    def rank(offer: InboxOffer) -> int:
-        if offer.mission_duration is None:
-            return last
-        position = _DURATION_RANK[offer.mission_duration]
-        return position if sort == "shortest" else last - 1 - position
-
-    return sorted(offers, key=rank)
-
-
 class Inbox(BaseModel):
-    """A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), in the order asked for;
+    """A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), best score first;
     how many the whole list holds; how many offers each tab holds with the filters applied (each
     status's current offers, and the archived ones); and the counts of the filters' choices."""
 
@@ -397,17 +377,16 @@ def build_inbox(
     filters: InboxFilters,
     now: datetime,
     offset: int = 0,
-    sort: InboxSort = "score",
     archived: bool = False,
 ) -> Inbox:
-    """The inbox of these tracking statuses from all the offers (best score first, then
-    newest), in the order asked for: their current offers, or their archived ones, the page that
-    starts at `offset`."""
+    """The inbox of these tracking statuses from all the offers, in their order (best score
+    first, then newest): their current offers, or their archived ones, the page that starts at
+    `offset`."""
 
     def asked(offer: InboxOffer) -> bool:
         return offer.tracking in tracking and offer.archived == archived
 
-    kept = sorted_offers([offer for offer in offers if filters.keep(offer, now)], sort)
+    kept = [offer for offer in offers if filters.keep(offer, now)]
     counts: dict[InboxTab, int] = dict.fromkeys(INBOX_TABS, 0)
     for offer in kept:
         counts["archived" if offer.archived else offer.tracking] += 1
@@ -496,11 +475,10 @@ class PostgresInbox:
         archived: bool = False,
         min_score: int = 0,
         offset: int = 0,
-        sort: InboxSort = "score",
     ) -> Inbox:
         """The current offers with these tracking statuses that pass the filters, or their
-        archived ones (`is_archived`, after `archive_after_days`), in the order asked for (best
-        score first, then newest, by default), a page from `offset`, with the list's total and
+        archived ones (`is_archived`, after `archive_after_days`), best score first, then newest,
+        a page from `offset`, with the list's total and
         the counts of the tabs and of the filters' choices. An offer left to review below
         `min_score` is hidden, from every count too; one the user decided on stays, whatever its
         score. An offer is new when a run found it today in `time_zone`. The facts filtered on are
@@ -522,7 +500,7 @@ class PostgresInbox:
             qualified = QualifiedOffer.model_validate(offer)
             in_archive = is_archived(status, found_at, archived_at, archive_after_days, now)
             offers.append(InboxOffer.of(qualified, status, is_new, in_archive))
-        return build_inbox(offers, tracking, filters, now, offset, sort, archived)
+        return build_inbox(offers, tracking, filters, now, offset, archived)
 
     def read_offer(
         self, offer_id: str, *, archive_after_days: int, time_zone: str
