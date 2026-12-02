@@ -286,7 +286,7 @@ def unconfirmed_requirements(
     return unconfirmed
 
 
-def _fixed_price_pays_too_little(
+def _estimate_and_check_fixed_price(
     candidate: OfferCandidate,
     extracted: ExtractedOffer,
     profile: Profile,
@@ -379,7 +379,7 @@ def qualify_offer(
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.DAILY_RATE)
         elif not time_zone_accepted(extracted.time_zone, profile.work_mode.time_zones_checked()):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.TIME_ZONE)
-        elif _fixed_price_pays_too_little(candidate, extracted, profile, llm, metadata, fields):
+        elif _estimate_and_check_fixed_price(candidate, extracted, profile, llm, metadata, fields):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.FIXED_PRICE_RATE)
         else:
             score, cost = rate_criteria(

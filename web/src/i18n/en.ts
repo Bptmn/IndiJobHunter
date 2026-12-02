@@ -93,6 +93,7 @@ export const en = {
     // A fixed price's estimated work, and what it pays a day over the fewest days.
     effortDays: (days: string) => `${days} days of work`,
     effortDaysAndRate: (days: string, rate: string, currency: string) => `${days} days of work, ≈ ${rate} ${currency}/day`,
+    effortNotCounted: "Work not counted",
     fullRemote: "Full remote",
     fullRemoteFrom: (regions: string) => `Full remote from: ${regions}`,
     hybrid: "Hybrid",

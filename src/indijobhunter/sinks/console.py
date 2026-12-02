@@ -81,6 +81,7 @@ STEP_NAMES = {
     "triage_summary": "triage",
     "relevance": "relevance",
     "extract": "extraction",
+    "effort": "fixed-price work",
     "score": "score",
 }
 INDENT = "   "

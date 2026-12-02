@@ -962,6 +962,23 @@ def test_no_estimate_is_paid_without_a_fixed_price_and_a_minimum_to_compare(
     assert result.status == OfferStatus.QUALIFIED
 
 
+def test_a_budget_bracket_from_a_summary_is_no_fixed_price(profile: Profile) -> None:
+    # A site may list a daily-rate project in a budget bracket and show the rate on its page,
+    # which could not be read: the bracket alone never excludes, nor pays an estimate.
+    offer = _with_budget(10_000.0)
+    summary_only = offer.candidate.model_copy(update={"has_full_details": False})
+    llm = _fixed_price_llm(_effort(100.0))
+    result = qualify_offer(
+        offer.model_copy(update={"candidate": summary_only}),
+        _rate_floor(profile),
+        llm,
+        "run-1",
+        RELEVANCE,
+    )
+    assert "effort" not in _steps(llm)
+    assert result.status == OfferStatus.QUALIFIED
+
+
 def test_the_estimate_reads_neither_the_price_nor_the_site_s_duration(profile: Profile) -> None:
     offer = _with_budget(3000.0)
     facts = offer.candidate.facts.model_copy(update={"duration_text": "3 to 6 months"})

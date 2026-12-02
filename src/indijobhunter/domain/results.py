@@ -55,7 +55,7 @@ class ScoreResult(BaseModel):
 
 class EffortEstimate(BaseModel):
     """The working days the work of one fixed-price offer asks for, as a range: what you counted
-    first, then the days. Every field is null when the offer does not let you count them."""
+    first, then the days. Both day counts are null when the offer does not let you count them."""
 
     # The model's answer and the record kept with the offer alike: the code divides the price by
     # `effort_days_min` (`analysis/effort.py`), and the interface shows all three.

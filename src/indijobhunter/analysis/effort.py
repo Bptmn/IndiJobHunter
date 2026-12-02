@@ -21,12 +21,16 @@ from indijobhunter.llm.client import LLMClient
 
 
 def fixed_price_in_euros(candidate: OfferCandidate, extracted: ExtractedOffer) -> float | None:
-    """The top of the offer's fixed price, in euros: its source's budget, when neither the source
-    nor the text states a daily or hourly rate (a rate decides on its own, a budget bracket listing
-    a daily-rate mission is no fixed price); None otherwise, or in a currency the project does not
-    convert (`domain/money.py`).
+    """The top of the offer's fixed price, in euros: its source's budget, when the offer is known
+    in full and neither the source nor the text states a daily or hourly rate (a rate decides on
+    its own); None otherwise, or in a currency the project does not convert (`domain/money.py`).
 
-    The extraction's rates already hold the source's (`merge_facts`)."""
+    A budget a site lists with a summary is no fixed price until its page is read: Codeur lists a
+    daily-rate project in a budget bracket and shows the rate on its page, so a summary whose page
+    could not be read is left alone, as the minimum budget leaves it. The extraction's rates
+    already hold the source's (`merge_facts`)."""
+    if not candidate.has_full_details:
+        return None
     facts = candidate.facts
     rates = (
         extracted.daily_rate_min,

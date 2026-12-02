@@ -199,6 +199,7 @@ The steps pass each offer on as Pydantic models of `domain/`, the common format 
 | Rated | `RelevanceVerdict`, in an `OfferInProgress` | the rating 0 to 10, its reason, `passed`, and whether it read the full text (`read_full_text`) | `domain/results.py` |
 | Extracted | `ExtractedOffer` | client, budget, duration, language, location, rate with its currency, stack, contract types, `WorkMode` (mode, country, the regions a remote offer is limited to, the place of work, with the words quoted) and `TimeZoneRequirement`; the source's facts are laid over it | `domain/items.py` |
 | Filtered | `WorkModeVerdict` | `kept`, `uncertain` or `excluded`, its reasons and what is missing | `domain/results.py` |
+| Counted, a fixed price only | `EffortEstimate` | what the model counted in the work, then the fewest and the most days it takes, which code divides the price by | `domain/results.py`, `analysis/effort.py` |
 | Scored | `ScoreResult` | each criterion's rating 0 to 10 with its weight and explanation (work fit 4, skills 2, role and level 2, clarity 1), the 0-100 score weighed in code | `domain/results.py`, `analysis/criteria.py` |
 | Emitted | `QualifiedOffer` (`schema_version` 1.0) | `offer_id` (16 hex characters drawn from its strongest key), `run_id`, every source and its address, the candidate, `status`, `excluded_at`, each step's verdict, `unconfirmed_requirements`, costs | `domain/output.py` |
 | Stored | a row of `app.offers` | the latest `QualifiedOffer` as JSON, `score` and `published_at` for the order, the first and last run, and the user's decision: `tracking_status` (`to_review`, `interested`, `applied`, `dismissed`), its reason and note, `opened_at`, `archived_at` | `database/migrations/0001_schema.sql` |
@@ -239,7 +240,7 @@ An order for a first reading, LangGraph first, with the tests that show each par
 1. **`graph/build.py`**: the whole graph on one page, its nodes, edges and `Send` fan-outs, and the run's LangSmith trace.
 2. **`graph/state.py`**: the state and its reducers, the branch payloads, the run context.
 3. **`graph/nodes.py`**: the eight steps in run order, numbered in the file; `tests/test_graph.py` runs the graph on fake sources and a scripted model (`tests/fakes.py`).
-4. **`analysis/pipeline.py`**: what happens to one offer, from the pre-filter to the score, then the step modules it calls (`relevance.py`, `extract.py`, `scoring.py` with `criteria.py`, the filters) and their prompts (`analysis/prompts/`, loaded by `prompting.py`).
+4. **`analysis/pipeline.py`**: what happens to one offer, from the pre-filter to the score, then the step modules it calls (`relevance.py`, `extract.py`, `effort.py`, `scoring.py` with `criteria.py`, the filters) and their prompts (`analysis/prompts/`, loaded by `prompting.py`).
 5. **`analysis/triage_summary.py`**: the run's learning from the triage.
 6. **`llm/client.py`**: the one gate to the models, with its retry, fallback and costs.
 7. **`memory.py`** and **`memory_backends.py`**: what the runs remember, and where.

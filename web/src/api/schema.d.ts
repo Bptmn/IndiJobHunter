@@ -639,7 +639,7 @@ export interface components {
         /**
          * EffortEstimate
          * @description The working days the work of one fixed-price offer asks for, as a range: what you counted
-         *     first, then the days. Every field is null when the offer does not let you count them.
+         *     first, then the days. Both day counts are null when the offer does not let you count them.
          */
         EffortEstimate: {
             /**

@@ -225,7 +225,7 @@ export function OfferDetail({
       <div className="flex flex-col gap-6 p-5 pb-28 md:p-8">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-5 gap-y-3">
           <Fact icon={Coins} label={pay.label}>{pay.text ?? text.unknown}</Fact>
-          {effort && <Fact icon={Hourglass} label={labels.effort}>{effort}</Fact>}
+          {offer.effort && <Fact icon={Hourglass} label={labels.effort}>{effort ?? messages.facts.effortNotCounted}</Fact>}
           <Fact icon={Laptop} label={labels.workMode}>{workMode ?? text.unknown}</Fact>
           {location && <Fact icon={MapPin} label={labels.location}>{location}</Fact>}
           {timeZone && <Fact icon={Sunrise} label={labels.timeZone}>{timeZone}</Fact>}
@@ -235,8 +235,8 @@ export function OfferDetail({
           {unconfirmed && <Fact icon={CircleHelp} label={labels.unconfirmed} tone="warning">{unconfirmed}</Fact>}
         </div>
 
-        {/* What the estimate counted, in the model's words, so its days can be checked. */}
-        {effort && offer.effort?.counted && <p className="text-[13px] text-muted-foreground">{offer.effort.counted}</p>}
+        {/* What the estimate counted, or why it could not, in the model's words, so it can be checked. */}
+        {offer.effort?.counted && <p className="text-[13px] text-muted-foreground">{offer.effort.counted}</p>}
 
         <OfferText>{offer.candidate.text}</OfferText>
 
