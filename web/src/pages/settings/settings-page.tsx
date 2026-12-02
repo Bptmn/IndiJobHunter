@@ -20,8 +20,8 @@ import { useSaveSettings, useSettings } from "@/lib/queries";
 import { timeZoneChoices } from "@/lib/time-zone";
 import { ArchiveSection } from "@/pages/settings/archive-section";
 import { CollectionSection } from "@/pages/settings/collection-section";
+import { DataSection } from "@/pages/settings/data-section";
 import { ModelsSection } from "@/pages/settings/models-section";
-import { StartAgainSection } from "@/pages/settings/start-again-section";
 import { cn } from "@/lib/utils";
 
 type Settings = Schemas["Settings"];
@@ -114,7 +114,7 @@ function SettingsForm({ saved }: { saved: Settings }) {
 
       <OtherIssues issues={unplaced} />
 
-      <StartAgainSection />
+      <DataSection />
     </div>
   );
 }

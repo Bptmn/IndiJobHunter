@@ -453,3 +453,48 @@ describe("a long list", () => {
     expect(await screen.findByRole("heading", { name: "Offer 50" })).toBeTruthy();
   });
 });
+
+describe("a fresh start", () => {
+  const text = messages.freshStart;
+  const settings = { daily_run_enabled: false, daily_run_time: "07:00:00", time_zone: "Europe/Paris", min_score_shown: 0 };
+
+  function answerFresh(firstRun: boolean, lastRun: object | null = null) {
+    return (request: Request): Response => {
+      const path = new URL(request.url).pathname;
+      if (path === "/stored-offers") return json({ counts: { to_review: 0, interested: 1, applied: 0, dismissed: 0, archived: 0 }, first_run: firstRun });
+      if (path === "/settings") return json(settings);
+      if (path === "/runs" && request.method === "POST") return json({ run_id: "r1", state: "running", started_at: published }, 202);
+      if (path === "/last-run") return json(lastRun);
+      return answerInbox(request);
+    };
+  }
+
+  it("offers the days of the next run while no site was read, and starts it with them", async () => {
+    renderInbox(answerFresh(true));
+    const panel = await screen.findByRole("region", { name: text.title });
+    // The panel's button starts the run: the banner leaves it its own.
+    const banner = screen.getByRole("region", { name: messages.run.banner });
+    expect(within(banner).queryByRole("button", { name: messages.run.start })).toBeNull();
+    const days = within(panel).getByRole("slider", { name: messages.onboarding.firstRunDays });
+    fireEvent.keyDown(days, { key: "ArrowRight" });
+    fireEvent.keyDown(days, { key: "ArrowRight" });
+    fireEvent.click(within(panel).getByRole("button", { name: text.start }));
+
+    await expect.poll(() => sentRequests.some((request) => request.method === "POST")).toBe(true);
+    const [start] = sentRequests.filter((request) => request.method === "POST");
+    expect(await start.json()).toEqual({ lookback_days: 3 });
+  });
+
+  it("is not offered once a site was read", async () => {
+    renderInbox(answerFresh(false));
+    const banner = await screen.findByRole("region", { name: messages.run.banner });
+    expect(await within(banner).findByRole("button", { name: messages.run.start })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: text.title })).toBeNull();
+  });
+
+  it("is not offered while a run goes", async () => {
+    renderInbox(answerFresh(true, { run_id: "r1", state: "running", started_at: published, stage: "qualify_offer", stages: [] }));
+    await screen.findByText(messages.run.running);
+    expect(screen.queryByRole("region", { name: text.title })).toBeNull();
+  });
+});

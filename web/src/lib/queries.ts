@@ -13,6 +13,9 @@ import { TRACKING_STATUSES, type DismissalReason, type InboxTab, type TrackingSt
 
 const keys = {
   inbox: ["inbox"] as const,
+  // Apart from the inbox's key, whose pages the inbox's own updates rewrite: read again after a run
+  // (`useRefreshAfterRun`) and each time the deletion's dialog opens.
+  storedOffers: ["stored-offers"] as const,
   offer: (offerId: string) => ["offer", offerId] as const,
   lastRun: ["last-run"] as const,
   settings: ["settings"] as const,
@@ -209,11 +212,14 @@ export function useStopRun() {
   });
 }
 
-/** Called when a run qualifies an offer, and when it ends: its offers appear (the banner follows
- * the last run on its own). */
+/** Called when a run qualifies an offer, and when it ends: its offers appear, and the sites it read
+ * end a fresh start (the banner follows the last run on its own). */
 export function useRefreshAfterRun() {
   const queryClient = useQueryClient();
-  return useCallback(() => queryClient.invalidateQueries({ queryKey: keys.inbox }), [queryClient]);
+  return useCallback(
+    () => Promise.all([keys.inbox, keys.storedOffers].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    [queryClient],
+  );
 }
 
 /** The settings that apply: the defaults of the code with what the user changed. */
@@ -451,6 +457,32 @@ export function useImportLinkedinPdf() {
   return useMutation({
     mutationFn: async ({ pdf, lookingFor }: { pdf: Blob; lookingFor: string }) =>
       unwrap(api.POST("/identity/from-linkedin-pdf", { body: { pdf_base64: await fileAsBase64(pdf), looking_for: lookingFor } })),
+  });
+}
+
+/** Every offer stored by the inbox's tab it is listed in (the lowest score shown hides none), and
+ * whether the next run is a first run, no site read yet. */
+export function useStoredOffers({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: keys.storedOffers,
+    queryFn: () => unwrap(api.GET("/stored-offers")),
+    enabled,
+  });
+}
+
+/** Delete the offers of these tabs with what the runs remembered of them: the inbox, its counts and
+ * the offers open are read again. Refused, the banner's run is asked again: a run that started
+ * meanwhile shows. */
+export function useDeleteOffers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tabs: InboxTab[]) => unwrap(api.DELETE("/stored-offers", { params: { query: { tab: tabs } } })),
+    onSuccess: (stored) => {
+      queryClient.setQueryData(keys.storedOffers, stored);
+      void queryClient.invalidateQueries({ queryKey: keys.inbox });
+      queryClient.removeQueries({ queryKey: ["offer"] });
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: keys.lastRun }),
   });
 }
 
