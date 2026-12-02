@@ -169,6 +169,15 @@ def test_a_rate_the_source_states_replaces_the_monthly_pay_of_the_text() -> None
     assert merged.hourly_rate_max == 60
 
 
+def test_a_rate_the_source_states_sets_the_text_s_budget_aside() -> None:
+    # "$500 for the first milestone" in an hourly job's text is no fixed price for the job.
+    merged = merge_facts(
+        _offer(budget_max=500, budget_currency="USD"),
+        _candidate(currency="USD", hourly_rate_min=40, hourly_rate_max=60),
+    )
+    assert (merged.budget_min, merged.budget_max, merged.budget_currency) == (None, None, None)
+
+
 def test_a_country_limit_read_in_the_text_survives_a_stated_full_remote() -> None:
     # Upwork states every job full remote; a "US only" its text states still excludes the job
     # for a user living in France.

@@ -225,12 +225,14 @@ class Profile(StrictModel):
         default_factory=list, max_length=MAX_TITLE_EXCLUSIONS
     )
     # Fixed-price projects whose highest budget is at or below this amount (euros) are excluded,
-    # in code, a budget in dollars or pounds compared in euros (`domain/money.py`); an offer with
-    # a daily or hourly rate or no stated budget is kept. None: no minimum.
+    # in code, a budget in dollars or pounds compared in euros (`domain/money.py`), the source's
+    # or else the one the text states; an offer with a daily, hourly or monthly pay or no stated
+    # budget is kept. None: no minimum.
     min_project_budget: float | None = Field(default=None, gt=0)
     # Offers whose daily rate (the top of its range) is below this amount (euros) are excluded, in
-    # code: a rate in dollars or pounds is compared in euros, an hourly rate over an 8-hour day
-    # (`domain/money.py`); an offer that states no rate is kept. None: no minimum.
+    # code: a rate in dollars or pounds is compared in euros, an hourly rate over an 8-hour day, a
+    # monthly pay over 20 working days (`domain/money.py`); an offer that states no rate is kept.
+    # None: no minimum.
     min_daily_rate: float | None = Field(default=None, gt=0)
     work_mode: WorkModePolicy
 

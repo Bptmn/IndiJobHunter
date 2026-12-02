@@ -114,7 +114,7 @@ describe("the inbox's filters", () => {
     const onChange = openFilters();
     const pay = group("Pay");
     expect((pay.getByRole("button", { name: "Fixed price (0)" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(pay.getByRole("button", { name: "Daily or hourly rate (9)" }));
+    fireEvent.click(pay.getByRole("button", { name: "Daily, hourly or monthly rate (9)" }));
     expect(onChange).toHaveBeenLastCalledWith({ ...IN_FRANCE, pay: ["rate"] });
   });
 

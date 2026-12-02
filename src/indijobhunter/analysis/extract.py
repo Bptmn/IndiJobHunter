@@ -76,8 +76,8 @@ def _merged_pay(extracted: ExtractedOffer, facts: SourceFacts) -> dict[str, Any]
     updates them.
 
     - A rate the source states (daily or hourly) replaces every rate read in the text, the
-      monthly pay included, so a figure the text mentions in passing never outweighs the rate the
-      site states.
+      monthly pay included, and the text's budget, so a figure the text mentions in passing (a
+      first milestone's price) never outweighs the rate the site states.
     - A budget the source states replaces the text's.
     - A monthly pay read in the text makes the offer one paid by the month, not a fixed price:
       its budget is dropped, the source's included. A site that offers only hourly and
@@ -101,6 +101,9 @@ def _merged_pay(extracted: ExtractedOffer, facts: SourceFacts) -> dict[str, Any]
             monthly_pay_min=None,
             monthly_pay_max=None,
             monthly_pay_currency=None,
+            budget_min=None,
+            budget_max=None,
+            budget_currency=None,
         )
     elif facts.currency:
         for low, high, code in (

@@ -141,7 +141,7 @@ export const fr: Messages = {
       unknown: "Non précisé",
     },
     pays: {
-      rate: "TJM ou horaire",
+      rate: "TJM, horaire ou mensuel",
       fixed_price: "Forfait",
       unknown: "Non précisé",
     },
@@ -433,7 +433,7 @@ export const fr: Messages = {
     payTitle: "Rémunération",
     payDescription: "Une offre payée sous ton minimum est écartée.",
     minDailyRate: "TJM minimum",
-    minDailyRateHint: "Une offre dont le TJM, même au haut de sa fourchette, est inférieur est écartée. Un taux en dollars ou en livres est converti en euros, un taux horaire compté sur une journée de 8 heures. Un forfait est écarté aussi quand, réparti sur les jours de travail qu’il demande, il paie moins. Une offre sans taux est gardée. Vide : pas de minimum.",
+    minDailyRateHint: "Une offre dont le TJM, même au haut de sa fourchette, est inférieur est écartée. Un taux en dollars ou en livres est converti en euros, un taux horaire compté sur une journée de 8 heures, une paie mensuelle sur 20 jours ouvrés. Un forfait est écarté aussi quand, réparti sur les jours de travail qu’il demande, il paie moins. Une offre sans taux est gardée. Vide : pas de minimum.",
     dailyRateUnit: "€/j",
     minProjectBudget: "Budget minimum d’un forfait",
     minProjectBudgetHint: "Un projet au forfait dont le budget maximal est inférieur ou égal est écarté ; un budget en dollars ou en livres est converti en euros. Vide : pas de minimum.",

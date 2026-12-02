@@ -22,7 +22,8 @@ from indijobhunter.llm.client import LLMClient
 
 def paid_by_rate(extracted: ExtractedOffer) -> bool:
     """True when the extraction, the source's facts laid over it, knows a daily, hourly or
-    monthly pay: such an offer is held to the minimum daily rate, never to the budget."""
+    monthly pay: such an offer is no fixed price, held to neither the budget nor the estimate of
+    its days."""
     return any(
         bound is not None
         for bound in (

@@ -51,13 +51,13 @@ contract_types: [freelance]
 durations: [short, intermediate, long]
 
 # Fixed-price projects: excluded in code when their highest budget is at or below this amount
-# (in euros; a budget in dollars or pounds is converted). A mission with a daily or hourly rate,
-# or without a stated budget, is kept. Absent: no minimum.
+# (in euros; a budget in dollars or pounds is converted). A mission with a daily, hourly or
+# monthly pay, or without a stated budget, is kept. Absent: no minimum.
 min_project_budget: 1000
 
 # Missions whose daily rate (the top of its range, in euros) is below this amount are excluded in
-# code; a rate in dollars or pounds is converted, an hourly rate counted over an 8-hour day. A
-# mission that states no rate is kept. Absent: no minimum.
+# code; a rate in dollars or pounds is converted, an hourly rate counted over an 8-hour day, a
+# monthly pay over 20 working days. A mission that states no rate is kept. Absent: no minimum.
 min_daily_rate: 550
 
 # Where you accept to work.

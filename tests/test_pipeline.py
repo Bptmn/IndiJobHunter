@@ -1030,6 +1030,32 @@ def test_a_budget_only_in_the_text_is_held_to_the_minimum_budget(profile: Profil
     assert _steps(llm) == ["extract"]
 
 
+def test_a_budget_in_the_text_of_a_summary_whose_page_was_not_read_never_excludes(
+    profile: Profile,
+) -> None:
+    profile = profile.model_copy(update={"min_project_budget": 1500, "min_daily_rate": 400})
+    offer = _upwork_job()
+    summary_only = offer.candidate.model_copy(update={"has_full_details": False})
+    llm = _llm(extract=_reads(budget_max=500), overrides={"effort": _effort(100.0)})
+    result = qualify_offer(
+        offer.model_copy(update={"candidate": summary_only}), profile, llm, "run-1", RELEVANCE
+    )
+    assert result.status == OfferStatus.QUALIFIED
+    assert "effort" not in _steps(llm)
+
+
+def test_a_budget_in_the_text_beside_a_rate_the_source_states_is_no_fixed_price(
+    profile: Profile,
+) -> None:
+    profile = profile.model_copy(update={"min_project_budget": 1500, "min_daily_rate": 400})
+    llm = _llm(extract=_reads(budget_max=500), overrides={"effort": _effort(100.0)})
+    result = qualify_offer(
+        _with_budget(None, currency="USD", hourly_rate=80.0), profile, llm, "run-1", RELEVANCE
+    )
+    assert result.status == OfferStatus.QUALIFIED
+    assert "effort" not in _steps(llm)
+
+
 def test_a_budget_only_in_the_text_is_held_to_the_minimum_daily_rate_over_its_days(
     profile: Profile,
 ) -> None:
@@ -1050,6 +1076,16 @@ def test_the_source_s_budget_prevails_over_the_text_s(profile: Profile) -> None:
     )
     result = qualify_offer(_with_budget(3000.0), _rate_floor(profile), llm, "run-1", RELEVANCE)
     assert result.excluded_at == FilterStage.FIXED_PRICE_RATE
+
+
+def test_a_monthly_pay_listed_as_a_fixed_price_under_the_minimum_budget_stops_at_the_pre_filter(
+    profile: Profile,
+) -> None:
+    # The text is not read yet: the source's amount is held to the minimum budget, as a budget.
+    profile = profile.model_copy(update={"min_project_budget": 1500})
+    result = pre_filter_offer(_upwork_job(1000.0).candidate, "offer-1", profile, "run-1")
+    assert result is not None
+    assert result.excluded_at == FilterStage.BUDGET
 
 
 def test_a_monthly_pay_listed_as_a_fixed_price_is_held_to_the_minimum_daily_rate(
@@ -1100,7 +1136,7 @@ def test_a_monthly_pay_gives_way_to_a_daily_or_hourly_rate(profile: Profile) -> 
     assert result.status == OfferStatus.QUALIFIED
     # A floor alone on the hourly rate excludes nothing, whatever the monthly figure.
     assert not rate_too_low(
-        400, hourly_rate=(20, None), monthly_pay_per_day=(100, 100), monthly_currency="EUR"
+        400, hourly_rate=(20, None), monthly_pay_a_day=(100, 100), monthly_currency="EUR"
     )
 
 

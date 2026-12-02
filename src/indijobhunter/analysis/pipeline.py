@@ -219,7 +219,7 @@ def budget_too_small(
     budget_max: float | None,
     currency: str | None,
     *,
-    paid_by_rate: bool,
+    has_rate: bool,
 ) -> bool:
     """True when a fixed-price project's highest budget, in euros, is at or below the profile's
     minimum.
@@ -228,14 +228,19 @@ def budget_too_small(
     with a budget in a currency the project does not convert (`domain/money.py`), is never too
     small.
     """
-    if min_project_budget is None or budget_max is None or paid_by_rate:
+    if min_project_budget is None or budget_max is None or has_rate:
         return False
     budget = in_euros(budget_max, currency)
     return budget is not None and budget <= min_project_budget
 
 
 def source_budget_too_small(facts: SourceFacts, min_project_budget: float | None) -> bool:
-    """`budget_too_small` on the budget the source states, before any LLM step."""
+    """`budget_too_small` on the budget the source states, before any LLM step.
+
+    The text is not read yet, so a monthly pay its source lists as a fixed price is held to the
+    minimum budget here, as a budget: the cheap check spares the model calls of the many small
+    fixed prices some sources list, and a monthly pay under a minimum budget pays a day under a
+    usual freelance minimum."""
     rates = (
         facts.daily_rate_min,
         facts.daily_rate_max,
@@ -246,7 +251,7 @@ def source_budget_too_small(facts: SourceFacts, min_project_budget: float | None
         min_project_budget,
         facts.budget_max,
         facts.currency,
-        paid_by_rate=any(rate is not None for rate in rates),
+        has_rate=any(rate is not None for rate in rates),
     )
 
 
@@ -257,7 +262,7 @@ def rate_too_low(
     daily_currency: str | None = None,
     hourly_rate: tuple[float | None, float | None] = (None, None),
     hourly_currency: str | None = None,
-    monthly_pay_per_day: tuple[float | None, float | None] = (None, None),
+    monthly_pay_a_day: tuple[float | None, float | None] = (None, None),
     monthly_currency: str | None = None,
 ) -> bool:
     """True when the offer's rate, the top of its range as a daily rate in euros, is below the
@@ -278,8 +283,8 @@ def rate_too_low(
     elif any(bound is not None for bound in hourly_rate):
         top = None if hourly_rate[1] is None else hourly_rate[1] * HOURS_PER_DAY
         currency = hourly_currency
-    elif monthly_pay_per_day[1] is not None:
-        top, currency = monthly_pay_per_day[1], monthly_currency
+    elif monthly_pay_a_day[1] is not None:
+        top, currency = monthly_pay_a_day[1], monthly_currency
     else:
         return False
     if top is None:
@@ -402,7 +407,7 @@ def qualify_offer(
             daily_currency=extracted.daily_rate_currency,
             hourly_rate=(extracted.hourly_rate_min, extracted.hourly_rate_max),
             hourly_currency=extracted.hourly_rate_currency,
-            monthly_pay_per_day=monthly_pay_per_day(extracted),
+            monthly_pay_a_day=monthly_pay_per_day(extracted),
             monthly_currency=extracted.monthly_pay_currency,
         ):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.DAILY_RATE)
@@ -412,7 +417,7 @@ def qualify_offer(
             profile.min_project_budget,
             extracted.budget_max,
             extracted.budget_currency,
-            paid_by_rate=paid_by_rate(extracted),
+            has_rate=paid_by_rate(extracted),
         ):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.BUDGET)
         elif not time_zone_accepted(extracted.time_zone, profile.work_mode.time_zones_checked()):
