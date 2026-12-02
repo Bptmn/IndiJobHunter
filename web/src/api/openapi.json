@@ -1919,6 +1919,78 @@
             ],
             "title": "Hourly Rate Currency"
           },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min",
+            "description": "The lowest or only price of the fixed-price work, or null."
+          },
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max",
+            "description": "The highest or only price of the fixed-price work, or null."
+          },
+          "budget_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Currency",
+            "description": "The ISO 4217 code of that price, or null."
+          },
+          "monthly_pay_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Min",
+            "description": "The lowest or only pay per month, or null."
+          },
+          "monthly_pay_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Max",
+            "description": "The highest or only pay per month, or null."
+          },
+          "monthly_pay_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Currency",
+            "description": "The ISO 4217 code of that monthly pay, or null."
+          },
           "stack": {
             "items": {
               "type": "string"
@@ -2437,6 +2509,61 @@
               }
             ],
             "title": "Budget Currency"
+          },
+          "monthly_pay_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Min"
+          },
+          "monthly_pay_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Max"
+          },
+          "monthly_pay_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Currency"
+          },
+          "monthly_pay_per_day_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Per Day Min"
+          },
+          "monthly_pay_per_day_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Pay Per Day Max"
           },
           "duration": {
             "anyOf": [

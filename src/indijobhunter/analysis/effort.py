@@ -20,27 +20,36 @@ from indijobhunter.domain.results import EffortEstimate, StepCost
 from indijobhunter.llm.client import LLMClient
 
 
+def paid_by_rate(extracted: ExtractedOffer) -> bool:
+    """True when the extraction, the source's facts laid over it, knows a daily, hourly or
+    monthly pay: such an offer is held to the minimum daily rate, never to the budget."""
+    return any(
+        bound is not None
+        for bound in (
+            extracted.daily_rate_min,
+            extracted.daily_rate_max,
+            extracted.hourly_rate_min,
+            extracted.hourly_rate_max,
+            extracted.monthly_pay_min,
+            extracted.monthly_pay_max,
+        )
+    )
+
+
 def fixed_price_in_euros(candidate: OfferCandidate, extracted: ExtractedOffer) -> float | None:
-    """The top of the offer's fixed price, in euros: its source's budget, when the offer is known
-    in full and neither the source nor the text states a daily or hourly rate (a rate decides on
-    its own); None otherwise, or in a currency the project does not convert (`domain/money.py`).
+    """The top of the offer's fixed price, in euros: its source's budget, else the one its text
+    states, when the offer is known in full and neither the source nor the text states a daily,
+    hourly or monthly pay (a rate decides on its own); None otherwise, or in a currency the
+    project does not convert (`domain/money.py`).
 
     A budget a site lists with a summary is no fixed price until its page is read: Codeur lists a
     daily-rate project in a budget bracket and shows the rate on its page, so a summary whose page
-    could not be read is left alone, as the minimum budget leaves it. The extraction's rates
-    already hold the source's (`merge_facts`)."""
-    if not candidate.has_full_details:
+    could not be read is left alone, as the minimum budget leaves it. The extraction's pay
+    already holds the source's, and no budget once the text says the pay is monthly
+    (`merge_facts`)."""
+    if not candidate.has_full_details or extracted.budget_max is None or paid_by_rate(extracted):
         return None
-    facts = candidate.facts
-    rates = (
-        extracted.daily_rate_min,
-        extracted.daily_rate_max,
-        extracted.hourly_rate_min,
-        extracted.hourly_rate_max,
-    )
-    if facts.budget_max is None or any(rate is not None for rate in rates):
-        return None
-    return in_euros(facts.budget_max, facts.currency)
+    return in_euros(extracted.budget_max, extracted.budget_currency)
 
 
 def estimate_effort(

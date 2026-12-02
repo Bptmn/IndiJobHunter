@@ -4,8 +4,9 @@
 2. `rate_offer_relevance`: the light relevance filter on the offer as listed.
 3. `qualify_offer`: the language and budget filters, a second relevance pass on the full text of
    an offer first rated on a summary, extraction of the full text, the filters that need it (work
-   mode, contract, duration, daily rate, time zone, then a fixed price over the work's estimated
-   days), then the score, which excludes an offer under `MIN_SCORE_KEPT`.
+   mode, contract, duration, daily rate, a monthly pay's included, budget, time zone, then a fixed
+   price over the work's estimated days), then the score, which excludes an offer under
+   `MIN_SCORE_KEPT`.
 
 They are pure: they never touch the store, so LangGraph runs them from parallel branches and the
 model benchmark calls them directly. An offer that stops at a step comes back as a
@@ -20,6 +21,7 @@ from indijobhunter.analysis.effort import (
     estimate_effort,
     fixed_price_in_euros,
     fixed_price_pays_too_little,
+    paid_by_rate,
 )
 from indijobhunter.analysis.extract import extract_offer
 from indijobhunter.analysis.offer_language import unaccepted_language
@@ -39,7 +41,7 @@ from indijobhunter.domain.items import (
     SourceFacts,
     WorkMode,
 )
-from indijobhunter.domain.money import HOURS_PER_DAY, in_euros
+from indijobhunter.domain.money import HOURS_PER_DAY, in_euros, monthly_pay_per_day
 from indijobhunter.domain.output import (
     MIN_SCORE_KEPT,
     FilterStage,
@@ -164,7 +166,7 @@ def pre_filter_offer(
             status=OfferStatus.EXCLUDED,
             excluded_at=FilterStage.DAILY_RATE,
         )
-    if candidate.has_full_details and budget_too_small(facts, profile.min_project_budget):
+    if candidate.has_full_details and source_budget_too_small(facts, profile.min_project_budget):
         return _final_offer(
             candidate,
             offer_id,
@@ -212,23 +214,40 @@ def rate_offer_relevance(
     return OfferInProgress(offer_id=offer_id, candidate=candidate, relevance=relevance, costs=costs)
 
 
-def budget_too_small(facts: SourceFacts, min_project_budget: float | None) -> bool:
+def budget_too_small(
+    min_project_budget: float | None,
+    budget_max: float | None,
+    currency: str | None,
+    *,
+    paid_by_rate: bool,
+) -> bool:
     """True when a fixed-price project's highest budget, in euros, is at or below the profile's
     minimum.
 
-    An offer with a daily or hourly rate, with no upper bound to its budget, or with a budget in
-    a currency the project does not convert (`domain/money.py`), is never too small.
+    An offer paid by a rate (daily, hourly or monthly), with no upper bound to its budget, or
+    with a budget in a currency the project does not convert (`domain/money.py`), is never too
+    small.
     """
+    if min_project_budget is None or budget_max is None or paid_by_rate:
+        return False
+    budget = in_euros(budget_max, currency)
+    return budget is not None and budget <= min_project_budget
+
+
+def source_budget_too_small(facts: SourceFacts, min_project_budget: float | None) -> bool:
+    """`budget_too_small` on the budget the source states, before any LLM step."""
     rates = (
         facts.daily_rate_min,
         facts.daily_rate_max,
         facts.hourly_rate_min,
         facts.hourly_rate_max,
     )
-    if min_project_budget is None or facts.budget_max is None or any(rates):
-        return False
-    budget = in_euros(facts.budget_max, facts.currency)
-    return budget is not None and budget <= min_project_budget
+    return budget_too_small(
+        min_project_budget,
+        facts.budget_max,
+        facts.currency,
+        paid_by_rate=any(rate is not None for rate in rates),
+    )
 
 
 def rate_too_low(
@@ -238,12 +257,15 @@ def rate_too_low(
     daily_currency: str | None = None,
     hourly_rate: tuple[float | None, float | None] = (None, None),
     hourly_currency: str | None = None,
+    monthly_pay_per_day: tuple[float | None, float | None] = (None, None),
+    monthly_currency: str | None = None,
 ) -> bool:
     """True when the offer's rate, the top of its range as a daily rate in euros, is below the
     profile's minimum. Each rate is its (lowest, highest) bounds.
 
     The daily rate is compared when the offer states one; otherwise its hourly rate, over a
-    working day (`HOURS_PER_DAY`). Only a known top excludes: an offer that states no rate (most
+    working day (`HOURS_PER_DAY`); otherwise what its monthly pay pays a day
+    (`domain/money.py`). Only a known top excludes: an offer that states no rate (most
     do not) or only a floor ("from 450") may still pay the minimum. A single rate is both bounds.
     A rate in euros, dollars or pounds is converted (`domain/money.py`), one in another currency
     never excludes, and a rate given without its currency is taken as euros, the currency of most
@@ -253,8 +275,11 @@ def rate_too_low(
         return False
     if any(bound is not None for bound in daily_rate):
         top, currency = daily_rate[1], daily_currency
-    elif hourly_rate[1] is not None:
-        top, currency = hourly_rate[1] * HOURS_PER_DAY, hourly_currency
+    elif any(bound is not None for bound in hourly_rate):
+        top = None if hourly_rate[1] is None else hourly_rate[1] * HOURS_PER_DAY
+        currency = hourly_currency
+    elif monthly_pay_per_day[1] is not None:
+        top, currency = monthly_pay_per_day[1], monthly_currency
     else:
         return False
     if top is None:
@@ -323,9 +348,9 @@ def qualify_offer(
 ) -> QualifiedOffer:
     """Apply the language and budget filters, rate again on its full text an offer whose
     relevance read only a summary, extract the facts of the offer's text, apply the work-mode,
-    contract, duration, daily-rate and time-zone filters on them, then the fixed-price filter on
-    the work's estimated days, and score what passes: an offer scored under `MIN_SCORE_KEPT` is
-    excluded.
+    contract, duration, daily-rate (a monthly pay's included), budget and time-zone filters on
+    them, then the fixed-price filter on the work's estimated days, and score what passes: an
+    offer scored under `MIN_SCORE_KEPT` is excluded.
 
     `relevance_config` is the relevance filter of the run, which the second pass applies too;
     `triage_summary` the summary of the user's recent triage, which the score reads as a hint."""
@@ -343,7 +368,9 @@ def qualify_offer(
     # For an offer listed as a summary, only once its page is read: a site may list a daily-rate
     # project in a budget bracket and show the rate on its page, so a bracket alone never excludes.
     # An offer listed in full was checked by the pre-filter already.
-    if candidate.has_full_details and budget_too_small(candidate.facts, profile.min_project_budget):
+    if candidate.has_full_details and source_budget_too_small(
+        candidate.facts, profile.min_project_budget
+    ):
         fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.BUDGET)
         return _final_offer(candidate, offer.offer_id, run_id, **fields)
     try:
@@ -375,8 +402,19 @@ def qualify_offer(
             daily_currency=extracted.daily_rate_currency,
             hourly_rate=(extracted.hourly_rate_min, extracted.hourly_rate_max),
             hourly_currency=extracted.hourly_rate_currency,
+            monthly_pay_per_day=monthly_pay_per_day(extracted),
+            monthly_currency=extracted.monthly_pay_currency,
         ):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.DAILY_RATE)
+        # A budget read in the text, or the source's once the text left it a fixed price; for an
+        # offer listed as a summary, only once its page is read, as above.
+        elif candidate.has_full_details and budget_too_small(
+            profile.min_project_budget,
+            extracted.budget_max,
+            extracted.budget_currency,
+            paid_by_rate=paid_by_rate(extracted),
+        ):
+            fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.BUDGET)
         elif not time_zone_accepted(extracted.time_zone, profile.work_mode.time_zones_checked()):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.TIME_ZONE)
         elif _estimate_and_check_fixed_price(candidate, extracted, profile, llm, metadata, fields):

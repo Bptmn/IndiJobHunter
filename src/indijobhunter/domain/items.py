@@ -287,6 +287,28 @@ class ExtractedOffer(BaseModel):
     hourly_rate_min: float | None = None  # in `hourly_rate_currency`
     hourly_rate_max: float | None = None
     hourly_rate_currency: str | None = None  # ISO 4217
+    # A fixed price for the work, read in the text when the source states none; the source's
+    # budget once merged (`merge_facts`), and None when the offer is paid by the month.
+    budget_min: float | None = Field(
+        default=None, description="The lowest or only price of the fixed-price work, or null."
+    )
+    budget_max: float | None = Field(
+        default=None, description="The highest or only price of the fixed-price work, or null."
+    )
+    budget_currency: str | None = Field(
+        default=None, description="The ISO 4217 code of that price, or null."
+    )
+    # A pay per month, which the minimum daily rate reads over `WORKING_DAYS_PER_MONTH`
+    # (`domain/money.py`); None when the source states a daily or hourly rate, which prevails.
+    monthly_pay_min: float | None = Field(
+        default=None, description="The lowest or only pay per month, or null."
+    )
+    monthly_pay_max: float | None = Field(
+        default=None, description="The highest or only pay per month, or null."
+    )
+    monthly_pay_currency: str | None = Field(
+        default=None, description="The ISO 4217 code of that monthly pay, or null."
+    )
     stack: list[str] = Field(default_factory=list)
     contract_types: list[ContractType] = Field(default_factory=list)  # empty: not stated
     work_mode: WorkMode
