@@ -1102,6 +1102,102 @@
         }
       }
     },
+    "/stored-offers": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Read Stored",
+        "description": "Every offer stored, counted by the tab it is listed in, the lowest score shown hiding\nnone, and whether the next run is a first run (no source has read anything yet).",
+        "operationId": "read_stored_stored_offers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredOffers"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Delete Stored",
+        "description": "Delete the offers of these tabs with their decisions, what memory knows of them and every\nsource's cursor, so the next run reads back the days it is started with; once no offer is\nleft, the profile's whole memory. The profile, keywords, settings and the history of the runs\nstay. Answers what is left. Refused while a run goes (stop it first), and unavailable,\nnothing deleted, while another session of the database holds a table.",
+        "operationId": "delete_stored_stored_offers_delete",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "to_review",
+                  "interested",
+                  "applied",
+                  "dismissed",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "The tabs whose offers go, one at least.",
+              "title": "Tab"
+            },
+            "description": "The tabs whose offers go, one at least."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredOffers"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A run is in progress, or the API is restarting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Another session holds the database: try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/run-history": {
       "get": {
         "tags": [
@@ -4271,6 +4367,39 @@
         ],
         "title": "StepModelConfig",
         "description": "The model of one LLM step, and the model tried once it failed twice (`llm/client.py`)."
+      },
+      "StoredOffers": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "to_review",
+                "interested",
+                "applied",
+                "dismissed",
+                "archived"
+              ]
+            },
+            "type": "object",
+            "title": "Counts",
+            "description": "Every offer stored, by the inbox's tab it is listed in; the lowest score shown hides none here."
+          },
+          "first_run": {
+            "type": "boolean",
+            "title": "First Run",
+            "description": "Whether no source has read anything yet (before the first run, or after a deletion of offers): the next run then reads back the days it is started with (`lookback_days` of `POST /runs`), every source from scratch."
+          }
+        },
+        "type": "object",
+        "required": [
+          "counts",
+          "first_run"
+        ],
+        "title": "StoredOffers",
+        "description": "The offers stored, counted by the tab each is listed in, and whether the next run starts\nfrom scratch."
       },
       "TimeZoneRange": {
         "properties": {

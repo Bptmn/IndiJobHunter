@@ -604,16 +604,26 @@ class RunManager:
 
     def delete_all_data_while_idle(self, delete_data: Callable[[], None]) -> None:
         """Start again from zero: `delete_data` deletes everything of the user's while no run
-        goes, then the runs this process kept for the banner are forgotten. Held under the lock, so
-        no run starts meanwhile; `RunAlreadyActiveError` while a run goes, `ApiRestartingError`
-        while the process is about to restart. A deletion that fails forgets nothing."""
+        goes (`delete_while_idle`), then the runs this process kept for the banner are forgotten.
+        A deletion that fails forgets nothing."""
+
+        def delete_and_forget() -> None:
+            delete_data()
+            self._runs.clear()
+
+        self.delete_while_idle(delete_and_forget)
+
+    def delete_while_idle[T](self, delete: Callable[[], T]) -> T:
+        """Run `delete`, a deletion of the user's data, while no run goes, and return what it
+        returns. Held under the lock, so no run starts meanwhile;
+        `RunAlreadyActiveError` while a run goes, `ApiRestartingError` while the process is
+        about to restart."""
         with self._lock:
             if self._pausing:
                 raise ApiRestartingError()
             if self._active is not None:
                 raise RunAlreadyActiveError(self._active.run_id)
-            delete_data()
-            self._runs.clear()
+            return delete()
 
     def _drop_oldest_finished_runs(self) -> None:
         """Keep at most `max_kept_runs` records; runs in progress are never dropped."""

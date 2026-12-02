@@ -115,6 +115,39 @@ def is_archived(
     return found_at < now - timedelta(days=archive_after_days)
 
 
+def inbox_tab(
+    status: TrackingStatus,
+    found_at: datetime,
+    archived_at: datetime | None,
+    archive_after_days: int,
+    now: datetime,
+) -> InboxTab:
+    """The tab the offer is listed in: the archive (`is_archived`), else its status's."""
+    if is_archived(status, found_at, archived_at, archive_after_days, now):
+        return "archived"
+    return status
+
+
+def read_offer_tabs(
+    connection: psycopg.Connection[Any], archive_after_days: int, *, for_update: bool = False
+) -> dict[str, InboxTab]:
+    """The tab of every offer stored, by its id, whatever its score: the lowest score shown hides
+    none here. `for_update` locks the rows for the rest of `connection`'s transaction."""
+    rows = connection.execute(
+        f"""
+        select o.offer_id, o.tracking_status, {_FOUND_AT_SQL}, o.archived_at
+        from app.offers o
+        join app.runs r on r.run_id = o.first_run_id
+        {"for update of o" if for_update else ""}
+        """
+    ).fetchall()
+    now = datetime.now(UTC)
+    return {
+        offer_id: inbox_tab(status, found_at, archived_at, archive_after_days, now)
+        for offer_id, status, found_at, archived_at in rows
+    }
+
+
 class InboxOffer(BaseModel):
     """One offer as the inbox lists it: what decides at a glance, as stated or extracted."""
 

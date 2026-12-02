@@ -1,6 +1,6 @@
 """Inbox routes: the offers across runs with the user's tracking status, current or
 archived, one offer in full, the decision on an offer, the archive of an offer the user applied
-to, and the history of the runs.
+to, the offers stored by tab and their deletion, and the history of the runs.
 
 They read the user's results in the database.
 """
@@ -10,7 +10,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
-from indijobhunter.api.models import INVALID, NOT_FOUND, ErrorResponse, Responses
+from indijobhunter.api.data_reset import DatabaseBusyError
+from indijobhunter.api.models import BUSY, CONFLICT, INVALID, NOT_FOUND, ErrorResponse, Responses
+from indijobhunter.api.offer_deletion import StoredOffers, delete_offers, read_stored_offers
 from indijobhunter.api.services import Parameters, Services
 from indijobhunter.api.trace_links import offer_trace_url
 from indijobhunter.domain.items import RemotePolicy
@@ -24,6 +26,7 @@ from indijobhunter.reporting.inbox import (
     DurationChoice,
     Inbox,
     InboxFilters,
+    InboxTab,
     OfferDetail,
     OfferNotApplied,
     PayChoice,
@@ -213,6 +216,38 @@ def save_archived(offer_id: str, body: ArchiveUpdate, inbox: InboxStore) -> Trac
     if tracking is None:
         raise HTTPException(404, f"no offer {offer_id}")
     return tracking
+
+
+@router.get("/stored-offers", response_model=StoredOffers)
+def read_stored(inbox: InboxStore, parameters: Parameters) -> StoredOffers:
+    """Every offer stored, counted by the tab it is listed in, the lowest score shown hiding
+    none, and whether the next run is a first run (no source has read anything yet)."""
+    archive_after_days = parameters.load_settings().archive_after_days
+    return read_stored_offers(inbox.conninfo, archive_after_days)
+
+
+@router.delete("/stored-offers", response_model=StoredOffers, responses=CONFLICT | BUSY | INVALID)
+def delete_stored(
+    inbox: InboxStore,
+    parameters: Parameters,
+    services: Services,
+    tab: Annotated[
+        list[InboxTab],
+        Query(min_length=1, description="The tabs whose offers go, one at least."),
+    ],
+) -> StoredOffers:
+    """Delete the offers of these tabs with their decisions, what memory knows of them and every
+    source's cursor, so the next run reads back the days it is started with; once no offer is
+    left, the profile's whole memory. The profile, keywords, settings and the history of the runs
+    stay. Answers what is left. Refused while a run goes (stop it first), and unavailable,
+    nothing deleted, while another session of the database holds a table."""
+    archive_after_days = parameters.load_settings().archive_after_days
+    try:
+        return services.runs.delete_while_idle(
+            lambda: delete_offers(inbox.conninfo, tab, archive_after_days)
+        )
+    except DatabaseBusyError as exc:
+        raise HTTPException(503, "the database is busy: nothing was deleted, try again") from exc
 
 
 @router.get("/run-history", response_model=list[RunHistoryEntry], responses=INVALID)

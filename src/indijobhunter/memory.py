@@ -24,6 +24,12 @@ from indijobhunter.domain.triage import TriageSummary
 
 logger = logging.getLogger(__name__)
 
+# The kinds of what memory holds that a deletion of offers reaches (api/offer_deletion.py): the
+# offers seen, the keys that point to each, and where each source restarts.
+SEEN_OFFERS = "seen_offers"
+SEEN_KEYS = "seen_keys"
+SOURCE_CURSORS = "source_cursors"
+
 # The most seen offers read at once, in one query: memory holds the offers of the last 30 days,
 # some thousands. Never in pages: the store orders a search by its rows' write time, which the
 # offers of one run, written in one batch, share on Postgres, so pages read with an offset skip
@@ -68,14 +74,14 @@ class Memory:
     # Source cursors -----------------------------------------------------------------
 
     def get_cursor(self, source: str) -> datetime | None:
-        item = self._store.get(self._namespace("source_cursors"), source)
+        item = self._store.get(self._namespace(SOURCE_CURSORS), source)
         if item is None:
             return None
         return datetime.fromisoformat(item.value["value"])
 
     def set_cursor(self, source: str, value: datetime) -> None:
         self._store.put(
-            self._namespace("source_cursors"), source, {"value": value.isoformat()}, index=False
+            self._namespace(SOURCE_CURSORS), source, {"value": value.isoformat()}, index=False
         )
 
     # Seen offers --------------------------------------------------------------------
@@ -103,9 +109,9 @@ class Memory:
         old = [offer for offer in self._all_seen() if offer.last_seen_at < cutoff]
         owned_keys = [(offer.offer_id, key) for offer in old for key in offer.keys]
         pointed_to = self._offer_ids_of_keys([key for _, key in owned_keys])
-        ops: list[Op] = [PutOp(self._namespace("seen_offers"), o.offer_id, None) for o in old]
+        ops: list[Op] = [PutOp(self._namespace(SEEN_OFFERS), o.offer_id, None) for o in old]
         ops += [
-            PutOp(self._namespace("seen_keys"), key, None)
+            PutOp(self._namespace(SEEN_KEYS), key, None)
             for (offer_id, key), index in zip(owned_keys, pointed_to, strict=True)
             if index == offer_id
         ]
@@ -131,14 +137,14 @@ class Memory:
         for offer in offers:
             ops.append(
                 PutOp(
-                    self._namespace("seen_offers"),
+                    self._namespace(SEEN_OFFERS),
                     offer.offer_id,
                     offer.model_dump(mode="json"),
                     index=False,
                 )
             )
             ops.extend(
-                PutOp(self._namespace("seen_keys"), key, {"offer_id": offer.offer_id}, index=False)
+                PutOp(self._namespace(SEEN_KEYS), key, {"offer_id": offer.offer_id}, index=False)
                 for key in offer.keys
             )
         self._store.batch(ops)
@@ -198,7 +204,7 @@ class Memory:
 
     def _all_seen(self) -> list[SeenOffer]:
         """Every offer memory holds, each once."""
-        items = self._store.search(self._namespace("seen_offers"), limit=_MAX_SEEN_OFFERS)
+        items = self._store.search(self._namespace(SEEN_OFFERS), limit=_MAX_SEEN_OFFERS)
         if len(items) == _MAX_SEEN_OFFERS:
             logger.warning(
                 "memory holds %d seen offers or more: those past them are left out of the "
@@ -210,17 +216,17 @@ class Memory:
     def _offer_ids_of_keys(self, keys: list[str]) -> list[str | None]:
         """The id of the offer each key points to (None for an unknown key), read in one store
         call: on Postgres, each call is a round trip to the database."""
-        found = self._store.batch([GetOp(self._namespace("seen_keys"), key) for key in keys])
+        found = self._store.batch([GetOp(self._namespace(SEEN_KEYS), key) for key in keys])
         return [item.value["offer_id"] if isinstance(item, Item) else None for item in found]
 
     def _get_offer(self, offer_id: str) -> SeenOffer | None:
-        item = self._store.get(self._namespace("seen_offers"), offer_id)
+        item = self._store.get(self._namespace(SEEN_OFFERS), offer_id)
         return None if item is None else SeenOffer.model_validate(item.value)
 
     def _get_offers(self, offer_ids: list[str]) -> dict[str, SeenOffer]:
         """The records of those of ``offer_ids`` memory holds, read in one store call."""
         found = self._store.batch(
-            [GetOp(self._namespace("seen_offers"), offer_id) for offer_id in offer_ids]
+            [GetOp(self._namespace(SEEN_OFFERS), offer_id) for offer_id in offer_ids]
         )
         offers = [SeenOffer.model_validate(item.value) for item in found if isinstance(item, Item)]
         return {offer.offer_id: offer for offer in offers}

@@ -17,6 +17,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from indijobhunter import __version__
 from indijobhunter.api.limits import MAX_BODY_BYTES, MAX_SIGN_IN_BODY_BYTES, RequestRateLimit
 from indijobhunter.api.models import ConfigErrorResponse, ErrorResponse, LLMErrorResponse
+from indijobhunter.api.offer_deletion import RunGoingError
 from indijobhunter.api.routes import (
     cities,
     inbox,
@@ -180,6 +181,7 @@ def create_app(services: ApiServices, requests_per_minute: int | None = None) ->
     app.add_exception_handler(ProfileNotFoundError, _answer_not_found)
     app.add_exception_handler(RunNotFoundError, _answer_not_found)
     app.add_exception_handler(RunAlreadyActiveError, _answer_conflict)
+    app.add_exception_handler(RunGoingError, _answer_conflict)
     app.add_exception_handler(RunAlreadyOverError, _answer_conflict)
     app.add_exception_handler(RunnerError, _answer_conflict)
     app.add_exception_handler(LLMStepError, _answer_llm_step_failure)

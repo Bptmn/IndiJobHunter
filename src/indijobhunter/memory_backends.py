@@ -103,6 +103,17 @@ def delete_checkpoints_except(keep: Iterable[str]) -> list[str]:
     return stale
 
 
+# The advisory lock a run of a profile holds while it goes, keyed by the profile's memory key:
+# Postgres keys its locks by an integer, `RUN_LOCK_ID_SQL` makes it from `run_lock_name(key)`. A
+# deletion of offers takes it for its transaction (api/offer_deletion.py), so no run goes meanwhile.
+RUN_LOCK_ID_SQL = "hashtextextended(%s, 0)"
+
+
+def run_lock_name(key: str) -> str:
+    """The name the lock of the runs of the profile `key` is made from."""
+    return f"run:{key}"
+
+
 # How often a run taken up after a restart tries again for its profile's lock, which the process
 # it comes from holds until it has ended.
 LOCK_RETRY_SECONDS = 5.0
@@ -119,7 +130,7 @@ def hold_run_lock(key: str, wait_seconds: float = 0.0) -> Iterator[bool]:
     with Connection.connect(_database_url(), autocommit=True) as connection:
         while True:
             row = connection.execute(
-                "select pg_try_advisory_lock(hashtextextended(%s, 0))", (f"run:{key}",)
+                f"select pg_try_advisory_lock({RUN_LOCK_ID_SQL})", (run_lock_name(key),)
             ).fetchone()
             held = bool(row and row[0])
             if held or time.monotonic() >= deadline:

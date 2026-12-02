@@ -346,6 +346,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stored-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Stored
+         * @description Every offer stored, counted by the tab it is listed in, the lowest score shown hiding
+         *     none, and whether the next run is a first run (no source has read anything yet).
+         */
+        get: operations["read_stored_stored_offers_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Stored
+         * @description Delete the offers of these tabs with their decisions, what memory knows of them and every
+         *     source's cursor, so the next run reads back the days it is started with; once no offer is
+         *     left, the profile's whole memory. The profile, keywords, settings and the history of the runs
+         *     stay. Answers what is left. Refused while a run goes (stop it first), and unavailable,
+         *     nothing deleted, while another session of the database holds a table.
+         */
+        delete: operations["delete_stored_stored_offers_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/run-history": {
         parameters: {
             query?: never;
@@ -1743,6 +1772,25 @@ export interface components {
             fallback?: components["schemas"]["ModelSpec"] | null;
         };
         /**
+         * StoredOffers
+         * @description The offers stored, counted by the tab each is listed in, and whether the next run starts
+         *     from scratch.
+         */
+        StoredOffers: {
+            /**
+             * Counts
+             * @description Every offer stored, by the inbox's tab it is listed in; the lowest score shown hides none here.
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * First Run
+             * @description Whether no source has read anything yet (before the first run, or after a deletion of offers): the next run then reads back the days it is started with (`lookback_days` of `POST /runs`), every source from scratch.
+             */
+            first_run: boolean;
+        };
+        /**
          * TimeZoneRange
          * @description The time zones whose working hours the user can work in, as UTC offsets in hours: from
          *     UTC-1 to UTC+3 for someone in Paris who can also work UK or Gulf hours.
@@ -2733,6 +2781,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    read_stored_stored_offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredOffers"];
+                };
+            };
+        };
+    };
+    delete_stored_stored_offers_delete: {
+        parameters: {
+            query: {
+                /** @description The tabs whose offers go, one at least. */
+                tab: ("to_review" | "interested" | "applied" | "dismissed" | "archived")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredOffers"];
+                };
+            };
+            /** @description A run is in progress, or the API is restarting. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+            /** @description Another session holds the database: try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
