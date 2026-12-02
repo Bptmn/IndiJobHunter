@@ -814,7 +814,7 @@ export const en = {
           "Your profile, your offers, your decisions and the settings stay in the app's database, on the machine that runs it: your computer or your server. The app sends nothing to its authors.",
           "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer) and keyword generation (your profile and title words). The app asks only for model providers that keep nothing of these requests and never train on them.",
           "The sites receive only what their search needs: your keywords, and for some of them your places, the contracts or the work modes you accept. With your LinkedIn session, LinkedIn's searches are made as your account. With a proxy, its provider carries the requests that go through it.",
-          "If the app's .env file turns on tracing to LangSmith (off by default), what the AI reads and answers during a run goes there too. “Start again from zero”, at the foot of Settings, deletes everything the app holds about you.",
+          "If the app's .env file turns on tracing to LangSmith (off by default), what the AI reads and answers during a run goes there too. At the foot of Settings, “Delete offers” deletes the offers you choose with what the runs remembered of them, and “Start again from zero” deletes everything the app holds about you.",
         ],
       },
     ],

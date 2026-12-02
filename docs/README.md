@@ -294,7 +294,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **Parameters.** The profile, its keywords and the settings go through `PostgresParameterStore`, the database's `ParameterStore`, which stores of the settings only what differs from the defaults; a body is validated by the core's Pydantic models.
 - **Routes**, in `api/routes/`, error bodies and shared responses in `api/models.py`:
   - the parameters (`/profile`, `/profile/keywords`, keyword generation, the LinkedIn PDF import, `/settings`) and the onboarding;
-  - the runs (start, stop, the last run), the inbox and history (`/offers`, one offer, its tracking status, `/run-history`);
+  - the runs (start, stop, the last run), the inbox and history (`/offers`, one offer, its tracking status, the offers stored by tab and their deletion, `/stored-offers`, `/run-history`);
   - the sources, the models a step can use (`/models`), the language, time zone and version (`/me`), and starting again from zero (`DELETE /data`).
 - **The inbox is computed here**: `reporting/inbox.py` reads the offers, merges each one's facts (what the extraction read, else what the source stated), applies the filters and the order, and counts what each filter choice would show.
 - **A run's life.** `POST /runs` answers `202` once the graph starts, and `POST /runs/{run_id}/stop` ends a run at its next step:

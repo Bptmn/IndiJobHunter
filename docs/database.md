@@ -67,7 +67,7 @@ docker rm -f -v indijobhunter-test-db   # once done: the container and its volum
 
 (The `docker exec` may need a few seconds after the start, while Postgres initialises.)
 
-`tests/test_database_schema.py` checks the schema itself: its constraints, that every foreign key has its index, that a migration applies once, and that a database a newer version updated is refused before anything applies. The others run the parameter store, the results output, the inbox, the runs taken up after a restart, starting again from zero and the API signed in against it ([tests and checks](codebase.md#database-tests)). Several sessions may share the container: each run empties its tables, so two runs at once need two databases.
+`tests/test_database_schema.py` checks the schema itself: its constraints, that every foreign key has its index, that a migration applies once, and that a database a newer version updated is refused before anything applies. The others run the parameter store, the results output, the inbox, the runs taken up after a restart, deleting offers, starting again from zero and the API signed in against it ([tests and checks](codebase.md#database-tests)). Several sessions may share the container: each run empties its tables, so two runs at once need two databases.
 
 To run the app on a database of its own: the compose file ([deployment](deployment.md)); to work on the code: [working on the code](api.md#working-on-the-code).
 
@@ -77,25 +77,22 @@ The Settings page's last section deletes everything the app holds about its user
 
 Locally, `./start.sh` asks the same when the database holds a profile, and `reset` typed at its question deletes the whole volume instead (`docker compose down -v`), which the next start creates again with the same password of `.env` ([first start](deployment.md#first-start)).
 
-## Emptying the results and memory
+## Deleting offers
 
-To start the profile again from nothing while keeping it (no offer seen, every source reading back the last day), delete its results, then its memory. The profile itself, its keywords and the settings stay; to delete them too, [start again from zero](#starting-again-from-zero). Run the statements as the database's owner (`docker compose exec db psql -U indijobhunter -d indijobhunter`, [above](#access)), after a [backup](deployment.md#backups) if the data may be wanted again. No run may be in progress: none in the interface's banner, and no advisory lock held in the database (a run holds one on its memory key while it goes):
+The Settings page's "Delete offers" deletes the offers of the inbox's tabs the user ticks, through `DELETE /stored-offers` ([API](api.md#inbox-and-history)), and keeps the profile, its keywords, the settings and the history of the runs: the user starts again from a clean inbox, every site reading back the days they then choose ([interface](interface.md#screens)). `delete_offers` (`api/offer_deletion.py`), in one transaction:
+
+- deletes from `app.offers` the offers of those tabs, each offer's tab read as the inbox reads it (`read_offer_tabs` in `reporting/inbox.py`), the lowest score shown hiding none;
+- deletes from `langgraph.store` the record of each (prefix `profile.seen_offers`, keyed by its id) and the keys that point to it (`profile.seen_keys`, whose value names it), so a run that reads one again judges it as new rather than as already seen;
+- deletes every source's cursor (`profile.source_cursors`): the next run reads back the days it is started with (`lookback_days` of `POST /runs`), every source from scratch, and the offers left stay known, so reading them again costs nothing;
+- and, once no offer is left, every item of the profile's memory (prefix `profile.%`): the offers a run excluded, what each source read its window with and the summary of the triage too, as on the first day.
+
+The summary of the triage needs nothing more after a partial deletion: drawn from the decisions of the last two weeks, it is drawn again at the next run when deleted decisions were among them ([the summary](run-graph.md#the-summary-of-the-triage)). `app.runs` stays: the history keeps its costs, and the day's run, still recorded, keeps a restart of the API from starting the daily run again ([the daily run](api.md#the-daily-run)). `GET /stored-offers` counts every offer stored by tab, for the dialog, and says whether any source holds a cursor (`first_run` when none does), which the inbox reads to offer a fresh start.
+
+No run may go meanwhile, as it would write memory and offers just deleted. The route runs the deletion under the run manager's lock (`RunManager.delete_while_idle`), so no run of the process starts, and the transaction first takes the runs' advisory lock (`pg_try_advisory_xact_lock` on `run_lock_name`, `memory_backends.py`), which a run of another process (one taken up after a restart) holds while it goes: held, nothing is deleted and the API answers `409`. A table another session holds for more than `LOCK_WAIT` leaves everything as it was, as when starting again from zero. To see by hand whether a run holds its lock, as the database's owner ([above](#access)):
 
 ```sql
 select count(*) from pg_locks
-where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database());   -- must be 0
-```
-
-Then, in one transaction:
-
-```sql
-begin;
--- Offers, with their decisions (they reference the runs that wrote them), then runs.
-delete from app.offers;
-delete from app.runs;
--- The profile's memory: the store's items sit under namespaces that start with its key.
-delete from langgraph.store where prefix like 'profile.%';
-commit;
+where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database());   -- 0: no run goes
 ```
 
 A run's checkpoints need no statement: they go when it ends, and the API deletes at start those of any run it does not take up.

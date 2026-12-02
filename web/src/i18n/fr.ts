@@ -791,7 +791,7 @@ export const fr: Messages = {
           "Ton profil, tes offres, tes décisions et les paramètres restent dans la base de données de l’app, sur la machine qui la fait tourner : ton ordinateur ou ton serveur. L’app n’envoie rien à ses auteurs.",
           "Pour lire et noter les offres, l’IA reçoit le texte de chaque offre et ce dont elle a besoin de ton profil (qui tu es, ce que tu cherches et évites, et pour la note tes choix récents), via OpenRouter. De même, quand tu t’en sers, pour l’import LinkedIn (tout le texte de ton PDF, coordonnées comprises, que l’IA a pour consigne de laisser hors de sa réponse) et la génération de mots-clés (ton profil et les mots du titre). L’app ne demande que des fournisseurs de modèles qui ne gardent rien de ces requêtes et ne s’en servent jamais pour s’entraîner.",
           "Les sites ne reçoivent que ce dont leur recherche a besoin : tes mots-clés, et pour certains tes lieux, les contrats ou les modes de travail que tu acceptes. Avec ta session LinkedIn, les recherches de LinkedIn se font en ton nom. Avec un proxy, son fournisseur transporte les requêtes qui passent par lui.",
-          "Si le fichier .env de l’app active le traçage vers LangSmith (désactivé par défaut), ce que l’IA lit et répond pendant un passage y va aussi. « Repartir de zéro », en bas de Paramètres, supprime tout ce que l’app garde sur toi.",
+          "Si le fichier .env de l’app active le traçage vers LangSmith (désactivé par défaut), ce que l’IA lit et répond pendant un passage y va aussi. En bas de Paramètres, « Effacer les offres » supprime les offres que tu choisis avec ce que les passages en ont retenu, et « Repartir de zéro » supprime tout ce que l’app garde sur toi.",
         ],
       },
     ],
