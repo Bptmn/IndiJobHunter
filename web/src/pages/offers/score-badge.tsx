@@ -5,8 +5,8 @@ import { useMessages } from "@/i18n";
 // grade: from HIGH_SCORE the badge is filled; from MID_SCORE it is still worth a look.
 type ScoreBand = "high" | "mid" | "low";
 
-export const HIGH_SCORE = 80;
-export const MID_SCORE = 60;
+const HIGH_SCORE = 80;
+const MID_SCORE = 60;
 
 function scoreBand(score: number): ScoreBand {
   if (score >= HIGH_SCORE) return "high";
