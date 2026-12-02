@@ -89,6 +89,9 @@ export const en = {
     atLeast: (amount: string) => `≥ ${amount}`,
     atMost: (amount: string) => `≤ ${amount}`,
     hourlyRate: (rate: string, currency: string) => `${rate} ${currency}/h`,
+    // A pay per month, and what it pays a day over the working days of a month.
+    monthlyPay: (pay: string, currency: string) => `${pay} ${currency}/month`,
+    monthlyPayAndRate: (pay: string, rate: string, currency: string) => `${pay} ${currency}/month, ≈ ${rate} ${currency}/day`,
     fixedPrice: (budget: string, currency: string) => `Fixed price ${budget} ${currency}`,
     // A fixed price's estimated work, and what it pays a day over the fewest days.
     effortDays: (days: string) => `${days} days of work`,
@@ -105,6 +108,7 @@ export const en = {
     labels: {
       dailyRate: "Daily rate",
       hourlyRate: "Hourly rate",
+      monthlyPay: "Monthly pay",
       fixedPrice: "Fixed price",
       effort: "Estimated work",
       workMode: "Work mode",
@@ -148,7 +152,7 @@ export const en = {
       unknown: "Not stated",
     },
     pays: {
-      rate: "Daily or hourly rate",
+      rate: "Daily, hourly or monthly rate",
       fixed_price: "Fixed price",
       unknown: "Not stated",
     },
@@ -451,7 +455,7 @@ export const en = {
     payDescription: "An offer paid below your minimum is set aside.",
     minDailyRate: "Minimum daily rate",
     minDailyRateHint:
-      "An offer whose daily rate, even at the top of its range, is lower is set aside. A rate in dollars or pounds is converted to euros, an hourly rate counted over an 8-hour day. A fixed price is set aside too when, spread over the days its work takes, it pays less. An offer without a rate is kept. Empty: no minimum.",
+      "An offer whose daily rate, even at the top of its range, is lower is set aside. A rate in dollars or pounds is converted to euros, an hourly rate counted over an 8-hour day, a monthly pay over 20 working days. A fixed price is set aside too when, spread over the days its work takes, it pays less. An offer without a rate is kept. Empty: no minimum.",
     dailyRateUnit: "€/day",
     minProjectBudget: "Minimum fixed-price budget",
     minProjectBudgetHint: "A fixed-price project whose highest budget is lower or equal is set aside; a budget in dollars or pounds is converted to euros. Empty: no minimum.",

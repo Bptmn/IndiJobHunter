@@ -16,6 +16,7 @@ from psycopg.rows import class_row, dict_row
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
 from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
+from indijobhunter.domain.money import monthly_pay_per_day
 from indijobhunter.domain.output import QualifiedOffer, Requirement, RunSummary
 from indijobhunter.domain.triage import DismissalReason
 from indijobhunter.sinks.postgres_results import RunTrigger, StoredRunState
@@ -148,6 +149,40 @@ def read_offer_tabs(
     }
 
 
+def _budget_and_monthly_pay(offer: QualifiedOffer) -> dict[str, Any]:
+    """The inbox's budget and monthly pay fields of `offer`.
+
+    The extraction holds the source's budget laid over the text's, and none once the text says
+    the pay is monthly (`analysis/extract.py`). An offer stored before the extraction read a
+    budget has neither a budget nor a monthly pay there: its source's budget is shown."""
+    facts, extracted = offer.candidate.facts, offer.extracted
+    monthly = (extracted.monthly_pay_min, extracted.monthly_pay_max) if extracted else (None, None)
+    if extracted is not None and any(bound is not None for bound in monthly):
+        per_day = monthly_pay_per_day(extracted)
+        return {
+            "budget_min": None,
+            "budget_max": None,
+            "monthly_pay_min": monthly[0],
+            "monthly_pay_max": monthly[1],
+            "monthly_pay_currency": extracted.monthly_pay_currency,
+            "monthly_pay_per_day_min": per_day[0],
+            "monthly_pay_per_day_max": per_day[1],
+        }
+    if extracted is not None and (
+        extracted.budget_min is not None or extracted.budget_max is not None
+    ):
+        return {
+            "budget_min": extracted.budget_min,
+            "budget_max": extracted.budget_max,
+            "budget_currency": extracted.budget_currency,
+        }
+    return {
+        "budget_min": facts.budget_min,
+        "budget_max": facts.budget_max,
+        "budget_currency": facts.currency,
+    }
+
+
 class InboxOffer(BaseModel):
     """One offer as the inbox lists it: what decides at a glance, as stated or extracted."""
 
@@ -166,10 +201,20 @@ class InboxOffer(BaseModel):
     hourly_rate_min: float | None = None
     hourly_rate_max: float | None = None
     hourly_rate_currency: str | None = None
+    # A fixed price: the source's budget, else the one the text states; None for an offer paid by
+    # the month, which its source may list as a fixed price.
     budget_min: float | None
     budget_max: float | None
     # ISO 4217 code of the budget; None for euros.
     budget_currency: str | None = None
+    # A pay per month the text states, and what it pays a day over the working days of a month,
+    # the figure the minimum daily rate reads; no figure a day for an employee's salary
+    # (`domain/money.py`).
+    monthly_pay_min: float | None = None
+    monthly_pay_max: float | None = None
+    monthly_pay_currency: str | None = None
+    monthly_pay_per_day_min: float | None = None
+    monthly_pay_per_day_max: float | None = None
     duration: str | None
     # How long the mission lasts, stated by its source or read in its text; None when unknown.
     mission_duration: MissionDuration | None = None
@@ -221,9 +266,7 @@ class InboxOffer(BaseModel):
             hourly_rate_min=extracted.hourly_rate_min if extracted else None,
             hourly_rate_max=extracted.hourly_rate_max if extracted else None,
             hourly_rate_currency=extracted.hourly_rate_currency if extracted else None,
-            budget_min=facts.budget_min,
-            budget_max=facts.budget_max,
-            budget_currency=facts.currency,
+            **_budget_and_monthly_pay(offer),
             duration=extracted.duration_text if extracted else None,
             mission_duration=(extracted.duration if extracted else None) or facts.duration,
             remote_policy=remote_policy,
@@ -270,6 +313,8 @@ class InboxOffer(BaseModel):
                 self.daily_rate_max,
                 self.hourly_rate_min,
                 self.hourly_rate_max,
+                self.monthly_pay_min,
+                self.monthly_pay_max,
             )
         )
         fixed_price = self.budget_min is not None or self.budget_max is not None

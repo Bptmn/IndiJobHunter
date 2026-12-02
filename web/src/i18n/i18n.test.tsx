@@ -44,6 +44,9 @@ describe("the languages of the interface", () => {
     expect([hourly.text, hourly.label]).toEqual(["40–55 £/h", "Hourly rate"]); // in place of the budget
     expect(formatPay({ budget_min: 900, budget_max: 1500, budget_currency: "USD" }).text).toBe("Fixed price 900–1,500 $");
     expect(formatPay({ budget_max: 4000 }).text).toBe("Fixed price ≤ 4,000 €"); // euros without a currency
+    const monthly = { monthly_pay_min: 2500, monthly_pay_max: 2500, monthly_pay_currency: "USD", monthly_pay_per_day_min: 125, monthly_pay_per_day_max: 125 };
+    expect([formatPay(monthly).text, formatPay(monthly).label]).toEqual(["2,500 $/month, ≈ 125 $/day", "Monthly pay"]);
+    expect(formatPay({ monthly_pay_max: 4000 }).text).toBe("≤ 4,000 €/month"); // a salary pays no figure a day
     const effort = { counted: "Two integrations.", effort_days_min: 20, effort_days_max: 35 };
     expect(formatEffort(effort, 3000, "USD")).toBe("20–35 days of work, ≈ 150 $/day"); // over the fewest days
     expect(formatEffort({ ...effort, effort_days_min: null, effort_days_max: null }, 3000, "USD")).toBeNull();
@@ -58,6 +61,7 @@ describe("the languages of the interface", () => {
     expect(formatUsd(0.25)).toMatch(/^0,25\s\$$/); // a narrow no-break space before the sign
     expect(formatDay("2026-10-22T10:00:00Z", new Date("2026-11-04T10:00:00Z"))).toBe("22 oct.");
     expect(formatEffort({ counted: "", effort_days_min: 7.5, effort_days_max: 15 }, 3000, null)).toBe("7,5–15 jours de travail, ≈ 400 €/jour");
+    expect(formatPay({ monthly_pay_max: 9000, monthly_pay_per_day_max: 450 }).text).toMatch(/^≤ 9\s000 €\/mois, ≈ 450 €\/jour$/);
   });
 
   it("saves this browser's language when the user has not chosen yet", async () => {

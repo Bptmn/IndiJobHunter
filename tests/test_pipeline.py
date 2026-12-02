@@ -1002,6 +1002,154 @@ def test_a_failed_estimate_is_an_error_with_the_costs_so_far(profile: Profile) -
     assert [cost.step for cost in result.costs] == ["extract", "effort"]
 
 
+# --- a pay read in the text -----------------------------------------------------------------
+
+
+def _reads(**pay: object) -> Handler:
+    """An extraction that reads this pay in the text, and nothing else of note."""
+
+    def handler(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
+        return ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.FULL_REMOTE), **pay)
+
+    return handler
+
+
+def _upwork_job(budget: float | None = None) -> OfferInProgress:
+    """A job of a site whose amounts are in dollars, listed in full, with a fixed price or none."""
+    return _with_budget(budget, currency="USD")
+
+
+def test_a_budget_only_in_the_text_is_held_to_the_minimum_budget(profile: Profile) -> None:
+    profile = profile.model_copy(update={"min_project_budget": 1500, "min_daily_rate": None})
+    llm = _llm(extract=_reads(budget_min=1000, budget_max=1200))
+    result = qualify_offer(_upwork_job(), profile, llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.EXCLUDED
+    assert result.excluded_at == FilterStage.BUDGET
+    assert result.extracted is not None
+    assert result.extracted.budget_currency == "USD"  # the site's currency
+    assert _steps(llm) == ["extract"]
+
+
+def test_a_budget_in_the_text_of_a_summary_whose_page_was_not_read_never_excludes(
+    profile: Profile,
+) -> None:
+    profile = profile.model_copy(update={"min_project_budget": 1500, "min_daily_rate": 400})
+    offer = _upwork_job()
+    summary_only = offer.candidate.model_copy(update={"has_full_details": False})
+    llm = _llm(extract=_reads(budget_max=500), overrides={"effort": _effort(100.0)})
+    result = qualify_offer(
+        offer.model_copy(update={"candidate": summary_only}), profile, llm, "run-1", RELEVANCE
+    )
+    assert result.status == OfferStatus.QUALIFIED
+    assert "effort" not in _steps(llm)
+
+
+def test_a_budget_in_the_text_beside_a_rate_the_source_states_is_no_fixed_price(
+    profile: Profile,
+) -> None:
+    profile = profile.model_copy(update={"min_project_budget": 1500, "min_daily_rate": 400})
+    llm = _llm(extract=_reads(budget_max=500), overrides={"effort": _effort(100.0)})
+    result = qualify_offer(
+        _with_budget(None, currency="USD", hourly_rate=80.0), profile, llm, "run-1", RELEVANCE
+    )
+    assert result.status == OfferStatus.QUALIFIED
+    assert "effort" not in _steps(llm)
+
+
+def test_a_budget_only_in_the_text_is_held_to_the_minimum_daily_rate_over_its_days(
+    profile: Profile,
+) -> None:
+    # "$1,500-$2,500": the top, about 2,256 euros, over the fewest 10 days pays under 400 a day.
+    llm = _llm(
+        extract=_reads(budget_min=1500, budget_max=2500), overrides={"effort": _effort(10.0, 15.0)}
+    )
+    result = qualify_offer(_upwork_job(), _rate_floor(profile), llm, "run-1", RELEVANCE)
+    assert result.excluded_at == FilterStage.FIXED_PRICE_RATE
+    assert _steps(llm) == ["extract", "effort"]
+
+
+def test_the_source_s_budget_prevails_over_the_text_s(profile: Profile) -> None:
+    # Over 10 days, the source's 3,000 euros pay 300 a day; the text's 10,000 would pay 1,000.
+    llm = _llm(
+        extract=_reads(budget_max=10_000, budget_currency="EUR"),
+        overrides={"effort": _effort(10.0)},
+    )
+    result = qualify_offer(_with_budget(3000.0), _rate_floor(profile), llm, "run-1", RELEVANCE)
+    assert result.excluded_at == FilterStage.FIXED_PRICE_RATE
+
+
+def test_a_monthly_pay_listed_as_a_fixed_price_under_the_minimum_budget_stops_at_the_pre_filter(
+    profile: Profile,
+) -> None:
+    # The text is not read yet: the source's amount is held to the minimum budget, as a budget.
+    profile = profile.model_copy(update={"min_project_budget": 1500})
+    result = pre_filter_offer(_upwork_job(1000.0).candidate, "offer-1", profile, "run-1")
+    assert result is not None
+    assert result.excluded_at == FilterStage.BUDGET
+
+
+def test_a_monthly_pay_listed_as_a_fixed_price_is_held_to_the_minimum_daily_rate(
+    profile: Profile,
+) -> None:
+    # $2,500 a month, which the source listed as a fixed price: $125 a day over 20 days.
+    llm = _llm(
+        extract=_reads(monthly_pay_min=2500, monthly_pay_max=2500),
+        overrides={"effort": _effort(None)},
+    )
+    result = qualify_offer(_upwork_job(2500.0), _rate_floor(profile), llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.EXCLUDED
+    assert result.excluded_at == FilterStage.DAILY_RATE
+    assert _steps(llm) == ["extract"]  # no fixed price, so no estimate
+
+
+@pytest.mark.parametrize(
+    ("monthly", "currency", "excluded"),
+    [
+        (7900.0, "EUR", True),  # 395 a day over 20 working days
+        (8000.0, "EUR", False),  # exactly 400 a day: the minimum is reached
+        (9000.0, None, False),  # 450 a day, in euros when no currency is stated
+        (7900.0 * UNITS_PER_EURO["USD"], "USD", True),  # converted before the comparison
+        (8100.0 * UNITS_PER_EURO["USD"], "USD", False),
+        (1.0, "CHF", False),  # a currency the project does not convert
+    ],
+)
+def test_a_monthly_pay_is_compared_with_the_minimum_over_twenty_working_days(
+    profile: Profile, monthly: float, currency: str | None, excluded: bool
+) -> None:
+    llm = _llm(extract=_reads(monthly_pay_max=monthly, monthly_pay_currency=currency))
+    result = qualify_offer(
+        OfferInProgress(offer_id="offer-1", candidate=_candidate(), relevance=KEPT),
+        _rate_floor(profile),
+        llm,
+        "run-1",
+        RELEVANCE,
+    )
+    assert (result.excluded_at == FilterStage.DAILY_RATE) is excluded
+    assert "effort" not in _steps(llm)
+
+
+def test_a_monthly_pay_gives_way_to_a_daily_or_hourly_rate(profile: Profile) -> None:
+    # The text's daily rate is compared, not its monthly figure.
+    llm = _llm(extract=_reads(daily_rate_max=500, monthly_pay_max=4000))
+    offer = OfferInProgress(offer_id="offer-1", candidate=_candidate(), relevance=KEPT)
+    result = qualify_offer(offer, _rate_floor(profile), llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.QUALIFIED
+    # A floor alone on the hourly rate excludes nothing, whatever the monthly figure.
+    assert not rate_too_low(
+        400, hourly_rate=(20, None), monthly_pay_a_day=(100, 100), monthly_currency="EUR"
+    )
+
+
+def test_an_employee_s_monthly_salary_is_not_held_to_the_minimum_daily_rate(
+    profile: Profile,
+) -> None:
+    profile = _rate_floor(profile).model_copy(update={"contract_types": list(ContractType)})
+    llm = _llm(extract=_reads(monthly_pay_max=4000, contract_types=[ContractType.PERMANENT]))
+    offer = OfferInProgress(offer_id="offer-1", candidate=_candidate(), relevance=KEPT)
+    result = qualify_offer(offer, profile, llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.QUALIFIED
+
+
 # --- daily rate -----------------------------------------------------------------------------
 
 

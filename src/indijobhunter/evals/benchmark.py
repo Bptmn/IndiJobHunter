@@ -292,6 +292,8 @@ EXTRACTED_FIELDS: dict[str, Callable[[ExtractedOffer, ExtractedOffer], bool]] = 
     "daily_rate_max": lambda r, c: _same_rate(r.daily_rate_max, c.daily_rate_max),
     "hourly_rate_min": lambda r, c: _same_rate(r.hourly_rate_min, c.hourly_rate_min),
     "hourly_rate_max": lambda r, c: _same_rate(r.hourly_rate_max, c.hourly_rate_max),
+    "monthly_pay_max": lambda r, c: _same_rate(r.monthly_pay_max, c.monthly_pay_max),
+    "budget_max": lambda r, c: _same_rate(r.budget_max, c.budget_max),
     "time_zone": lambda r, c: _same_time_zone(r.time_zone, c.time_zone),
     "language": lambda r, c: (r.language or "").casefold() == (c.language or "").casefold(),
 }

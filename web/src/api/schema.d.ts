@@ -727,6 +727,36 @@ export interface components {
             hourly_rate_max?: number | null;
             /** Hourly Rate Currency */
             hourly_rate_currency?: string | null;
+            /**
+             * Budget Min
+             * @description The lowest or only price of the fixed-price work, or null.
+             */
+            budget_min?: number | null;
+            /**
+             * Budget Max
+             * @description The highest or only price of the fixed-price work, or null.
+             */
+            budget_max?: number | null;
+            /**
+             * Budget Currency
+             * @description The ISO 4217 code of that price, or null.
+             */
+            budget_currency?: string | null;
+            /**
+             * Monthly Pay Min
+             * @description The lowest or only pay per month, or null.
+             */
+            monthly_pay_min?: number | null;
+            /**
+             * Monthly Pay Max
+             * @description The highest or only pay per month, or null.
+             */
+            monthly_pay_max?: number | null;
+            /**
+             * Monthly Pay Currency
+             * @description The ISO 4217 code of that monthly pay, or null.
+             */
+            monthly_pay_currency?: string | null;
             /** Stack */
             stack?: string[];
             /** Contract Types */
@@ -923,6 +953,16 @@ export interface components {
             budget_max: number | null;
             /** Budget Currency */
             budget_currency?: string | null;
+            /** Monthly Pay Min */
+            monthly_pay_min?: number | null;
+            /** Monthly Pay Max */
+            monthly_pay_max?: number | null;
+            /** Monthly Pay Currency */
+            monthly_pay_currency?: string | null;
+            /** Monthly Pay Per Day Min */
+            monthly_pay_per_day_min?: number | null;
+            /** Monthly Pay Per Day Max */
+            monthly_pay_per_day_max?: number | null;
             /** Duration */
             duration: string | null;
             mission_duration?: components["schemas"]["MissionDuration"] | null;

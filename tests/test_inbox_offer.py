@@ -109,3 +109,61 @@ def test_a_budget_keeps_its_currency() -> None:
         ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN)),
     )
     assert InboxOffer.of(in_euros, "to_review").budget_currency is None
+
+
+def test_a_budget_the_text_states_is_shown_when_the_source_states_none() -> None:
+    offer = _offer(
+        SourceFacts(currency="USD"),
+        ExtractedOffer(
+            budget_min=1500, budget_max=2500, work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN)
+        ),
+    )
+    inbox_offer = InboxOffer.of(offer, "to_review")
+    assert (inbox_offer.budget_min, inbox_offer.budget_max) == (1500, 2500)
+    assert inbox_offer.budget_currency == "USD"
+    assert inbox_offer.is_paid("fixed_price")
+
+
+def test_a_monthly_pay_is_shown_with_what_it_pays_a_day_instead_of_a_fixed_price() -> None:
+    # The source lists the monthly pay as a fixed price; the text says it is paid per month.
+    offer = _offer(
+        SourceFacts(currency="USD", budget_min=2500, budget_max=2500),
+        ExtractedOffer(
+            monthly_pay_min=2500,
+            monthly_pay_max=2500,
+            work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN),
+        ),
+    )
+    inbox_offer = InboxOffer.of(offer, "to_review")
+    assert (inbox_offer.budget_min, inbox_offer.budget_max) == (None, None)
+    assert (inbox_offer.monthly_pay_max, inbox_offer.monthly_pay_currency) == (2500, "USD")
+    assert inbox_offer.monthly_pay_per_day_max == 125
+    assert inbox_offer.is_paid("rate")
+    assert not inbox_offer.is_paid("fixed_price")
+
+
+def test_an_employee_s_monthly_salary_pays_no_figure_a_day() -> None:
+    offer = _offer(
+        SourceFacts(),
+        ExtractedOffer(
+            monthly_pay_max=4000,
+            contract_types=[ContractType.PERMANENT],
+            work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN),
+        ),
+    )
+    inbox_offer = InboxOffer.of(offer, "to_review")
+    assert inbox_offer.monthly_pay_max == 4000
+    assert inbox_offer.monthly_pay_per_day_max is None
+
+
+def test_an_offer_stored_before_the_extraction_read_a_budget_shows_its_source_s() -> None:
+    # Its extraction has no budget field: the source's budget stays the one shown.
+    offer = _offer(
+        SourceFacts(currency="USD", budget_max=1500),
+        ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN)),
+    )
+    assert offer.extracted is not None
+    stored = offer.model_copy(
+        update={"extracted": offer.extracted.model_copy(update={"budget_max": None})}
+    )
+    assert InboxOffer.of(stored, "to_review").budget_max == 1500

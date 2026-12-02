@@ -33,7 +33,8 @@ def merge_facts(extracted: ExtractedOffer, candidate: OfferCandidate) -> Extract
 
     The source's key facts usually describe the end client, where the text often presents an
     intermediary (an ESN, a recruiter, a platform): a place named in the text never replaces the
-    source's locality. The extraction only fills what the source leaves out.
+    source's locality. The extraction only fills what the source leaves out, with two exceptions:
+    the language, and the period of a pay the text tells (`_merged_pay`).
     """
     facts = candidate.facts
     updates: dict[str, Any] = {}
@@ -43,26 +44,7 @@ def merge_facts(extracted: ExtractedOffer, candidate: OfferCandidate) -> Extract
         work_mode.remote_policy = facts.remote_policy
     if facts.country is not None:
         work_mode.country = facts.country
-    # A rate the source states replaces both rates read in the text, so a daily figure the text
-    # mentions in passing never outweighs the hourly rate the site states (or the reverse).
-    currency = facts.currency or "EUR"
-    daily = (facts.daily_rate_min, facts.daily_rate_max)
-    hourly = (facts.hourly_rate_min, facts.hourly_rate_max)
-    if any(bound is not None for bound in (*daily, *hourly)):
-        updates.update(
-            daily_rate_min=daily[0],
-            daily_rate_max=daily[1],
-            daily_rate_currency=currency if any(b is not None for b in daily) else None,
-            hourly_rate_min=hourly[0],
-            hourly_rate_max=hourly[1],
-            hourly_rate_currency=currency if any(b is not None for b in hourly) else None,
-        )
-    elif facts.currency:
-        # The text's own rate, written without its currency, is in the site's currency.
-        if extracted.daily_rate_currency is None and extracted.daily_rate_max is not None:
-            updates["daily_rate_currency"] = facts.currency
-        if extracted.hourly_rate_currency is None and extracted.hourly_rate_max is not None:
-            updates["hourly_rate_currency"] = facts.currency
+    updates.update(_merged_pay(extracted, facts))
     updates["client"] = _stripped_or_none(facts.company) or extracted.client
     if facts.skills:
         merged: dict[str, str] = {}
@@ -72,7 +54,7 @@ def merge_facts(extracted: ExtractedOffer, candidate: OfferCandidate) -> Extract
         updates["stack"] = list(merged.values())
     if facts.contract_types:
         updates["contract_types"] = list(dict.fromkeys(facts.contract_types))
-    # The one exception: a source's language is often its site's (Codeur's is always French),
+    # An exception: a source's language is often its site's (Codeur's is always French),
     # while the text shows the language the offer is written in.
     if facts.language and not extracted.language:
         updates["language"] = facts.language
@@ -87,6 +69,63 @@ def merge_facts(extracted: ExtractedOffer, candidate: OfferCandidate) -> Extract
     )
 
     return extracted.model_copy(update={**updates, "work_mode": work_mode})
+
+
+def _merged_pay(extracted: ExtractedOffer, facts: SourceFacts) -> dict[str, Any]:
+    """The offer's pay fields once the source's pay is laid over the text's, as `merge_facts`
+    updates them.
+
+    - A rate the source states (daily or hourly) replaces every rate read in the text, the
+      monthly pay included, and the text's budget, so a figure the text mentions in passing (a
+      first milestone's price) never outweighs the rate the site states.
+    - A budget the source states replaces the text's.
+    - A monthly pay read in the text makes the offer one paid by the month, not a fixed price:
+      its budget is dropped, the source's included. A site that offers only hourly and
+      fixed-price jobs (Upwork) lists a monthly pay as a fixed price; its field holds the amount,
+      and only the text tells the period (docs/decisions.md, "What a source states prevails over
+      the text").
+    - An amount the text writes without its currency is in the site's currency.
+    """
+    updates: dict[str, Any] = {}
+    currency = facts.currency or "EUR"
+    daily = (facts.daily_rate_min, facts.daily_rate_max)
+    hourly = (facts.hourly_rate_min, facts.hourly_rate_max)
+    if any(bound is not None for bound in (*daily, *hourly)):
+        updates.update(
+            daily_rate_min=daily[0],
+            daily_rate_max=daily[1],
+            daily_rate_currency=currency if any(b is not None for b in daily) else None,
+            hourly_rate_min=hourly[0],
+            hourly_rate_max=hourly[1],
+            hourly_rate_currency=currency if any(b is not None for b in hourly) else None,
+            monthly_pay_min=None,
+            monthly_pay_max=None,
+            monthly_pay_currency=None,
+            budget_min=None,
+            budget_max=None,
+            budget_currency=None,
+        )
+    elif facts.currency:
+        for low, high, code in (
+            (extracted.daily_rate_min, extracted.daily_rate_max, "daily_rate_currency"),
+            (extracted.hourly_rate_min, extracted.hourly_rate_max, "hourly_rate_currency"),
+            (extracted.monthly_pay_min, extracted.monthly_pay_max, "monthly_pay_currency"),
+            (extracted.budget_min, extracted.budget_max, "budget_currency"),
+        ):
+            if (low is not None or high is not None) and getattr(extracted, code) is None:
+                updates[code] = facts.currency
+    source_rate = "monthly_pay_max" in updates
+    if not source_rate and (
+        extracted.monthly_pay_min is not None or extracted.monthly_pay_max is not None
+    ):
+        updates.update(budget_min=None, budget_max=None, budget_currency=None)
+    elif facts.budget_min is not None or facts.budget_max is not None:
+        updates.update(
+            budget_min=facts.budget_min,
+            budget_max=facts.budget_max,
+            budget_currency=facts.currency,
+        )
+    return updates
 
 
 # Words that mention remote work ("full TT" included), searched in folded text: an offer using any

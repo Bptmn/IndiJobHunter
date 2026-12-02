@@ -68,8 +68,9 @@ type Pay = { text: string | null; label: string };
 
 /**
  * "650 €/day", "600–700 £/day", "≤ 400 €/day", an hourly rate "45 €/h" when the offer states no
- * daily one, or the fixed-price budget "Fixed price 4,000 €" or "Fixed price 1,500 $" (text null
- * when not stated), with the name of what it is: a daily rate, an hourly rate or a fixed price.
+ * daily one, a monthly pay with what it pays a day "2,500 $/month, ≈ 125 $/day", or the
+ * fixed-price budget "Fixed price 4,000 €" or "Fixed price 1,500 $" (text null when not stated),
+ * with the name of what it is: a daily rate, an hourly rate, a monthly pay or a fixed price.
  */
 export function formatPay(offer: {
   daily_rate_min?: number | null;
@@ -78,6 +79,11 @@ export function formatPay(offer: {
   hourly_rate_min?: number | null;
   hourly_rate_max?: number | null;
   hourly_rate_currency?: string | null;
+  monthly_pay_min?: number | null;
+  monthly_pay_max?: number | null;
+  monthly_pay_currency?: string | null;
+  monthly_pay_per_day_min?: number | null;
+  monthly_pay_per_day_max?: number | null;
   budget_min?: number | null;
   budget_max?: number | null;
   budget_currency?: string | null;
@@ -91,6 +97,18 @@ export function formatPay(offer: {
   }
   const hourly = range(offer.hourly_rate_min, offer.hourly_rate_max);
   if (hourly) return { text: messages.facts.hourlyRate(hourly, currencySymbol(offer.hourly_rate_currency)), label: labels.hourlyRate };
+  const monthly = range(offer.monthly_pay_min, offer.monthly_pay_max);
+  if (monthly) {
+    const currency = currencySymbol(offer.monthly_pay_currency);
+    // What it pays a day, the figure the minimum daily rate reads; the API gives none for a salary.
+    // An open bound keeps its mark on the monthly pay only: "≤ 9,000 €/month, ≈ 450 €/day".
+    const dayMin = offer.monthly_pay_per_day_min;
+    const dayMax = offer.monthly_pay_per_day_max;
+    const oneDay = dayMin || dayMax;
+    const perDay = dayMin && dayMax ? range(dayMin, dayMax) : oneDay ? whole(oneDay) : null;
+    const text = perDay ? messages.facts.monthlyPayAndRate(monthly, perDay, currency) : messages.facts.monthlyPay(monthly, currency);
+    return { text, label: labels.monthlyPay };
+  }
   const budget = range(offer.budget_min, offer.budget_max);
   if (budget) return { text: messages.facts.fixedPrice(budget, currencySymbol(offer.budget_currency)), label: labels.fixedPrice };
   return { text: null, label: labels.dailyRate };

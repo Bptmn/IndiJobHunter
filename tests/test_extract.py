@@ -131,6 +131,53 @@ def test_a_rate_read_without_its_currency_takes_the_site_currency() -> None:
     assert merge_facts(_offer(hourly_rate_max=70), _candidate()).hourly_rate_currency is None
 
 
+def test_a_budget_read_in_the_text_fills_what_the_source_leaves_out() -> None:
+    merged = merge_facts(_offer(budget_min=1500, budget_max=2500), _candidate(currency="USD"))
+    assert (merged.budget_min, merged.budget_max, merged.budget_currency) == (1500, 2500, "USD")
+    in_euros = merge_facts(_offer(budget_max=2500, budget_currency="EUR"), _candidate())
+    assert (in_euros.budget_max, in_euros.budget_currency) == (2500, "EUR")
+
+
+def test_the_budget_the_source_states_prevails_over_the_text_s() -> None:
+    merged = merge_facts(
+        _offer(budget_min=8000, budget_max=10_000, budget_currency="EUR"),
+        _candidate(currency="USD", budget_min=3000, budget_max=3000),
+    )
+    assert (merged.budget_min, merged.budget_max, merged.budget_currency) == (3000, 3000, "USD")
+
+
+def test_a_monthly_pay_the_text_states_drops_the_budget_the_source_listed() -> None:
+    # Upwork lists a job paid $2,500 a month as a fixed price of 2,500: the text tells the period.
+    merged = merge_facts(
+        _offer(monthly_pay_min=2500, monthly_pay_max=2500),
+        _candidate(currency="USD", budget_min=2500, budget_max=2500),
+    )
+    assert (merged.budget_min, merged.budget_max, merged.budget_currency) == (None, None, None)
+    assert (merged.monthly_pay_max, merged.monthly_pay_currency) == (2500, "USD")
+
+
+def test_a_rate_the_source_states_replaces_the_monthly_pay_of_the_text() -> None:
+    merged = merge_facts(
+        _offer(monthly_pay_min=3000, monthly_pay_max=3000, monthly_pay_currency="USD"),
+        _candidate(currency="USD", hourly_rate_min=40, hourly_rate_max=60),
+    )
+    assert (merged.monthly_pay_min, merged.monthly_pay_max, merged.monthly_pay_currency) == (
+        None,
+        None,
+        None,
+    )
+    assert merged.hourly_rate_max == 60
+
+
+def test_a_rate_the_source_states_sets_the_text_s_budget_aside() -> None:
+    # "$500 for the first milestone" in an hourly job's text is no fixed price for the job.
+    merged = merge_facts(
+        _offer(budget_max=500, budget_currency="USD"),
+        _candidate(currency="USD", hourly_rate_min=40, hourly_rate_max=60),
+    )
+    assert (merged.budget_min, merged.budget_max, merged.budget_currency) == (None, None, None)
+
+
 def test_a_country_limit_read_in_the_text_survives_a_stated_full_remote() -> None:
     # Upwork states every job full remote; a "US only" its text states still excludes the job
     # for a user living in France.
