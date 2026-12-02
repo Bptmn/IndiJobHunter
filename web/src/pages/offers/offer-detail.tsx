@@ -11,7 +11,7 @@
  * status on the line under it; the status changes from a triage bar fixed at the bottom of the
  * screen, and the reasons to dismiss open in a sheet over the offer.
  */
-import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, ChevronDown, CircleHelp, CircleX, Clock, Coins, Globe, Laptop, MapPin, Pencil, Sunrise } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, ChevronDown, CircleHelp, CircleX, Clock, Coins, Globe, Hourglass, Laptop, MapPin, Pencil, Sunrise } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMessages } from "@/i18n";
-import { formatCriterion, formatDay, formatDuration, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
+import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
 import { useOffer, useSaveArchived, useSaveNote, useSaveTracking } from "@/lib/queries";
 import { DISMISSAL_REASONS, type DismissalReason, type TrackingStatus } from "@/lib/tracking-status";
@@ -88,6 +88,7 @@ export function OfferDetail({
   const unconfirmed = formatUnconfirmed(summary.unconfirmed_requirements);
   const timeZone = formatTimeZone(extracted?.time_zone);
   const duration = formatDuration(summary);
+  const effort = formatEffort(offer.effort, summary.budget_max, summary.budget_currency);
 
   const choosingReason = choosingReasonFor?.offerId === offerId;
   // The detail stays mounted from one offer to the next: a failure is this offer's only.
@@ -224,6 +225,7 @@ export function OfferDetail({
       <div className="flex flex-col gap-6 p-5 pb-28 md:p-8">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-5 gap-y-3">
           <Fact icon={Coins} label={pay.label}>{pay.text ?? text.unknown}</Fact>
+          {offer.effort && <Fact icon={Hourglass} label={labels.effort}>{effort ?? messages.facts.effortNotCounted}</Fact>}
           <Fact icon={Laptop} label={labels.workMode}>{workMode ?? text.unknown}</Fact>
           {location && <Fact icon={MapPin} label={labels.location}>{location}</Fact>}
           {timeZone && <Fact icon={Sunrise} label={labels.timeZone}>{timeZone}</Fact>}
@@ -232,6 +234,9 @@ export function OfferDetail({
           {language && <Fact icon={Globe} label={labels.language}>{language.toUpperCase()}</Fact>}
           {unconfirmed && <Fact icon={CircleHelp} label={labels.unconfirmed} tone="warning">{unconfirmed}</Fact>}
         </div>
+
+        {/* What the estimate counted, or why it could not, in the model's words, so it can be checked. */}
+        {offer.effort?.counted && <p className="text-[13px] text-muted-foreground">{offer.effort.counted}</p>}
 
         <OfferText>{offer.candidate.text}</OfferText>
 

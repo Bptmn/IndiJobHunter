@@ -18,6 +18,7 @@ PROMPT_NAMES = [
     "relevance",
     "relevance_full_text",
     "extract",
+    "effort",
     "score",
     "search_keywords",
     "profile_import",

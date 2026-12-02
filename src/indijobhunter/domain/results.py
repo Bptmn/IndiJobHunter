@@ -53,6 +53,29 @@ class ScoreResult(BaseModel):
     justification: str
 
 
+class EffortEstimate(BaseModel):
+    """The working days the work of one fixed-price offer asks for, as a range: what you counted
+    first, then the days. Both day counts are null when the offer does not let you count them."""
+
+    # The model's answer and the record kept with the offer alike: the code divides the price by
+    # `effort_days_min` (`analysis/effort.py`), and the interface shows all three.
+    counted: str = Field(
+        description="One or two sentences in English: the deliverables you counted with the days "
+        "each takes, or the effort the offer states; or why the days cannot be counted."
+    )
+    effort_days_min: float | None = Field(
+        default=None,
+        gt=0,
+        description="The fewest working days of 8 hours the work takes an experienced "
+        "freelancer, or null.",
+    )
+    effort_days_max: float | None = Field(
+        default=None,
+        gt=0,
+        description="The most working days of 8 hours it may take, or null.",
+    )
+
+
 class StepCost(BaseModel):
     """Tokens and cost of one LLM step (`cost_usd` None when unknown)."""
 

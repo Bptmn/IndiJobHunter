@@ -50,6 +50,7 @@ MAX_OUTPUT_TOKENS_BY_STEP: dict[str, int | None] = {
     "triage_summary": None,
     "relevance": 8_000,
     "extract": 8_000,
+    "effort": 16_000,
     "score": 16_000,
     "search_keywords": 8_000,
     "profile_import": 16_000,

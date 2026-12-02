@@ -173,6 +173,41 @@ describe("the duration", () => {
   });
 });
 
+describe("a fixed price's estimated work", () => {
+  const fixedPrice = { ...summary, daily_rate_min: null, daily_rate_max: null, budget_min: 3000, budget_max: 3000, budget_currency: "USD" };
+
+  it("shows the days, what the price pays a day over the fewest, and what was counted", async () => {
+    const effort = { counted: "A chatbot (4 to 7 days) and an admin page (1 to 3 days).", effort_days_min: 5, effort_days_max: 10 };
+    renderWithApi(<OfferDetail offerId="offer-1" onBack={() => {}} onDecided={() => {}} />, {
+      ...detail,
+      offer: { ...detail.offer, effort },
+      summary: fixedPrice,
+    });
+
+    expect(await screen.findByText("5–10 days of work, ≈ 600 $/day")).toBeTruthy();
+    expect(screen.getByText(effort.counted)).toBeTruthy();
+  });
+
+  it("says when the work could not be counted, and why", async () => {
+    const effort = { counted: "The offer asks for ongoing support.", effort_days_min: null, effort_days_max: null };
+    renderWithApi(<OfferDetail offerId="offer-1" onBack={() => {}} onDecided={() => {}} />, {
+      ...detail,
+      offer: { ...detail.offer, effort },
+      summary: fixedPrice,
+    });
+
+    expect(await screen.findByText(messages.facts.effortNotCounted)).toBeTruthy();
+    expect(screen.getByText(effort.counted)).toBeTruthy();
+  });
+
+  it("shows nothing for an offer with no estimate", async () => {
+    renderWithApi(<OfferDetail offerId="offer-1" onBack={() => {}} onDecided={() => {}} />);
+
+    expect(await screen.findByText("450 €/day")).toBeTruthy();
+    expect(screen.queryByText(messages.facts.effortNotCounted)).toBeNull();
+  });
+});
+
 describe("the note", () => {
   it("goes with the reason when typed while dismissing", async () => {
     const decided = vi.fn();

@@ -61,6 +61,7 @@ STAGE_REASONS = {
     FilterStage.DAILY_RATE: "a daily rate under your minimum",
     FilterStage.DURATION: "a duration outside yours",
     FilterStage.TIME_ZONE: "a time zone too far from yours",
+    FilterStage.FIXED_PRICE_RATE: "a fixed price under your daily rate for its work",
     FilterStage.SCORE: "a score too low to keep",
 }
 WORK_MODE_REASONS = {
@@ -80,6 +81,7 @@ STEP_NAMES = {
     "triage_summary": "triage",
     "relevance": "relevance",
     "extract": "extraction",
+    "effort": "fixed-price work",
     "score": "score",
 }
 INDENT = "   "

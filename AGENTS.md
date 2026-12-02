@@ -67,8 +67,9 @@ storage, assembly, entry points..., with their French equivalents) and the layer
 - **One graph node per run stage**: `summarize_triage` (LLM) -> `plan_collection` ->
   [Send] `collect_offers` -> `pre_filter_offers` (code only) -> [Send] `analyse_offer`, each
   offer's own way: `rate_relevance` (light LLM) -> `fetch_offer_details` -> `qualify_offer`
-  (extraction, filters on it, score) -> `emit_and_commit`. Every node does real work; no empty
-  barrier node; an offer never waits for the others once the collection ended.
+  (extraction, filters on it, a fixed price's days of work counted, score) ->
+  `emit_and_commit`. Every node does real work; no empty barrier node; an offer never waits
+  for the others once the collection ended.
 - **User parameters are not graph steps.** Profile, criteria, keywords, sources and settings are
   loaded by the runner and passed as LangGraph runtime context (never in the graph state).
   Keyword generation is a command outside the run, not a node.
@@ -78,7 +79,7 @@ storage, assembly, entry points..., with their French equivalents) and the layer
   memory backends, parameter stores, a model per step. Never hard-wire one backend into the core.
 - **Sources** never call an LLM nor touch memory; **every LLM call** goes through
   `LLMClient.invoke_structured`; **eliminatory decisions are code** (title words, language,
-  work mode, home area and country, contract, duration, budget, daily rate, time zone), the LLM extracts facts and rates criteria; **the interface talks only to the API**,
+  work mode, home area and country, contract, duration, budget, daily rate, a fixed price over its days of work, time zone), the LLM extracts facts, counts a fixed price's days of work and rates criteria; **the interface talks only to the API**,
   whose routes call core functions and hold no business logic, and parameters go through
   `ParameterStore`. The details are in each part's rules.
 - **Security** follows `docs/security.md`: the database is never exposed to the browser, every

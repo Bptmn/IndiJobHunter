@@ -637,6 +637,28 @@ export interface components {
             explanation: string;
         };
         /**
+         * EffortEstimate
+         * @description The working days the work of one fixed-price offer asks for, as a range: what you counted
+         *     first, then the days. Both day counts are null when the offer does not let you count them.
+         */
+        EffortEstimate: {
+            /**
+             * Counted
+             * @description One or two sentences in English: the deliverables you counted with the days each takes, or the effort the offer states; or why the days cannot be counted.
+             */
+            counted: string;
+            /**
+             * Effort Days Min
+             * @description The fewest working days of 8 hours the work takes an experienced freelancer, or null.
+             */
+            effort_days_min?: number | null;
+            /**
+             * Effort Days Max
+             * @description The most working days of 8 hours it may take, or null.
+             */
+            effort_days_max?: number | null;
+        };
+        /**
          * ErrorResponse
          * @description A refusal or a failure, in a sentence written for the user.
          */
@@ -720,7 +742,7 @@ export interface components {
          * @description The stage that excluded an offer.
          * @enum {string}
          */
-        FilterStage: "title" | "language" | "relevance" | "work_mode" | "contract" | "budget" | "daily_rate" | "duration" | "time_zone" | "score";
+        FilterStage: "title" | "language" | "relevance" | "work_mode" | "contract" | "budget" | "daily_rate" | "duration" | "time_zone" | "fixed_price_rate" | "score";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1199,6 +1221,7 @@ export interface components {
             relevance?: components["schemas"]["RelevanceVerdict"] | null;
             extracted?: components["schemas"]["ExtractedOffer"] | null;
             work_mode?: components["schemas"]["WorkModeVerdict"] | null;
+            effort?: components["schemas"]["EffortEstimate"] | null;
             score?: components["schemas"]["ScoreResult"] | null;
             /** Unconfirmed Requirements */
             unconfirmed_requirements?: ("work_mode" | "contract" | "duration")[];

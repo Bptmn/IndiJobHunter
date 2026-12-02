@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, useMessages } from "@/i18n";
 import { en } from "@/i18n/en";
 import { fr } from "@/i18n/fr";
-import { formatDay, formatPay, formatUsd } from "@/lib/format";
+import { formatDay, formatEffort, formatPay, formatUsd } from "@/lib/format";
 import { useLanguageSync } from "@/lib/language";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
@@ -44,6 +44,12 @@ describe("the languages of the interface", () => {
     expect([hourly.text, hourly.label]).toEqual(["40–55 £/h", "Hourly rate"]); // in place of the budget
     expect(formatPay({ budget_min: 900, budget_max: 1500, budget_currency: "USD" }).text).toBe("Fixed price 900–1,500 $");
     expect(formatPay({ budget_max: 4000 }).text).toBe("Fixed price ≤ 4,000 €"); // euros without a currency
+    const effort = { counted: "Two integrations.", effort_days_min: 20, effort_days_max: 35 };
+    expect(formatEffort(effort, 3000, "USD")).toBe("20–35 days of work, ≈ 150 $/day"); // over the fewest days
+    expect(formatEffort({ ...effort, effort_days_min: null, effort_days_max: null }, 3000, "USD")).toBeNull();
+    // A single figure is both bounds, and the days keep their decimal: the rate the filter compared.
+    expect(formatEffort({ ...effort, effort_days_min: null, effort_days_max: 20 }, 3000, "USD")).toBe("20 days of work, ≈ 150 $/day");
+    expect(formatEffort({ ...effort, effort_days_min: 7.5, effort_days_max: 15 }, 3000, null)).toBe("7.5–15 days of work, ≈ 400 €/day");
 
     act(() => setLanguage("fr"));
     expect(screen.getByRole("heading").textContent).toBe("Offres");
@@ -51,6 +57,7 @@ describe("the languages of the interface", () => {
     expect(localStorage.getItem("indijobhunter.language")).toBe("fr");
     expect(formatUsd(0.25)).toMatch(/^0,25\s\$$/); // a narrow no-break space before the sign
     expect(formatDay("2026-10-22T10:00:00Z", new Date("2026-11-04T10:00:00Z"))).toBe("22 oct.");
+    expect(formatEffort({ counted: "", effort_days_min: 7.5, effort_days_max: 15 }, 3000, null)).toBe("7,5–15 jours de travail, ≈ 400 €/jour");
   });
 
   it("saves this browser's language when the user has not chosen yet", async () => {
