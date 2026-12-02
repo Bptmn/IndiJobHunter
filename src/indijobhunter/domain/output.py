@@ -15,6 +15,7 @@ from pydantic import (
 
 from indijobhunter.domain.items import ExtractedOffer, OfferCandidate
 from indijobhunter.domain.results import (
+    EffortEstimate,
     RelevanceVerdict,
     ScoreResult,
     StepCost,
@@ -66,6 +67,8 @@ class FilterStage(StrEnum):
     DAILY_RATE = "daily_rate"
     DURATION = "duration"
     TIME_ZONE = "time_zone"
+    # A fixed price under the minimum daily rate over the work's estimated days.
+    FIXED_PRICE_RATE = "fixed_price_rate"
     SCORE = "score"  # scored under `MIN_SCORE_KEPT`
 
 
@@ -93,6 +96,9 @@ class QualifiedOffer(BaseModel):
     relevance: RelevanceVerdict | None = None
     extracted: ExtractedOffer | None = None
     work_mode: WorkModeVerdict | None = None
+    # The days a fixed-price offer's work takes, estimated when the profile sets a minimum daily
+    # rate (`analysis/effort.py`); None for any other offer.
+    effort: EffortEstimate | None = None
     score: ScoreResult | None = None
     # What the profile requires that a qualified offer does not state: the filters keep it, as a
     # false exclusion would hide an offer the user may want, and the interface marks it to check.

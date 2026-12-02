@@ -4,8 +4,8 @@
 2. `rate_offer_relevance`: the light relevance filter on the offer as listed.
 3. `qualify_offer`: the language and budget filters, a second relevance pass on the full text of
    an offer first rated on a summary, extraction of the full text, the filters that need it (work
-   mode, contract, duration, daily rate, time zone), then the score, which excludes an offer under
-   `MIN_SCORE_KEPT`.
+   mode, contract, duration, daily rate, time zone, then a fixed price over the work's estimated
+   days), then the score, which excludes an offer under `MIN_SCORE_KEPT`.
 
 They are pure: they never touch the store, so LangGraph runs them from parallel branches and the
 model benchmark calls them directly. An offer that stops at a step comes back as a
@@ -16,6 +16,11 @@ from typing import Any
 
 from indijobhunter.analysis.contract import contract_accepted
 from indijobhunter.analysis.duration import duration_accepted
+from indijobhunter.analysis.effort import (
+    estimate_effort,
+    fixed_price_in_euros,
+    fixed_price_pays_too_little,
+)
 from indijobhunter.analysis.extract import extract_offer
 from indijobhunter.analysis.offer_language import unaccepted_language
 from indijobhunter.analysis.relevance import rate_relevance, rate_relevance_on_full_text
@@ -281,6 +286,27 @@ def unconfirmed_requirements(
     return unconfirmed
 
 
+def _fixed_price_pays_too_little(
+    candidate: OfferCandidate,
+    extracted: ExtractedOffer,
+    profile: Profile,
+    llm: LLMClient,
+    metadata: dict[str, Any],
+    fields: dict[str, Any],
+) -> bool:
+    """True when the offer's fixed price, over the fewest days its work takes, pays under the
+    profile's minimum daily rate. The days are estimated, and the estimate and its cost recorded
+    in `fields`, only for a fixed price in a known currency under a profile that sets a minimum:
+    any other offer costs no call. A failed estimate raises `LLMStepError`, as the other steps."""
+    price = fixed_price_in_euros(candidate, extracted)
+    if price is None or profile.min_daily_rate is None:
+        return False
+    estimate, cost = estimate_effort(candidate, llm, metadata)
+    fields["costs"].append(cost)
+    fields["effort"] = estimate
+    return fixed_price_pays_too_little(price, estimate, profile.min_daily_rate)
+
+
 def _rated_on_a_summary_only(offer: OfferInProgress) -> bool:
     """True when the relevance read only a summary and the full text is known since."""
     return not offer.relevance.read_full_text and offer.candidate.has_full_details
@@ -297,8 +323,9 @@ def qualify_offer(
 ) -> QualifiedOffer:
     """Apply the language and budget filters, rate again on its full text an offer whose
     relevance read only a summary, extract the facts of the offer's text, apply the work-mode,
-    contract, duration, daily-rate and time-zone filters on them, then score what passes: an
-    offer scored under `MIN_SCORE_KEPT` is excluded.
+    contract, duration, daily-rate and time-zone filters on them, then the fixed-price filter on
+    the work's estimated days, and score what passes: an offer scored under `MIN_SCORE_KEPT` is
+    excluded.
 
     `relevance_config` is the relevance filter of the run, which the second pass applies too;
     `triage_summary` the summary of the user's recent triage, which the score reads as a hint."""
@@ -352,6 +379,8 @@ def qualify_offer(
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.DAILY_RATE)
         elif not time_zone_accepted(extracted.time_zone, profile.work_mode.time_zones_checked()):
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.TIME_ZONE)
+        elif _fixed_price_pays_too_little(candidate, extracted, profile, llm, metadata, fields):
+            fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.FIXED_PRICE_RATE)
         else:
             score, cost = rate_criteria(
                 candidate, extracted, profile, llm, metadata, triage_summary=triage_summary

@@ -90,6 +90,9 @@ export const en = {
     atMost: (amount: string) => `≤ ${amount}`,
     hourlyRate: (rate: string, currency: string) => `${rate} ${currency}/h`,
     fixedPrice: (budget: string, currency: string) => `Fixed price ${budget} ${currency}`,
+    // A fixed price's estimated work, and what it pays a day over the fewest days.
+    effortDays: (days: string) => `${days} days of work`,
+    effortDaysAndRate: (days: string, rate: string, currency: string) => `${days} days of work, ≈ ${rate} ${currency}/day`,
     fullRemote: "Full remote",
     fullRemoteFrom: (regions: string) => `Full remote from: ${regions}`,
     hybrid: "Hybrid",
@@ -102,6 +105,7 @@ export const en = {
       dailyRate: "Daily rate",
       hourlyRate: "Hourly rate",
       fixedPrice: "Fixed price",
+      effort: "Estimated work",
       workMode: "Work mode",
       location: "Location",
       timeZone: "Working hours",
@@ -310,6 +314,7 @@ export const en = {
         daily_rate: "rate too low",
         time_zone: "time zone out of reach",
         budget: "budget too small",
+        fixed_price_rate: "fixed price too low for the work",
         relevance: "not relevant enough",
         score: "scored under 50",
       };
@@ -556,6 +561,7 @@ export const en = {
       triage_summary: { label: "Learning from your triage", hint: "Sums up the offers you kept or dismissed, for the score." },
       relevance: { label: "Relevance sorting", hint: "Rates each new offer from its listing." },
       extract: { label: "Reading the offers", hint: "Reads the facts of each offer kept: rate, duration, work mode, language." },
+      effort: { label: "Fixed-price work", hint: "Counts the days a fixed-price offer's work takes, to check its price against your minimum daily rate." },
       score: { label: "Score", hint: "Scores each offer against your profile." },
       search_keywords: { label: "Keyword proposals", hint: "Proposes keywords from your profile, when you ask." },
       profile_import: { label: "LinkedIn import", hint: "Reads your profile from a LinkedIn PDF." },

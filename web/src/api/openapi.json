@@ -1623,6 +1623,47 @@
         "title": "CriterionScore",
         "description": "The rating of one criterion, with its weight and explanation."
       },
+      "EffortEstimate": {
+        "properties": {
+          "counted": {
+            "type": "string",
+            "title": "Counted",
+            "description": "One or two sentences in English: the deliverables you counted with the days each takes, or the effort the offer states; or why the days cannot be counted."
+          },
+          "effort_days_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Days Min",
+            "description": "The fewest working days of 8 hours the work takes an experienced freelancer, or null."
+          },
+          "effort_days_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Days Max",
+            "description": "The most working days of 8 hours it may take, or null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "counted"
+        ],
+        "title": "EffortEstimate",
+        "description": "The working days the work of one fixed-price offer asks for, as a range: what you counted\nfirst, then the days. Every field is null when the offer does not let you count them."
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -1916,6 +1957,7 @@
           "daily_rate",
           "duration",
           "time_zone",
+          "fixed_price_rate",
           "score"
         ],
         "title": "FilterStage",
@@ -3032,6 +3074,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/WorkModeVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EffortEstimate"
               },
               {
                 "type": "null"

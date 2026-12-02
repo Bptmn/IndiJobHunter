@@ -31,6 +31,7 @@ from indijobhunter.domain.items import (
 from indijobhunter.domain.money import HOURS_PER_DAY, UNITS_PER_EURO
 from indijobhunter.domain.output import FilterStage, OfferMergedEvent, OfferStatus, QualifiedOffer
 from indijobhunter.domain.results import (
+    EffortEstimate,
     OfferInProgress,
     RelevanceVerdict,
     StepCost,
@@ -853,6 +854,135 @@ def test_an_hourly_rate_is_not_a_fixed_price_project(profile: Profile) -> None:
     )
     assert result.excluded_at != FilterStage.BUDGET
     assert _steps(llm)[0] == "extract"
+
+
+# --- a fixed price over the work's estimated days ---------------------------------------------
+
+
+def _effort(days_min: float | None, days_max: float | None = None) -> Handler:
+    def handler(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
+        return EffortEstimate(
+            counted="Two integrations and a dashboard.",
+            effort_days_min=days_min,
+            effort_days_max=days_max,
+        )
+
+    return handler
+
+
+def _no_rate() -> Handler:
+    """An extraction that reads no rate, so the source's budget is the offer's only pay."""
+
+    def handler(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
+        return ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.FULL_REMOTE))
+
+    return handler
+
+
+def _fixed_price_llm(effort: Handler) -> ScriptedLLM:
+    return _llm(extract=_no_rate(), overrides={"effort": effort})
+
+
+def _rate_floor(profile: Profile) -> Profile:
+    return profile.model_copy(update={"min_daily_rate": 400, "min_project_budget": None})
+
+
+@pytest.mark.parametrize(
+    ("budget", "days_min", "days_max", "excluded"),
+    [
+        (3000.0, 20.0, 35.0, True),  # 150 a day over the fewest days
+        (3000.0, 5.0, 10.0, False),  # 600 a day
+        (3000.0, 7.5, 15.0, False),  # exactly 400 a day: the minimum is reached
+        (3000.0, None, 20.0, True),  # a single figure counts as the fewest days
+        (3000.0, None, None, False),  # the work could not be counted
+    ],
+)
+def test_a_fixed_price_is_excluded_when_the_fewest_days_pay_under_the_minimum(
+    profile: Profile,
+    budget: float,
+    days_min: float | None,
+    days_max: float | None,
+    excluded: bool,
+) -> None:
+    llm = _fixed_price_llm(_effort(days_min, days_max))
+    result = qualify_offer(_with_budget(budget), _rate_floor(profile), llm, "run-1", RELEVANCE)
+    assert _steps(llm)[:2] == ["extract", "effort"]
+    assert result.effort is not None
+    assert result.effort.effort_days_min == days_min
+    if excluded:
+        assert result.status == OfferStatus.EXCLUDED
+        assert result.excluded_at == FilterStage.FIXED_PRICE_RATE
+        assert "score" not in _steps(llm)  # the score is not paid for
+    else:
+        assert result.status == OfferStatus.QUALIFIED
+        assert _steps(llm)[-1] == "score"
+    assert [cost.step for cost in result.costs] == _steps(llm)
+
+
+def test_a_fixed_price_in_dollars_is_compared_in_euros(profile: Profile) -> None:
+    # Over 10 days, 4,010 euros reach the minimum of 400 a day; 3,999 dollars, 3,609 euros, miss it.
+    llm = _fixed_price_llm(_effort(10.0))
+    reached = qualify_offer(
+        _with_budget(_in("USD", 4010.0), currency="USD"),
+        _rate_floor(profile),
+        llm,
+        "run-1",
+        RELEVANCE,
+    )
+    assert reached.status == OfferStatus.QUALIFIED
+    missed = qualify_offer(
+        _with_budget(3999.0, currency="USD"), _rate_floor(profile), llm, "run-1", RELEVANCE
+    )
+    assert missed.excluded_at == FilterStage.FIXED_PRICE_RATE
+
+
+@pytest.mark.parametrize(
+    ("budget", "currency", "extract", "minimum"),
+    [
+        (None, None, _no_rate(), 400),  # no fixed price
+        (3000.0, None, _extract(), 400),  # the text states a daily rate: no fixed price
+        (3000.0, "CHF", _no_rate(), 400),  # a currency the project does not convert
+        (3000.0, None, _no_rate(), None),  # no minimum daily rate to compare with
+    ],
+)
+def test_no_estimate_is_paid_without_a_fixed_price_and_a_minimum_to_compare(
+    profile: Profile,
+    budget: float | None,
+    currency: str | None,
+    extract: Handler,
+    minimum: int | None,
+) -> None:
+    profile = profile.model_copy(update={"min_daily_rate": minimum, "min_project_budget": None})
+    llm = _llm(extract=extract, overrides={"effort": _effort(100.0)})
+    result = qualify_offer(
+        _with_budget(budget, currency=currency), profile, llm, "run-1", RELEVANCE
+    )
+    assert "effort" not in _steps(llm)
+    assert result.effort is None
+    assert result.status == OfferStatus.QUALIFIED
+
+
+def test_the_estimate_reads_neither_the_price_nor_the_site_s_duration(profile: Profile) -> None:
+    offer = _with_budget(3000.0)
+    facts = offer.candidate.facts.model_copy(update={"duration_text": "3 to 6 months"})
+    offer = offer.model_copy(
+        update={"candidate": offer.candidate.model_copy(update={"facts": facts})}
+    )
+    llm = _fixed_price_llm(_effort(5.0))
+    qualify_offer(offer, _rate_floor(profile), llm, "run-1", RELEVANCE)
+    prompt = str(llm.calls_messages[1][-1].content)  # the offer, in the human part
+    assert "Build agents with LangGraph." in prompt
+    assert "3000" not in prompt
+    assert "3 to 6 months" not in prompt
+
+
+def test_a_failed_estimate_is_an_error_with_the_costs_so_far(profile: Profile) -> None:
+    billed = _billed("effort", 0.002)
+    llm = _fixed_price_llm(_failing("effort", billed))
+    result = qualify_offer(_with_budget(3000.0), _rate_floor(profile), llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.ERROR
+    assert result.extracted is not None
+    assert [cost.step for cost in result.costs] == ["extract", "effort"]
 
 
 # --- daily rate -----------------------------------------------------------------------------

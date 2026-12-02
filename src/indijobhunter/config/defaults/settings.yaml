@@ -31,7 +31,7 @@ sources:
     enabled: true                # Upwork: its public job search, signed out, through a browser's
                                  # fingerprint (docs/sources.md). Disable it if you do not want that risk.
 
-# One model per LLM step, by its OpenRouter id, with a fallback; the six steps are required. They
+# One model per LLM step, by its OpenRouter id, with a fallback; the seven steps are required. They
 # were chosen for good quality at a low cost, by the model benchmark for the offer steps
 # (docs/models-and-costs.md): another model can change what a run costs a lot. A model that
 # rejects a forced tool call (such as anthropic/claude-sonnet-5.5) takes
@@ -49,6 +49,11 @@ models:
     model: openai/gpt-6-luna
     fallback:
       model: anthropic/claude-haiku-5.5
+  effort:                        # Counts the days a fixed-price offer's work takes, for the
+                                 # fixed-price filter (docs/run-graph.md); reasons, as the score
+    model: deepseek/deepseek-v4.1-flash
+    fallback:
+      model: mistralai/mistral-large-4-0
   search_keywords:               # Proposes the profile's keywords (only on request)
     model: anthropic/claude-haiku-5.5
     fallback:

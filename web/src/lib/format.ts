@@ -96,6 +96,24 @@ export function formatPay(offer: {
   return { text: null, label: labels.dailyRate };
 }
 
+/**
+ * The work a fixed-price offer's estimate counts and what its price pays a day over the fewest
+ * days ("15–30 days of work, ≈ 180 $/day"), or null when it counts none.
+ */
+export function formatEffort(
+  effort: Schemas["EffortEstimate"] | null | undefined,
+  budgetMax: number | null | undefined,
+  budgetCurrency: string | null | undefined,
+): string | null {
+  const days = range(effort?.effort_days_min, effort?.effort_days_max);
+  if (!effort || !days) return null;
+  const facts = currentMessages().facts;
+  const counts = [effort.effort_days_min, effort.effort_days_max].filter((count): count is number => !!count);
+  const fewest = Math.min(...counts);
+  if (!budgetMax) return facts.effortDays(days);
+  return facts.effortDaysAndRate(days, whole(budgetMax / fewest), currencySymbol(budgetCurrency));
+}
+
 /** The work mode, with the regions a remote offer limits candidates to ("Full remote from: Spain"). */
 export function formatWorkMode(policy: Schemas["RemotePolicy"] | null | undefined, remoteRegions: string[] = []): string | null {
   const messages = currentMessages();

@@ -46,6 +46,7 @@ REQUIRED_STEPS = (
     "triage_summary",
     "relevance",
     "extract",
+    "effort",
     "score",
     "search_keywords",
     "profile_import",
