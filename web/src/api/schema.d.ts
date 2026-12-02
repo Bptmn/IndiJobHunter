@@ -248,10 +248,10 @@ export interface paths {
         /**
          * List Offers
          * @description The current offers with these tracking statuses that pass the filters, or their archived
-         *     ones, in the order asked for, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with how many
-         *     the whole list holds; how many offers each tab holds with the filters applied (each status's
-         *     current offers, and the archive); and, for each filter choice, how many offers of the list
-         *     asked for it would show. An offer left to review and scored below the user's
+         *     ones, best score first, then newest, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with
+         *     how many the whole list holds; how many offers each tab holds with the filters applied (each
+         *     status's current offers, and the archive); and, for each filter choice, how many offers of
+         *     the list asked for it would show. An offer left to review and scored below the user's
          *     `min_score_shown` is hidden, from the counts too.
          */
         get: operations["list_offers_offers_get"];
@@ -816,7 +816,7 @@ export interface components {
         };
         /**
          * Inbox
-         * @description A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), in the order asked for;
+         * @description A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), best score first;
          *     how many the whole list holds; how many offers each tab holds with the filters applied (each
          *     status's current offers, and the archived ones); and the counts of the filters' choices.
          */
@@ -1004,7 +1004,7 @@ export interface components {
         };
         /**
          * MissionDuration
-         * @description How long a mission lasts, in three buckets the profile accepts and the inbox sorts on.
+         * @description How long a mission lasts, in three buckets the profile accepts and the inbox filters on.
          * @enum {string}
          */
         MissionDuration: "short" | "intermediate" | "long";
@@ -2510,8 +2510,6 @@ export interface operations {
                 duration?: ("short" | "intermediate" | "long" | "unknown")[];
                 /** @description Only the offers found on one of these sources. */
                 source?: string[];
-                /** @description `score`: best score first, then newest; `shortest` or `longest`: by duration, then best score, the unknown durations last. */
-                sort?: "score" | "shortest" | "longest";
                 /** @description Where the page starts in the list: 0 for the first 50 offers, then the number of offers already shown. */
                 offset?: number;
             };

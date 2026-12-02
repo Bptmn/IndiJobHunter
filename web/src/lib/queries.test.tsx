@@ -39,7 +39,7 @@ describe("the queries and actions of the screens", () => {
           pay: ["fixed_price"],
           durations: ["long", "unknown"],
           sources: ["codeur", "free_work"],
-        }, "longest"),
+        }),
       { wrapper },
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -52,7 +52,6 @@ describe("the queries and actions of the screens", () => {
     expect(url.searchParams.getAll("contract")).toEqual(["unknown"]);
     expect(url.searchParams.getAll("pay")).toEqual(["fixed_price"]);
     expect(url.searchParams.getAll("duration")).toEqual(["long", "unknown"]);
-    expect(url.searchParams.get("sort")).toBe("longest");
     expect(url.searchParams.getAll("source")).toEqual(["codeur", "free_work"]);
   });
 

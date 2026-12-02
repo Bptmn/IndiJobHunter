@@ -662,7 +662,7 @@
           "inbox"
         ],
         "summary": "List Offers",
-        "description": "The current offers with these tracking statuses that pass the filters, or their archived\nones, in the order asked for, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with how many\nthe whole list holds; how many offers each tab holds with the filters applied (each status's\ncurrent offers, and the archive); and, for each filter choice, how many offers of the list\nasked for it would show. An offer left to review and scored below the user's\n`min_score_shown` is hidden, from the counts too.",
+        "description": "The current offers with these tracking statuses that pass the filters, or their archived\nones, best score first, then newest, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with\nhow many the whole list holds; how many offers each tab holds with the filters applied (each\nstatus's current offers, and the archive); and, for each filter choice, how many offers of\nthe list asked for it would show. An offer left to review and scored below the user's\n`min_score_shown` is hidden, from the counts too.",
         "operationId": "list_offers_offers_get",
         "parameters": [
           {
@@ -828,23 +828,6 @@
               "title": "Source"
             },
             "description": "Only the offers found on one of these sources."
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "score",
-                "shortest",
-                "longest"
-              ],
-              "type": "string",
-              "description": "`score`: best score first, then newest; `shortest` or `longest`: by duration, then best score, the unknown durations last.",
-              "default": "score",
-              "title": "Sort"
-            },
-            "description": "`score`: best score first, then newest; `shortest` or `longest`: by duration, then best score, the unknown durations last."
           },
           {
             "name": "offset",
@@ -2169,7 +2152,7 @@
           "filter_counts"
         ],
         "title": "Inbox",
-        "description": "A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), in the order asked for;\nhow many the whole list holds; how many offers each tab holds with the filters applied (each\nstatus's current offers, and the archived ones); and the counts of the filters' choices."
+        "description": "A page of the offers asked for (`INBOX_PAGE_SIZE` from `offset`), best score first;\nhow many the whole list holds; how many offers each tab holds with the filters applied (each\nstatus's current offers, and the archived ones); and the counts of the filters' choices."
       },
       "InboxOffer": {
         "properties": {
@@ -2650,7 +2633,7 @@
           "long"
         ],
         "title": "MissionDuration",
-        "description": "How long a mission lasts, in three buckets the profile accepts and the inbox sorts on."
+        "description": "How long a mission lasts, in three buckets the profile accepts and the inbox filters on."
       },
       "ModelChoices": {
         "properties": {

@@ -7,7 +7,7 @@ import { useCallback } from "react";
 
 import { ApiError, api, expectNoContent, unwrap, type Schemas } from "@/api/client";
 import { fileAsBase64 } from "@/lib/file-as-base64";
-import type { InboxFilters, InboxSort } from "@/lib/inbox-filters";
+import type { InboxFilters } from "@/lib/inbox-filters";
 import { reportSignedIn, reportSignedOut } from "@/lib/session";
 import { TRACKING_STATUSES, type DismissalReason, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
 
@@ -33,9 +33,9 @@ const keys = {
  * A tab of the inbox: a status's current offers, or the archived offers of every status, a page at a
  * time (the API sends 50): `fetchNextPage` asks for the next one while the list holds more.
  */
-export function useInbox(tab: InboxTab, filters: InboxFilters, sort: InboxSort = "score") {
+export function useInbox(tab: InboxTab, filters: InboxFilters) {
   return useInfiniteQuery({
-    queryKey: [...keys.inbox, tab, filters, sort],
+    queryKey: [...keys.inbox, tab, filters],
     // Another status or filter keeps the list and the counts on screen until its own arrive.
     placeholderData: keepPreviousData,
     initialPageParam: 0,
@@ -53,7 +53,6 @@ export function useInbox(tab: InboxTab, filters: InboxFilters, sort: InboxSort =
               pay: filters.pay,
               duration: filters.durations,
               source: filters.sources,
-              sort,
               offset: pageParam,
             },
           },
