@@ -89,6 +89,9 @@ export const en = {
     atLeast: (amount: string) => `≥ ${amount}`,
     atMost: (amount: string) => `≤ ${amount}`,
     hourlyRate: (rate: string, currency: string) => `${rate} ${currency}/h`,
+    // A pay per month, and what it pays a day over the working days of a month.
+    monthlyPay: (pay: string, currency: string) => `${pay} ${currency}/month`,
+    monthlyPayAndRate: (pay: string, rate: string, currency: string) => `${pay} ${currency}/month, ≈ ${rate} ${currency}/day`,
     fixedPrice: (budget: string, currency: string) => `Fixed price ${budget} ${currency}`,
     // A fixed price's estimated work, and what it pays a day over the fewest days.
     effortDays: (days: string) => `${days} days of work`,
@@ -105,6 +108,7 @@ export const en = {
     labels: {
       dailyRate: "Daily rate",
       hourlyRate: "Hourly rate",
+      monthlyPay: "Monthly pay",
       fixedPrice: "Fixed price",
       effort: "Estimated work",
       workMode: "Work mode",

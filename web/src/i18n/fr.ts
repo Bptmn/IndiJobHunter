@@ -82,6 +82,8 @@ export const fr: Messages = {
     atLeast: (amount: string) => `≥ ${amount}`,
     atMost: (amount: string) => `≤ ${amount}`,
     hourlyRate: (rate: string, currency: string) => `${rate} ${currency}/h`,
+    monthlyPay: (pay: string, currency: string) => `${pay} ${currency}/mois`,
+    monthlyPayAndRate: (pay: string, rate: string, currency: string) => `${pay} ${currency}/mois, ≈ ${rate} ${currency}/jour`,
     fixedPrice: (budget: string, currency: string) => `Forfait ${budget} ${currency}`,
     effortDays: (days: string) => `${days} jours de travail`,
     effortDaysAndRate: (days: string, rate: string, currency: string) => `${days} jours de travail, ≈ ${rate} ${currency}/jour`,
@@ -97,6 +99,7 @@ export const fr: Messages = {
     labels: {
       dailyRate: "Taux journalier",
       hourlyRate: "Taux horaire",
+      monthlyPay: "Paie mensuelle",
       fixedPrice: "Prix au forfait",
       effort: "Travail estimé",
       workMode: "Mode de travail",

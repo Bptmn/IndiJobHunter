@@ -385,3 +385,22 @@ describe("the archive", () => {
     expect(screen.queryByRole("button", { name: messages.offers.archive })).toBeNull();
   });
 });
+
+describe("a monthly pay", () => {
+  it("shows what it pays a day, in place of the fixed price its source listed", async () => {
+    const monthly = {
+      ...summary,
+      daily_rate_min: null,
+      daily_rate_max: null,
+      monthly_pay_min: 2500,
+      monthly_pay_max: 2500,
+      monthly_pay_currency: "USD",
+      monthly_pay_per_day_min: 125,
+      monthly_pay_per_day_max: 125,
+    };
+    renderWithApi(<OfferDetail offerId="offer-1" onBack={() => {}} onDecided={() => {}} />, { ...detail, summary: monthly });
+
+    expect(await screen.findByText("2,500 $/month, ≈ 125 $/day")).toBeTruthy();
+    expect(screen.getByText(messages.facts.labels.monthlyPay, { exact: false })).toBeTruthy();
+  });
+});
