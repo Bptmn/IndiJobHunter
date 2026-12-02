@@ -84,7 +84,8 @@ src/indijobhunter/
               and run_log.py, the background tasks over periodic_check.py (scheduler.py: the
               daily run, health_report.py: the morning report, offer_retention.py), limits.py
               (requests, sign-in attempts and body sizes), same_origin.py (writes from the
-              interface's own page only), data_reset.py (starting again from zero), trace_links.py
+              interface's own page only), data_reset.py (starting again from zero), offer_deletion.py (deleting
+              offers with what memory knows of them), trace_links.py
   evals/      model benchmark only (sample from the sources, comparison with a reference model;
               no labelled dataset, no LangSmith experiment)
   dedup.py    exact keys and similar-title matching

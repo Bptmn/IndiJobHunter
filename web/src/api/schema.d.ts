@@ -1322,8 +1322,9 @@ export interface components {
         };
         /**
          * RunStart
-         * @description How far back the run reads: the onboarding's first run asks for the days the user chose,
-         *     any other run reads the last day.
+         * @description How far back the run reads: a first run (the onboarding's, or the inbox's fresh start once
+         *     no source has read anything) asks for the days the user chose, any other run reads the last
+         *     day.
          */
         RunStart: {
             /**
@@ -2801,6 +2802,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoredOffers"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
                 };
             };
         };

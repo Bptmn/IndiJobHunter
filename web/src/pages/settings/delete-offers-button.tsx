@@ -22,7 +22,8 @@ export function DeleteOffersButton({ runGoing, runGoingNoteId }: { runGoing: boo
   const text = messages.deleteOffers;
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<InboxTab>>(new Set());
-  // Counted when the dialog opens, and again at each opening.
+  // Counted when the dialog opens, and again at each opening: until then, the counts of an earlier
+  // opening show and cannot be ticked.
   const stored = useStoredOffers({ enabled: open });
   const deleteOffers = useDeleteOffers();
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ export function DeleteOffersButton({ runGoing, runGoingNoteId }: { runGoing: boo
           {!stored.data && stored.isError ? (
             <p className="text-sm text-muted-foreground">{text.loadFailed}</p>
           ) : (
-            <fieldset className="flex flex-col gap-1" disabled={!stored.data || deleteOffers.isPending}>
+            <fieldset className="flex flex-col gap-1" disabled={!stored.data || stored.isFetching || deleteOffers.isPending}>
               <legend className="sr-only">{text.choose}</legend>
               {INBOX_TABS.map((tab) => (
                 <label key={tab} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-accent has-disabled:cursor-default">
@@ -91,7 +92,7 @@ export function DeleteOffersButton({ runGoing, runGoingNoteId }: { runGoing: boo
             </Button>
             <Button
               variant="destructive"
-              disabled={chosen.size === 0 || !stored.data || deleteOffers.isPending}
+              disabled={chosen.size === 0 || !stored.data || stored.isFetching || deleteOffers.isPending}
               onClick={() =>
                 deleteOffers.mutate(
                   INBOX_TABS.filter((tab) => chosen.has(tab)),

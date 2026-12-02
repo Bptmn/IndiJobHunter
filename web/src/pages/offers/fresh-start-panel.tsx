@@ -1,5 +1,5 @@
 /**
- * A fresh start, under the run banner while no site has been read yet: before the first run (left
+ * A fresh start, under the run banner while no source holds a cursor: before the first run (left
  * for later at the onboarding's end) and after offers were deleted on the Settings page, which
  * makes every site read back from scratch. As at the onboarding's end, the user chooses how far
  * back the next run reads and whether one takes place every day, then starts it.

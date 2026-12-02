@@ -707,6 +707,22 @@ def test_starting_again_is_refused_while_a_run_goes(
     assert _wait_for_end(client, run_id)["state"] == "completed"
 
 
+def test_deleting_offers_is_refused_while_a_run_goes(
+    services: ApiServices, source: BlockingSource
+) -> None:
+    # The results database of these tests reaches nothing: the refusal comes before it.
+    client = _client(services)
+    source.release.clear()
+    run_id = client.post("/runs", json={}).json()["run_id"]
+
+    refused = client.delete("/stored-offers", params={"tab": "to_review"})
+
+    assert refused.status_code == 409
+    assert run_id in refused.json()["detail"]
+    source.release.set()
+    assert _wait_for_end(client, run_id)["state"] == "completed"
+
+
 def test_starting_again_on_a_busy_database_deletes_nothing_and_says_so(
     services: ApiServices,
 ) -> None:

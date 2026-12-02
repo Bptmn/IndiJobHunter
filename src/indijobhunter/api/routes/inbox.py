@@ -218,7 +218,7 @@ def save_archived(offer_id: str, body: ArchiveUpdate, inbox: InboxStore) -> Trac
     return tracking
 
 
-@router.get("/stored-offers", response_model=StoredOffers)
+@router.get("/stored-offers", response_model=StoredOffers, responses=INVALID)
 def read_stored(inbox: InboxStore, parameters: Parameters) -> StoredOffers:
     """Every offer stored, counted by the tab it is listed in, the lowest score shown hiding
     none, and whether the next run is a first run (no source has read anything yet)."""

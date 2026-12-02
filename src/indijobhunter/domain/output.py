@@ -45,7 +45,8 @@ SEEN_OFFERS_RETENTION_DAYS = 30
 MAX_LOOKBACK_DAYS = 7
 # A source with no cursor (its first run, a CLI run) or that reads its window again (a changed
 # profile, new keywords) reads the last day, what a daily run reads, unless the run was started
-# to read further back (`RunOptions.lookback_days`: the onboarding's first run).
+# to read further back (`RunOptions.lookback_days`: a first run, the onboarding's or the inbox's
+# fresh start).
 DEFAULT_LOOKBACK_DAYS = 1
 
 

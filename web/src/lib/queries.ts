@@ -493,7 +493,7 @@ export function useStartAgain() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => expectNoContent(api.DELETE("/data")),
-    // `clear` notifies no screen: the navigation to the onboarding that follows (StartAgainSection)
+    // `clear` notifies no screen: the navigation to the onboarding that follows (StartAgainButton)
     // remounts every page, so each asks the API again. Never call it without that navigation.
     onSuccess: () => queryClient.clear(),
     onError: () => queryClient.invalidateQueries({ queryKey: keys.lastRun }),

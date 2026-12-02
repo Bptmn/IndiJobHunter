@@ -559,7 +559,7 @@ export const fr: Messages = {
     choose: "Les offres à effacer",
     loadFailed: "Les offres n’ont pas pu être comptées. Ferme cette fenêtre et réessaie.",
     warning: "Les offres déjà triées servent à mieux évaluer les offres futures : les supprimer fait perdre cette connaissance.",
-    next: "Chaque site est ensuite relu depuis le début : la boîte de réception te laisse choisir jusqu’où remonte le prochain passage.",
+    next: "Chaque site repart ensuite d’une fenêtre que tu choisis : la boîte de réception te laisse choisir jusqu’où remonte le prochain passage.",
     final: "C’est définitif.",
     cancel: "Annuler",
     confirm: "Supprimer",
@@ -567,7 +567,7 @@ export const fr: Messages = {
   },
   freshStart: {
     title: "Un nouveau départ",
-    intro: "Aucun site n’a encore été lu : choisis jusqu’où remonte le prochain passage, et s’il y en a un chaque jour.",
+    intro: "Le prochain passage repart de zéro sur chaque site : choisis jusqu’où il remonte, et s’il y en a un chaque jour.",
     start: "Lancer le passage",
   },
   startAgain: {

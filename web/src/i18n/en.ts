@@ -580,7 +580,7 @@ export const en = {
     choose: "The offers to delete",
     loadFailed: "The offers could not be counted. Close this window and try again.",
     warning: "The offers you have already sorted help rate the offers to come: deleting them loses that knowledge.",
-    next: "Every site is then read again from scratch: the inbox lets you choose how far back the next run reads.",
+    next: "Every site then starts again from a window you choose: the inbox lets you choose how far back the next run reads.",
     final: "This cannot be undone.",
     cancel: "Cancel",
     confirm: "Delete",
@@ -588,7 +588,7 @@ export const en = {
   },
   freshStart: {
     title: "A fresh start",
-    intro: "No site has been read yet: choose how far back the next run reads, and whether a run takes place every day.",
+    intro: "The next run starts afresh on every site: choose how far back it reads, and whether a run takes place every day.",
     start: "Start the run",
   },
   startAgain: {

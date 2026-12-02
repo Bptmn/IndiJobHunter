@@ -105,7 +105,8 @@ class RunOptions:
     only_sources: list[str] | None = None
     limit: int | None = None
     # How many days back a source with no cursor, or that reads its window again, reads in this
-    # run: the last day, or what the user chose for the onboarding's first run (`POST /runs`),
+    # run: the last day, or what the user chose for a first run (the onboarding's, the inbox's fresh
+    # start: `POST /runs`),
     # `MAX_LOOKBACK_DAYS` at most (`plan_collection`). The run's own: never a setting, and a run
     # taken up after a restart reads the last day, unless its checkpoints hold its plan already.
     lookback_days: int = DEFAULT_LOOKBACK_DAYS
