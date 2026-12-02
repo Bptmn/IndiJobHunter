@@ -3,7 +3,7 @@
   "info": {
     "title": "IndiJobHunter API",
     "summary": "Parameters, keywords, runs and results of the freelance-mission watch agent.",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/session": {
