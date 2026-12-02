@@ -1,9 +1,10 @@
 /**
  * The inbox: how many offers wait, the latest run, the offers of a tab that pass the filters (best
- * score first, or by duration), and the one selected, in full. A tab is a tracking status's current
- * offers, or the archive, whatever their status; the "To review" tab sets beside its order the lowest
- * score shown, a setting kept with the others, which hides only offers left to review. The tab, the filters, the order and the offer
- * selected are kept in the address, so a reload or a shared link opens the same view.
+ * score first, then newest), and the one selected, in full. A tab is a tracking status's current
+ * offers, or the archive, whatever their status; the "To review" tab sets beside its filters the
+ * lowest score shown, a setting kept with the others, which hides only offers left to review. The
+ * tab, the filters and the offer selected are kept in the address, so a reload or a shared link
+ * opens the same view.
  */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSearchParams } from "react-router";

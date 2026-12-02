@@ -304,16 +304,19 @@ describe("the lowest score shown", () => {
     expect(screen.queryByRole("button", { name: messages.offers.minScore.lower })).toBeNull();
   });
 
-  it("goes back to the saved score when the save fails, and says so", async () => {
+  it("goes back to the saved score when the save fails, and says so, the slider closed or not", async () => {
     renderInbox(async (request) => {
       if (new URL(request.url).pathname !== "/settings") return answerInbox(request);
       return request.method === "PATCH" ? json({ detail: "down" }, 502) : json({ min_score_shown: 60 });
     });
     const slider = await openSlider(60);
     fireEvent.keyDown(slider, { key: "ArrowRight" });
+    // Closed at once, before the answer: the failure is still said, beside the button.
+    fireEvent.keyDown(slider, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("slider", { name: messages.offers.minScore.label })).toBeNull());
 
     expect(await screen.findByText(messages.offers.minScore.saveFailed)).toBeTruthy();
-    expect(slider.getAttribute("aria-valuenow")).toBe("60");
+    expect(screen.getByRole("button", minScoreButton(60))).toBeTruthy();
   });
 });
 

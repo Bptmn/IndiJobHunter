@@ -31,7 +31,7 @@ class ContractType(StrEnum):
 
 
 class MissionDuration(StrEnum):
-    """How long a mission lasts, in three buckets the profile accepts and the inbox sorts on."""
+    """How long a mission lasts, in three buckets the profile accepts and the inbox filters on."""
 
     SHORT = "short"  # under 2 months
     INTERMEDIATE = "intermediate"  # 2 months to under 6

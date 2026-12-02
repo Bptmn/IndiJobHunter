@@ -61,54 +61,63 @@ export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; cl
   };
 
   return (
-    <Popover>
-      {/* A filled pill, its value written, a chevron: the slider opens under it. */}
-      <PopoverTrigger
-        className={cn(
-          "inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-card pr-4 pl-4 font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-          className,
-        )}
-      >
-        <span>
-          {text.short}
-          {messages.ui.colon}
-          <span className="tabular-nums">{value}</span>
-        </span>
-        <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={6} collisionPadding={16} className="w-[min(20rem,calc(100vw-2rem))] gap-3 rounded-2xl p-4">
-        <div className="flex items-center justify-between gap-3">
-          <span aria-hidden className="font-semibold">
-            {text.label}
+    <>
+      <Popover>
+        {/* A filled pill like Filters beside it, its value written, a chevron: the slider opens under it. */}
+        <PopoverTrigger
+          className={cn(
+            "inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-card px-4 font-semibold whitespace-nowrap transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+            className,
+          )}
+        >
+          <span>
+            {text.short}
+            {messages.ui.colon}
+            <span className="tabular-nums">{value}</span>
           </span>
-          <span aria-hidden className="font-bold tabular-nums">
-            {value}
-          </span>
-        </div>
-        <Slider
-          min={MIN_SCORE_KEPT}
-          max={MAX_SCORE}
-          step={SCORE_STEP}
-          value={[value]}
-          onValueChange={([next]) => next !== undefined && setMoving(next)}
-          onValueCommit={([next]) => next !== undefined && commit(next)}
-          thumbProps={{
-            "aria-label": text.label,
-            "aria-valuetext": messages.score.label(value),
-            "aria-describedby": "min-score-hint",
-          }}
-          className="h-8"
-        />
-        <p id="min-score-hint" className="text-muted-foreground">
-          {text.hint}
-        </p>
-        {save.isError && (
-          <p role="alert" className="text-destructive">
-            {text.saveFailed}
+          <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={text.label}
+          align="start"
+          sideOffset={6}
+          collisionPadding={16}
+          className="w-[min(20rem,calc(100vw-2rem))] gap-3 rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span aria-hidden className="font-semibold">
+              {text.label}
+            </span>
+            <span aria-hidden className="font-bold tabular-nums">
+              {value}
+            </span>
+          </div>
+          <Slider
+            min={MIN_SCORE_KEPT}
+            max={MAX_SCORE}
+            step={SCORE_STEP}
+            value={[value]}
+            onValueChange={([next]) => next !== undefined && setMoving(next)}
+            onValueCommit={([next]) => next !== undefined && commit(next)}
+            thumbProps={{
+              "aria-label": text.label,
+              "aria-valuetext": messages.score.label(value),
+              "aria-describedby": "min-score-hint",
+            }}
+            className="h-8"
+          />
+          <p id="min-score-hint" className="text-muted-foreground">
+            {text.hint}
           </p>
-        )}
-      </PopoverContent>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+      {/* Outside the popover, which may be closed before the answer comes: a line of its own in the toolbar. */}
+      {save.isError && (
+        <p role="alert" className="basis-full px-4 text-sm text-destructive">
+          {text.saveFailed}
+        </p>
+      )}
+    </>
   );
 }
 

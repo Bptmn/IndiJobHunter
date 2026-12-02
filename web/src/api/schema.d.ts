@@ -1004,7 +1004,7 @@ export interface components {
         };
         /**
          * MissionDuration
-         * @description How long a mission lasts, in three buckets the profile accepts and the inbox sorts on.
+         * @description How long a mission lasts, in three buckets the profile accepts and the inbox filters on.
          * @enum {string}
          */
         MissionDuration: "short" | "intermediate" | "long";
