@@ -783,6 +783,7 @@ def test_openapi_documents_every_route(services: ApiServices) -> None:
         "/offers/{offer_id}/opened",
         "/offers/{offer_id}/tracking",
         "/offers/{offer_id}/archived",
+        "/stored-offers",
         "/run-history",
         "/me",
         "/me/language",
