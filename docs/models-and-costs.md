@@ -126,7 +126,7 @@ What is compared with the reference, per step:
 | Step | Measures |
 |---|---|
 | Relevance | Agreement on keep or drop; offers the reference keeps that the model drops (`false_drops`, the costly mistake: a good mission never shown) and offers it keeps that the reference drops; mean gap between ratings. |
-| Extraction | Share of offers where each fact a qualification filter excludes on matches, as the filter reads it: work mode, the regions a remote offer is limited to, contract types, duration (its bucket), daily and hourly rates (within 5%), the time zones asked for (their offsets), and the language. |
+| Extraction | Share of offers where each fact a qualification filter excludes on matches, as the filter reads it: work mode, the regions a remote offer is limited to, contract types, duration (its bucket), daily and hourly rates, the top of a monthly pay and of a budget (within 5%), the time zones asked for (their offsets), and the language. |
 | Score | Rank correlation with the reference's scores (Spearman), mean score gap. |
 
 Each row also gives the cost per call, the input tokens per call, the errors (a malformed answer after the retry) and the calls skipped. The reference is a strong model, not a person: agreement says how far a cheaper model strays from it, and the disagreements are what to read before choosing.
