@@ -53,7 +53,7 @@ One page presents the project to a visitor who would not open a README, its one 
 - **On GitHub Pages, from the repository's own workflow**, rather than on a server: free for a public repository, served over HTTPS, published by the merge that changes it, and nothing to keep running. It is the project's page, not the app's, so an install never serves it.
 - **Static, without a script**: HTML and CSS, its typeface served beside it and no request to another site, so its Content-Security-Policy admits only its own files. A framework or a site generator would bring dependencies and their updates for one page.
 - **Its images copied at the build** from where the README takes them, so each lives once and the site never shows an old logo or animation.
-- **The README's rules for its text**, with tests shared with the README: the same steps, sources and figures, each figure backed by its page in `docs/`.
+- **The README's rules for its text**: the same steps, sources and example of a cost, each figure backed by its page in `docs/`, the steps and the sources checked against the code as the README's are.
 - **The interface's look**: its colours, its typeface and its logo, so the page and the app read as one project.
 
 ## The core

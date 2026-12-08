@@ -63,7 +63,7 @@ updates:
     groups:
       database:
         update-types: [minor, patch]
-  # The actions the CI workflow pins by commit.
+  # The actions the workflows pin by commit (CI, the site's publication).
   - package-ecosystem: github-actions
     directory: /
     schedule:

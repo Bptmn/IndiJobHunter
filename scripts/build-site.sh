@@ -10,7 +10,10 @@ if [ $# -ne 1 ]; then
   echo "usage: scripts/build-site.sh <folder that does not exist yet>" >&2
   exit 2
 fi
-out=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+# Two statements, so a parent folder that does not exist stops the script (set -e sees only the
+# last command substitution of an assignment).
+parent=$(cd "$(dirname "$1")" && pwd)
+out="$parent/$(basename "$1")"
 # The repository is the script's parent folder, wherever it is called from.
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mkdir "$out"

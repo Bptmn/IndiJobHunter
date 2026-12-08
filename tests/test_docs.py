@@ -398,15 +398,31 @@ def test_the_site_lists_the_run_graphs_steps_in_order() -> None:
 
 
 def test_the_site_shows_every_source_with_its_logo() -> None:
+    """Twice: the strip under the opening and the cards of the Sources section."""
     page = SITE_PAGE.read_text("utf-8")
     section = re.search(r'<section id="sources".*?</section>', page, re.S)
     assert section is not None
-    cards = re.findall(r'<li class="card source">.*?</li>', section.group(0), re.S)
-    assert len(cards) == len(SOURCE_REGISTRY)
-    for spec in SOURCE_REGISTRY.values():
-        assert spec.logo is not None
-        logo, name = f'src="logos/{spec.logo.name}"', f"<h3>{spec.display_name}</h3>"
-        assert any(logo in card and name in card for card in cards), spec.name
+    cards = re.findall(r'<li class="card source">(.*?)</li>', section.group(0), re.S)
+    chips = re.findall(r'<li class="source-chip">(.*?)</li>', page, re.S)
+    for items, name_in in ((cards, "<h3>{}</h3>"), (chips, ">{}")):
+        assert len(items) == len(SOURCE_REGISTRY)
+        for spec in SOURCE_REGISTRY.values():
+            assert spec.logo is not None
+            logo, name = f'src="logos/{spec.logo.name}"', name_in.format(spec.display_name)
+            assert any(logo in item and name in item for item in items), spec.name
+
+
+def test_the_site_is_one_static_page_of_its_own_files() -> None:
+    """No script, no inline style and nothing from another site, which its Content-Security-Policy
+    would block without a word: only links leave it."""
+    page, style = SITE_PAGE.read_text("utf-8"), (SITE_PAGE.parent / "style.css").read_text("utf-8")
+    policy = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', page)
+    assert policy is not None and "default-src 'none'" in policy.group(1)
+    assert "<script" not in page and not re.search(r"\s(?:style|on[a-z]+)=", page)
+    loaded = re.findall(r'<(?:img|source|link)\b[^>]*?\b(?:src|srcset|href)="([^"]+)"', page)
+    loaded += re.findall(r'url\("?([^")]+)"?\)', style)
+    assert loaded and [name for name in loaded if re.match(r"[a-z]+:|//", name)] == []
+    assert "@import" not in style
 
 
 def test_the_built_site_has_every_file_its_page_and_style_name(tmp_path: Path) -> None:
