@@ -52,6 +52,9 @@ build/
 # Web interface
 node_modules/
 
+# The project's site, as scripts/build-site.sh builds it
+_site/
+
 # OS / editors
 .DS_Store
 .idea/

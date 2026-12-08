@@ -1,0 +1,983 @@
+/*
+ * The project's site, in the interface's design (web/src/index.css): flat surfaces, large radii,
+ * one green accent, Plus Jakarta Sans. Light or dark follows the visitor's system, with no script.
+ */
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  --bg: #eef2ef;
+  --surface: #ffffff;
+  --chip: #e4eae6;
+  --hover: #e0e7e2;
+  --ink: #142019;
+  --muted: #55625a;
+  --accent: #17785d;
+  --accent-soft: #dcefe6;
+  --button: #17785d;
+  --button-hover: #11664f;
+  --on-button: #ffffff;
+  --ring-low: #b5c0b9;
+  --line: #dce3de;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1311;
+    --surface: #161d19;
+    --chip: #1f2823;
+    --hover: #232d27;
+    --ink: #e8eeea;
+    --muted: #9daaa2;
+    --accent: #5cc9a2;
+    --accent-soft: #183128;
+    --button: #1a7f62;
+    --button-hover: #209070;
+    --on-button: #ffffff;
+    --ring-low: #46534b;
+    --line: #26302a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure,
+table {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Icons: inline strokes in the text's colour; the GitHub mark is filled. */
+.icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-small {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+}
+
+.github-mark {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  fill: currentColor;
+}
+
+/* The icons' shared shapes, and what only a screen reader reads: out of the layout, not hidden
+   from it, so `<use>` still draws the shapes. */
+.symbols,
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--button);
+  color: var(--on-button);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* Layout */
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.brand img {
+  width: 36px;
+  height: 36px;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: 2px;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.site-nav a:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 120px;
+  padding-top: 48px;
+  padding-bottom: 96px;
+}
+
+section[id] {
+  scroll-margin-top: 24px;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 48px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.site-footer ul {
+  display: flex;
+  gap: 20px;
+}
+
+/* Buttons and links */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 30px;
+  border-radius: 999px;
+  background: var(--button);
+  color: var(--on-button);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.button:hover {
+  background: var(--button-hover);
+}
+
+.button-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ring-low);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.button-outline:hover {
+  background: var(--hover);
+}
+
+.button-outline .github-mark {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+/* Type */
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: 68px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.heading {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.lead {
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 14px;
+}
+
+.section-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Surfaces */
+
+.card {
+  border-radius: 32px;
+  background: var(--surface);
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.grid-2,
+.grid-3,
+.grid-4 {
+  display: grid;
+  gap: 16px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px;
+}
+
+.feature h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The hero: the pitch beside an inbox of synthetic offers */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.hero-main {
+  display: flex;
+  align-items: center;
+  gap: 48px 56px;
+}
+
+.hero-text {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.hero-text .lead {
+  font-size: 20px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.inbox {
+  flex: 0 1 500px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 40px;
+  background: var(--surface);
+}
+
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 28px;
+}
+
+.offer-open {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  background: var(--accent-soft);
+}
+
+.offer-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.offer-title {
+  font-weight: 700;
+}
+
+.offer-facts {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.score-high {
+  background: var(--button);
+  color: var(--on-button);
+}
+
+.score-mid {
+  border: 2px solid var(--accent);
+  color: var(--accent);
+}
+
+.score-low {
+  border: 2px solid var(--ring-low);
+  color: var(--muted);
+}
+
+.criteria {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.criteria b {
+  color: var(--accent);
+}
+
+.criteria strong {
+  font-weight: 600;
+}
+
+.source-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.source-strip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px 0 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.source-chip img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+/* The interface: what the animation shows, beside it */
+
+.showcase {
+  display: flex;
+  align-items: center;
+  gap: 40px 56px;
+}
+
+.showcase-text {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.showcase-text ol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.showcase-text li {
+  display: flex;
+  gap: 14px;
+}
+
+.showcase-text .score {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.showcase-image {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 36px;
+  background: var(--surface);
+}
+
+.showcase-image img {
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+}
+
+/* How it works: the run's nodes in order */
+
+.run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px 72px;
+}
+
+.run-intro {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.steps {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  padding-bottom: 28px;
+}
+
+.step::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 40px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step:last-child::before {
+  display: none;
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--button);
+  color: var(--on-button);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.substeps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 6px;
+  padding: 20px 24px;
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.node {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+.substeps .node {
+  background: var(--accent-soft);
+}
+
+/* Code and AI */
+
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 32px;
+}
+
+.share-ai {
+  background: var(--accent-soft);
+}
+
+.share-ai .tile {
+  background: var(--surface);
+}
+
+.share h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.share ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.share-code ul {
+  color: var(--muted);
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rules p {
+  margin-right: 6px;
+  font-weight: 600;
+}
+
+.rules li {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rules ul {
+  display: contents;
+}
+
+/* Sources */
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 28px;
+}
+
+.source img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.source h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Cost */
+
+.cost {
+  display: flex;
+  align-items: center;
+  gap: 32px 64px;
+  padding: 48px 56px;
+  border-radius: 48px;
+  background: var(--accent-soft);
+}
+
+.cost-text {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cost-text p:not(.eyebrow) {
+  max-width: 52ch;
+}
+
+.cost-figure {
+  flex: 0 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 32px;
+  border-radius: 32px;
+  background: var(--surface);
+}
+
+.cost-amount {
+  color: var(--accent);
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+/* Architecture */
+
+.tiers {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.tier {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.tier .node {
+  align-self: flex-start;
+}
+
+.tier h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tier-api {
+  background: var(--accent-soft);
+}
+
+.tier-api .node {
+  background: var(--surface);
+}
+
+.tier-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.stack {
+  padding: 12px 32px;
+}
+
+.stack table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stack th,
+.stack td {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.stack tr:first-child th,
+.stack tr:first-child td {
+  border-top: 0;
+}
+
+.stack th {
+  width: 140px;
+  padding-right: 16px;
+  font-weight: 600;
+}
+
+.stack td {
+  color: var(--muted);
+}
+
+/* The closing call to action */
+
+.closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 64px 32px;
+  border-radius: 48px;
+  text-align: center;
+}
+
+.closing .heading {
+  max-width: 20ch;
+}
+
+/* Phones and narrow windows */
+
+@media (max-width: 900px) {
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  main {
+    gap: 88px;
+    padding-top: 24px;
+  }
+
+  .site-nav {
+    display: none;
+  }
+
+  .title {
+    font-size: 42px;
+  }
+
+  .heading {
+    font-size: 30px;
+  }
+
+  .hero-main,
+  .showcase,
+  .tiers,
+  .cost {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inbox,
+  .showcase-text,
+  .cost-figure {
+    flex-basis: auto;
+  }
+
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tier-arrow {
+    transform: rotate(90deg);
+  }
+
+  .cost {
+    padding: 32px 24px;
+    border-radius: 40px;
+  }
+
+  .cost-amount {
+    font-size: 64px;
+  }
+
+  .stack {
+    padding: 8px 20px;
+  }
+
+  .closing {
+    padding: 48px 20px;
+    border-radius: 40px;
+  }
+
+  .button {
+    padding: 0 24px;
+  }
+
+  .stack th {
+    width: 96px;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 900px) {
+  .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On a phone, a source's card is its logo and name above its line, two cards a row. */
+@media (max-width: 559px) {
+  .source {
+    padding: 20px;
+  }
+}
