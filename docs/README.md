@@ -635,7 +635,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 
 ## Codebase
 
-**What it is for**: the shared vocabulary, the layers and how the code is checked.
+**What it is for**: the shared vocabulary, the layers, how the code is checked, and the project's site.
 
 **How it works**
 
@@ -651,13 +651,15 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 - **The interface**: ESLint, TypeScript's check, the API types regenerated from the committed schema, Vitest against a fake API, and the production build.
 - **Before a commit**, the quick checks of the parts it changes pass, and **before a push** the tests too; a hook of the contributor's own agent can enforce both ([agents](agents.md#checked-on-every-change)).
 - **On every pull request**, CI runs them all (`.github/workflows/ci.yml`), the database tests on a Postgres service and the whole app started from the compose file with `scripts/check-images.sh`; Dependabot proposes updates once a month, the images' digests included, checked the same way.
+- **The project's site**: one static page for a visitor in `site/`, without a script, that `.github/workflows/pages.yml` publishes on GitHub Pages; `scripts/build-site.sh` adds the images from where the README takes them, and `tests/test_docs.py` checks its steps, sources, files and links.
 
 **Key choices**
 
 - Vocabulary, layers and names that say what they do ([layers and names](decisions.md#vocabulary-layers-and-names)).
 - Checks before each commit and push, and in CI ([checks](decisions.md#checks-before-each-commit-and-push-and-in-ci)).
+- The project's site, static, on GitHub Pages ([the site](decisions.md#the-projects-site-on-github-pages)).
 
-**Go deeper**: [codebase.md](codebase.md), the glossary, the layers and every check.
+**Go deeper**: [codebase.md](codebase.md), the glossary, the layers, every check and the site.
 
 ## Security
 
