@@ -1,0 +1,398 @@
+<!doctype html>
+<!--
+  The project's site: one static page, no script, which GitHub Pages serves
+  (docs/codebase.md, "The project's site"). scripts/build-site.sh adds the images it shows,
+  copied from where the README takes them. It follows the README's rules: each figure backed by
+  its measurement in docs/, no count that grows with the project, synthetic offers only.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>IndiJobHunter: freelance missions, sorted for you</title>
+<meta name="description" content="A self-hosted, open-source agent that reads job boards every day, drops the offers you would never take and scores the rest against your LinkedIn profile, for a few cents a day.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IndiJobHunter: freelance missions, sorted for you">
+<meta property="og:description" content="A self-hosted, open-source agent that reads job boards every day, drops what your profile rules out and scores each offer out of 100, with the reasons.">
+<meta property="og:image" content="https://bptmn.github.io/IndiJobHunter/social-preview.png">
+<meta property="og:image:alt" content="IndiJobHunter: freelance missions, sorted for you, beside an inbox of scored offers">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="github" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+</svg>
+<a class="skip-link" href="#content">Skip to the content</a>
+
+<header class="site-header container">
+  <a class="brand" href="./">
+    <picture>
+      <source srcset="logo-dark.svg" media="(prefers-color-scheme: dark)">
+      <img src="logo.svg" alt="" width="36" height="36">
+    </picture>
+    IndiJobHunter
+  </a>
+  <nav class="site-nav" aria-label="Sections">
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#sources">Sources</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#security">Security</a></li>
+    </ul>
+  </nav>
+  <a class="button-outline" href="https://github.com/Bptmn/IndiJobHunter"><svg class="github-mark" aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+</header>
+
+<main id="content" class="container">
+
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-main">
+      <div class="hero-text">
+        <p class="eyebrow">Open source · Self-hosted</p>
+        <h1 id="title" class="title">Freelance missions, sorted for you</h1>
+        <p class="lead">IndiJobHunter reads the job boards every day, drops what your profile rules out and scores each offer out of 100, with the reasons. For a few cents a day.</p>
+        <div class="hero-actions">
+          <a class="button" href="https://github.com/Bptmn/IndiJobHunter"><svg class="github-mark" aria-hidden="true"><use href="#github"/></svg>See the project on GitHub</a>
+          <a class="text-link" href="#how-it-works">How a run works<svg class="icon icon-small" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+        </div>
+      </div>
+      <div class="inbox" role="img" aria-label="An inbox of synthetic offers, each scored out of 100, the best first, its score explained criterion by criterion">
+        <div class="offer offer-open">
+          <div class="offer-head">
+            <span class="score score-high">86</span>
+            <div>
+              <p class="offer-title">AI agents engineer (LangGraph, Python)</p>
+              <p class="offer-facts">650 €/day · full remote · 6 months</p>
+            </div>
+          </div>
+          <div class="criteria">
+            <b>9</b><span><strong>What you look for.</strong> <span class="muted">Agents built with LangGraph are its core.</span></span>
+            <b>9</b><span><strong>Skills.</strong> <span class="muted">Python and LangGraph are in your profile.</span></span>
+            <b>8</b><span><strong>Role and level.</strong> <span class="muted">Hands-on senior, small product team.</span></span>
+            <b>8</b><span><strong>Clarity of the offer.</strong> <span class="muted">Scope, rate and duration are stated.</span></span>
+          </div>
+        </div>
+        <div class="offer">
+          <span class="score score-high">82</span>
+          <div>
+            <p class="offer-title">Sales-team automation, CRM to invoicing</p>
+            <p class="offer-facts">Fixed price · full remote · 6 weeks</p>
+          </div>
+        </div>
+        <div class="offer">
+          <span class="score score-mid">74</span>
+          <div>
+            <p class="offer-title">LLM document pipeline, with evaluation</p>
+            <p class="offer-facts">600 €/day · full remote · 4 months</p>
+          </div>
+        </div>
+        <div class="offer">
+          <span class="score score-low">58</span>
+          <div>
+            <p class="offer-title">Generative AI consultant</p>
+            <p class="offer-facts">500 €/day · remote, Europe · 6 months</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="source-strip">
+      <p class="small muted"><strong>Every keyword, on every source</strong> that takes keywords, from where the last run stopped</p>
+      <ul>
+        <li class="source-chip"><img src="logos/linkedin.svg" alt="" width="28" height="28">LinkedIn</li>
+        <li class="source-chip"><img src="logos/upwork.png" alt="" width="28" height="28">Upwork</li>
+        <li class="source-chip"><img src="logos/welcome_to_the_jungle.svg" alt="" width="28" height="28">Welcome to the Jungle</li>
+        <li class="source-chip"><img src="logos/free_work.svg" alt="" width="28" height="28">Free-Work</li>
+        <li class="source-chip"><picture><source srcset="logos/collective-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="logos/collective.svg" alt="" width="28" height="28"></picture>Collective.work</li>
+        <li class="source-chip"><img src="logos/freelancermap.png" alt="" width="28" height="28">freelancermap</li>
+        <li class="source-chip"><img src="logos/himalayas.png" alt="" width="28" height="28">Himalayas</li>
+        <li class="source-chip"><img src="logos/codeur.png" alt="" width="28" height="28">Codeur.com</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="interface">
+    <div class="showcase-text">
+      <p class="eyebrow">The interface</p>
+      <h2 id="interface" class="heading">Open the inbox, the best come first</h2>
+      <ol>
+        <li><span class="score score-high" aria-hidden="true">1</span><span><strong>The offers to review</strong>, best score first, with their filters.</span></li>
+        <li><span class="score score-high" aria-hidden="true">2</span><span><strong>A score explained</strong>, criterion by criterion, each with its reason.</span></li>
+        <li><span class="score score-high" aria-hidden="true">3</span><span><strong>A run's history</strong>, step by step, with what it cost.</span></li>
+      </ol>
+      <p class="small muted">Synthetic offers, as everywhere on this page.</p>
+    </div>
+    <figure class="showcase-image">
+      <img src="demo.gif" alt="The web interface on synthetic offers: the offers to review, a score explained, a run's history" width="1024" height="640">
+    </figure>
+  </section>
+
+  <section id="features" class="section" aria-labelledby="features-title">
+    <div class="section-intro">
+      <p class="eyebrow">Features</p>
+      <h2 id="features-title" class="heading">Not a plain scraper, not a web search</h2>
+      <p class="lead">It sorts what it finds against your profile, and it queries each source directly, for every keyword, remembering what you have seen.</p>
+    </div>
+    <ul class="grid-3">
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg></span>
+        <h3>A few cents a day</h3>
+        <p class="muted">Only the offers that pass free code filters and a light model reach the scoring model.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <h3>Every keyword, on every source</h3>
+        <p class="muted">Each keyword is searched on its own, from where the last run stopped.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+        <h3>Relevant to you</h3>
+        <p class="muted">Your profile imported from LinkedIn, your criteria in your own words, each offer scored out of 100 with a reason per criterion.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>
+        <h3>Learns from your triage</h3>
+        <p class="muted">What you kept and dismissed guides the next scores.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></span>
+        <h3>An inbox to triage</h3>
+        <p class="muted">Interested, applied, dismissed with a reason.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+        <h3>Runs followed live</h3>
+        <p class="muted">Each step as it goes, then each run's history and cost.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>
+        <h3>Yours to tune</h3>
+        <p class="muted">Keywords, sources, criteria and the model of each step, from the interface.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+        <h3>One compose file</h3>
+        <p class="muted">The whole app on a laptop or a server, behind one password.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.5 3.5 2 5 5.5 5.5C14 9 12.5 10.5 12 14c-.5-3.5-2-5-5.5-5.5C10 8 11.5 6.5 12 3Z"/><path d="M19 14c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3Z"/></svg></span>
+        <h3>Code and AI, each on its share</h3>
+        <p class="muted">Code applies your rules; AI reads and rates what only the text tells.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="how-it-works" class="run" aria-labelledby="how-it-works-title">
+    <div class="run-intro">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-it-works-title" class="heading">A workflow, not an agent</h2>
+      <p class="lead">A run is a LangGraph workflow with one node per stage. The models never choose the steps, so each stage's cost is known.</p>
+      <a class="text-link" href="https://github.com/Bptmn/IndiJobHunter/blob/main/docs/README.md#the-life-of-a-run">The life of a run, in the guide<svg class="icon icon-small" aria-hidden="true"><use href="#external"/></svg></a>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-number" aria-hidden="true">1</span>
+        <div class="step-body">
+          <p><strong>Learn from your triage</strong> <code class="node">summarize_triage</code></p>
+          <p class="muted">A model sums up what you recently kept and dismissed, a hint for the score.</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-number" aria-hidden="true">2</span>
+        <div class="step-body">
+          <p><strong>Plan</strong> <code class="node">plan_collection</code></p>
+          <p class="muted">Memory gives where each source restarts.</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-number" aria-hidden="true">3</span>
+        <div class="step-body">
+          <p><strong>Collect</strong> <code class="node">collect_offers</code></p>
+          <p class="muted">Every source at once; one that fails does not stop the others.</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-number" aria-hidden="true">4</span>
+        <div class="step-body">
+          <p><strong>Filter for free</strong> <code class="node">pre_filter_offers</code></p>
+          <p class="muted">Offers already seen and duplicates go, then what your rules exclude on what the sources state.</p>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-number" aria-hidden="true">5</span>
+        <div class="step-body">
+          <p><strong>Analyse each offer on its own</strong> <code class="node">analyse_offer</code></p>
+          <p class="muted">Without waiting for the others; a qualified offer shows in the inbox at once.</p>
+          <ul class="substeps">
+            <li><p><strong>Rate its relevance</strong> <code class="node">rate_relevance</code></p><p class="muted">A light model drops the off-topic offers.</p></li>
+            <li><p><strong>Read the full offer</strong> <code class="node">fetch_offer_details</code></p><p class="muted">When the source listed only a summary.</p></li>
+            <li><p><strong>Qualify it</strong> <code class="node">qualify_offer</code></p><p class="muted">A model extracts the facts, your rules apply to them, and another scores the offer out of 100 on four criteria, each with its reason.</p></li>
+          </ul>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-number" aria-hidden="true">6</span>
+        <div class="step-body">
+          <p><strong>Emit</strong> <code class="node">emit_and_commit</code></p>
+          <p class="muted">The result goes to the outputs, then memory records what was seen.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="share-title">
+    <div class="section-intro">
+      <p class="eyebrow">Code and AI</p>
+      <h2 id="share-title" class="heading">Each on its share, each completing the other</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card share share-code">
+        <h3><span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span>Code decides</h3>
+        <ul>
+          <li>Collects every source and deduplicates.</li>
+          <li>Applies your rules to what the sources state, for free.</li>
+          <li>Applies them again to the facts the models read.</li>
+          <li>Weights the score from the criteria's ratings.</li>
+        </ul>
+      </div>
+      <div class="card share share-ai">
+        <h3><span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.5 3.5 2 5 5.5 5.5C14 9 12.5 10.5 12 14c-.5-3.5-2-5-5.5-5.5C10 8 11.5 6.5 12 3Z"/><path d="M19 14c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3Z"/></svg></span>AI reads</h3>
+        <ul>
+          <li>Rates whether an offer is the kind of work you look for.</li>
+          <li>Reads the facts only the text gives: work mode, rate, duration.</li>
+          <li>Rates each criterion, with its reason.</li>
+          <li>Sums up your triage, a hint for the next scores.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="rules">
+      <p>Your rules, always applied in code:</p>
+      <ul>
+        <li>title words</li><li>language</li><li>work mode</li><li>home area</li><li>country</li><li>contract</li><li>duration</li><li>daily rate</li><li>budget</li><li>time zone</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="sources" class="section" aria-labelledby="sources-title">
+    <div class="section-intro">
+      <p class="eyebrow">Sources</p>
+      <h2 id="sources-title" class="heading">The boards you would check by hand</h2>
+      <p class="lead">Each can be switched off or tuned from the interface; a new one is a module of its own.</p>
+    </div>
+    <ul class="grid-4">
+      <li class="card source"><img src="logos/linkedin.svg" alt="" width="40" height="40"><h3>LinkedIn</h3><p class="small muted">The largest job board, every trade</p></li>
+      <li class="card source"><img src="logos/upwork.png" alt="" width="40" height="40"><h3>Upwork</h3><p class="small muted">The worldwide marketplace of freelance gigs</p></li>
+      <li class="card source"><img src="logos/welcome_to_the_jungle.svg" alt="" width="40" height="40"><h3>Welcome to the Jungle</h3><p class="small muted">A French job board, some freelance offers</p></li>
+      <li class="card source"><img src="logos/free_work.svg" alt="" width="40" height="40"><h3>Free-Work</h3><p class="small muted">The large French board of IT freelance missions</p></li>
+      <li class="card source"><picture><source srcset="logos/collective-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="logos/collective.svg" alt="" width="40" height="40"></picture><h3>Collective.work</h3><p class="small muted">French freelance missions, often with their daily rate</p></li>
+      <li class="card source"><img src="logos/freelancermap.png" alt="" width="40" height="40"><h3>freelancermap</h3><p class="small muted">IT contract projects of the German-speaking market</p></li>
+      <li class="card source"><img src="logos/himalayas.png" alt="" width="40" height="40"><h3>Himalayas</h3><p class="small muted">Remote jobs from companies worldwide</p></li>
+      <li class="card source"><img src="logos/codeur.png" alt="" width="40" height="40"><h3>Codeur.com</h3><p class="small muted">Small projects posted by French clients</p></li>
+    </ul>
+  </section>
+
+  <section class="cost" aria-labelledby="cost-title">
+    <div class="cost-text">
+      <p class="eyebrow">Cost</p>
+      <h2 id="cost-title" class="heading">A few cents a day</h2>
+      <p>Only the offers that pass free code filters and a light model reach the scoring model.</p>
+      <a class="text-link" href="https://github.com/Bptmn/IndiJobHunter/blob/main/docs/models-and-costs.md#costs">How it is measured<svg class="icon icon-small" aria-hidden="true"><use href="#external"/></svg></a>
+    </div>
+    <div class="cost-figure">
+      <p class="cost-amount">$0.07</p>
+      <p><strong>a day on average</strong></p>
+      <p class="muted">For about 10 keywords in up to 5 locations, looking for full-remote missions.</p>
+    </div>
+  </section>
+
+  <section id="architecture" class="section" aria-labelledby="architecture-title">
+    <div class="section-intro">
+      <p class="eyebrow">Architecture</p>
+      <h2 id="architecture-title" class="heading">One compose file, on a laptop or a server</h2>
+      <p class="lead">Sources, outputs, models and memory are modules plugged in by configuration. A CLI runs the same core on files, for development.</p>
+    </div>
+    <div class="tiers">
+      <div class="tier"><code class="node">web</code><h3>The interface</h3><p class="small muted">React behind nginx, the only published port.</p></div>
+      <div class="tier-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="tier tier-api"><code class="node">api</code><h3>The API and the run</h3><p class="small">FastAPI for one user, behind the app's password; it runs the graph and applies its schema.</p></div>
+      <div class="tier-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="tier"><code class="node">db</code><h3>Postgres</h3><p class="small muted">Offers, settings, memory and the runs' checkpoints.</p></div>
+    </div>
+    <div class="card stack">
+      <table>
+        <caption class="visually-hidden">The stack, part by part</caption>
+        <tbody>
+          <tr><th scope="row">Run</th><td>Python 3.12, LangGraph, LangChain, Pydantic</td></tr>
+          <tr><th scope="row">Models</th><td>OpenRouter, one model per step; optional traces in LangSmith</td></tr>
+          <tr><th scope="row">API</th><td>FastAPI, Postgres (psycopg, LangGraph's Postgres checkpointer and store)</td></tr>
+          <tr><th scope="row">Interface</th><td>React, TypeScript, Vite, TanStack Query, Tailwind CSS, shadcn/ui</td></tr>
+          <tr><th scope="row">CLI</th><td>Typer</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="security" class="section" aria-labelledby="security-title">
+    <div class="section-intro">
+      <p class="eyebrow">Security</p>
+      <h2 id="security-title" class="heading">Yours alone, behind one password</h2>
+    </div>
+    <ul class="grid-3">
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <h3>One password</h3>
+        <p class="muted">It opens a session in a cookie no script can read; sign-ins are rate-limited.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+        <h3>Only you reach it</h3>
+        <p class="muted">Only the interface is published, on 127.0.0.1 or behind your HTTPS proxy.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg></span>
+        <h3>Secrets in the environment</h3>
+        <p class="muted">Never in the repository, the browser or the logs.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.3 4.1M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></span>
+        <h3>Models asked to keep nothing</h3>
+        <p class="muted">Every call asks for providers that neither keep nor train on it.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M12 11v4M12 18h.01"/></svg></span>
+        <h3>Offer text is untrusted</h3>
+        <p class="muted">Delimited in the prompts as data, and shown without HTML.</p>
+      </li>
+      <li class="card feature">
+        <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <h3>Hardened containers</h3>
+        <p class="muted">The API and the interface run unprivileged, on read-only filesystems, behind strict security headers.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="card closing" aria-labelledby="closing-title">
+    <h2 id="closing-title" class="heading">Read the code, then run it with Docker</h2>
+    <p class="lead">The README has the quick start; the guide explains each part, with its choices.</p>
+    <a class="button" href="https://github.com/Bptmn/IndiJobHunter"><svg class="github-mark" aria-hidden="true"><use href="#github"/></svg>See the project on GitHub</a>
+  </section>
+</main>
+
+<footer class="site-footer container">
+  <p>IndiJobHunter · MIT licence · every screen here shows synthetic offers</p>
+  <ul>
+    <li><a class="text-link" href="https://github.com/Bptmn/IndiJobHunter/blob/main/docs/README.md">Guide</a></li>
+    <li><a class="text-link" href="https://github.com/Bptmn/IndiJobHunter/blob/main/docs/security.md">Security</a></li>
+    <li><a class="text-link" href="https://github.com/Bptmn/IndiJobHunter">GitHub</a></li>
+  </ul>
+</footer>
+</body>
+</html>

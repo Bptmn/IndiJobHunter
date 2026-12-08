@@ -13,7 +13,7 @@
 
 A self-hosted agent that reads job boards, drops the offers you would never take and scores the rest against your LinkedIn profile, for a few cents a day.
 
-[Guide →](docs/README.md) · [Features](#-features) · [Sources](#-current-sources) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Security](#-security) · [Documentation](#-documentation)
+[Guide →](docs/README.md) · [Website](https://bptmn.github.io/IndiJobHunter/) · [Features](#-features) · [Sources](#-current-sources) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Security](#-security) · [Documentation](#-documentation)
 
 </div>
 
@@ -105,7 +105,7 @@ Every measure: [security](docs/security.md). Report a vulnerability privately: [
 
 ## 📚 Documentation
 
-Start with the guide; the other pages are exhaustive on purpose, for the AI agents that work on the project.
+Start with the guide; the other pages are exhaustive on purpose, for the AI agents working on the project.
 
 | Doc | Contents |
 |---|---|

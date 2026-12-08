@@ -44,6 +44,18 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 - **Orders of magnitude in the guide** (2026-11-26): a run's cost, duration and volume, each dated and linked to the page that keeps its measurement, in the one block "A run in numbers" of its opening part, so a new measurement changes one line; no model's name. Without them, the guide read too abstract.
 - **The README presents the project as any open-source one, never its author** (2026-11-26): a reader reaches the repository from the author's own profile or message, and sections on what the project demonstrates and how it is built with agents read as a CV. Modelled on well-known projects' READMEs (n8n, LangGraph, Immich, Paperless-ngx, Dify), it stays short: what the project is for, why use it, how a run works, its architecture and stack, how to run it, the rest in `docs/`. It shows a result before it asks for a key, since a visitor who must pay before seeing anything leaves: the interface's animation, on a laptop. A run's flow is a list, since GitHub shows a diagram at the README's width too small to read. It names no count that grows, such as the sources', so adding one changes only their table, and gives its cost as one example run, which a visitor reads at once where a range of exact costs asks them to work it out; each figure comes with its measurement ([no quality figure](#no-quality-figure-published-a-labelled-test-kept-internal)).
 
+### The project's site, on GitHub Pages
+
+*2026-12-08.*
+
+One page presents the project to a visitor who would not open a README, its one call to action the repository on GitHub ([the site](codebase.md#the-projects-site)).
+
+- **On GitHub Pages, from the repository's own workflow**, rather than on a server: free for a public repository, served over HTTPS, published by the merge that changes it, and nothing to keep running. It is the project's page, not the app's, so an install never serves it.
+- **Static, without a script**: HTML and CSS, its typeface served beside it and no request to another site, so its Content-Security-Policy admits only its own files. A framework or a site generator would bring dependencies and their updates for one page.
+- **Its images copied at the build** from where the README takes them, so each lives once and the site never shows an old logo or animation.
+- **The README's rules for its text**: the same steps, sources and example of a cost, each figure backed by its page in `docs/`, the steps and the sources checked against the code as the README's are.
+- **The interface's look**: its colours, its typeface and its logo, so the page and the app read as one project.
+
 ## The core
 
 ### A LangGraph workflow, not an agent

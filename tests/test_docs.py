@@ -4,7 +4,9 @@ pages of `docs/` (`.claude/rules/docs.md`).
 One zone of the diagram is one section of the guide and one file of `docs/`, under the same
 name; every page is linked from the guide; no internal link or anchor is broken, in the agents'
 pages too, nor any heading a file names in prose; the commands quoted exist; the run graph's
-nodes are named as the code names them; and `.claude/` versions only the agents' shared files.
+nodes are named as the code names them; `.claude/` versions only the agents' shared files; and
+the project's site shows the graph's steps and the sources as the README does, its files built
+and its links into the repository whole.
 """
 
 import base64
@@ -30,6 +32,8 @@ DOCS = ROOT / "docs"
 GUIDE = DOCS / "README.md"  # the page a person reads, which GitHub shows with the folder
 DIAGRAM = DOCS / "architecture.excalidraw"
 DIAGRAM_IMAGE = DOCS / "architecture.svg"  # its export, linked from the README
+SITE_PAGE = ROOT / "site" / "index.html"  # the project's site, on GitHub Pages
+SITE_REPOSITORY = "https://github.com/Bptmn/IndiJobHunter"  # where its links point
 GUIDE_MAX_WORDS = 12500
 README_MAX_WORDS = 1000  # short, as well-known projects' READMEs are
 # A heading named in prose, as comments, docstrings and the agents' rules do: `docs/api.md`,
@@ -384,6 +388,69 @@ def test_the_readmes_images_exist() -> None:
     sources = re.findall(r'<(?:img src|source srcset)="([^"]+)"', README.read_text("utf-8"))
     assert sources
     assert [source for source in sources if not (ROOT / source).is_file()] == []
+
+
+def test_the_site_lists_the_run_graphs_steps_in_order() -> None:
+    """The site's run is the README's: every step, in the graph's order (docs/codebase.md, "The
+    project's site")."""
+    named = re.findall(r'<code class="node">([a-z_]+)</code>', SITE_PAGE.read_text("utf-8"))
+    assert [node for node in named if node in _graph_nodes()] == _graph_nodes()
+
+
+def test_the_site_shows_every_source_with_its_logo() -> None:
+    """Twice: the strip under the opening and the cards of the Sources section."""
+    page = SITE_PAGE.read_text("utf-8")
+    section = re.search(r'<section id="sources".*?</section>', page, re.S)
+    assert section is not None
+    cards = re.findall(r'<li class="card source">(.*?)</li>', section.group(0), re.S)
+    chips = re.findall(r'<li class="source-chip">(.*?)</li>', page, re.S)
+    for items, name_in in ((cards, "<h3>{}</h3>"), (chips, ">{}")):
+        assert len(items) == len(SOURCE_REGISTRY)
+        for spec in SOURCE_REGISTRY.values():
+            assert spec.logo is not None
+            logo, name = f'src="logos/{spec.logo.name}"', name_in.format(spec.display_name)
+            assert any(logo in item and name in item for item in items), spec.name
+
+
+def test_the_site_is_one_static_page_of_its_own_files() -> None:
+    """No script, no inline style and nothing from another site, which its Content-Security-Policy
+    would block without a word: only links leave it."""
+    page, style = SITE_PAGE.read_text("utf-8"), (SITE_PAGE.parent / "style.css").read_text("utf-8")
+    policy = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', page)
+    assert policy is not None and "default-src 'none'" in policy.group(1)
+    assert "<script" not in page and not re.search(r"\s(?:style|on[a-z]+)=", page)
+    loaded = re.findall(r'<(?:img|source|link)\b[^>]*?\b(?:src|srcset|href)="([^"]+)"', page)
+    loaded += re.findall(r'url\("?([^")]+)"?\)', style)
+    assert loaded and [name for name in loaded if re.match(r"[a-z]+:|//", name)] == []
+    assert "@import" not in style
+
+
+def test_the_built_site_has_every_file_its_page_and_style_name(tmp_path: Path) -> None:
+    """The build copies the images from where the README takes them: a file moved there would
+    leave the site with a broken image, which no link check sees."""
+    built = tmp_path / "_site"
+    subprocess.run([ROOT / "scripts" / "build-site.sh", built], cwd=tmp_path, check=True)
+    page, style = (
+        (built / "index.html").read_text("utf-8"),
+        (built / "style.css").read_text("utf-8"),
+    )
+    named = re.findall(r'\b(?:src|href|srcset)="([^"#]+)"', page)
+    named += re.findall(r'url\("?([^")]+)"?\)', style)
+    local = [name for name in named if not name.startswith("https://")]
+    assert "demo.gif" in local and "logos/collective-on-dark.svg" in local
+    assert [name for name in local if not (built / name).exists()] == []
+
+
+def test_the_sites_links_into_the_repository_resolve() -> None:
+    """The site links the repository's pages on GitHub, which no internal link check reads."""
+    links = re.findall(
+        rf'href="{re.escape(SITE_REPOSITORY)}/blob/main/([^"#]+)(?:#([^"]+))?"',
+        SITE_PAGE.read_text("utf-8"),
+    )
+    assert links
+    for path, anchor in links:
+        assert (ROOT / path).is_file(), path
+        assert not anchor or anchor in _anchors(ROOT / path), f"{path}#{anchor}"
 
 
 def test_the_run_graph_page_and_the_guide_name_every_step() -> None:
