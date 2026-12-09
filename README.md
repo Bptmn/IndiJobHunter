@@ -13,7 +13,7 @@
 
 A self-hosted agent that reads job boards, drops the offers you would never take and scores the rest against your LinkedIn profile, for a few cents a day.
 
-[Guide →](docs/README.md) · [Website](https://indijobhunter.bvelabs.dev/) · [Features](#-features) · [Sources](#-current-sources) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Security](#-security) · [Documentation](#-documentation)
+[Guide →](docs/README.md) · [Website](https://indijobhunter.bvelabs.dev/) · [Live demo](https://demo.indijobhunter.bvelabs.dev/) · [Features](#-features) · [Sources](#-current-sources) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Security](#-security) · [Documentation](#-documentation)
 
 </div>
 
@@ -21,7 +21,7 @@ A self-hosted agent that reads job boards, drops the offers you would never take
 
 ## ✨ Features
 
-Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; unlike an LLM's web search, it queries each source directly, for every keyword, and remembers what you have seen.
+Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; unlike an LLM's web search, it queries each source directly, for every keyword, and remembers what you saw.
 
 - 💸 **A few cents a day**: only the offers that pass free code filters and a light model reach the scoring model. For example, about 10 keywords in up to 5 locations for a full-remote mission: $0.07 a day on average ([costs](docs/models-and-costs.md#costs)).
 - 🔎 **Every keyword, on every source**: each keyword is searched on its own on every [source](#-current-sources) that takes keywords, from where the last run stopped ([why](docs/sources.md#linkedin)).
@@ -90,7 +90,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 ./start.sh
 ```
 
-This runs the latest release, whose notes say what changes. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app. Sign in with the app's password from `.env`, which it opens the first time, then import your LinkedIn profile or fill it in by hand. `./stop.sh` stops it. The database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)). On a server, where Upwork needs a paid proxy: [deployment](docs/deployment.md).
+This runs the latest release, whose notes say what changes. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything, opens the app. Sign in with the app's password from `.env`, which it opens the first time, then import your LinkedIn profile or fill it in by hand. `./stop.sh` stops it. The database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)). On a server, where Upwork needs a paid proxy: [deployment](docs/deployment.md).
 
 ## 🔒 Security
 
