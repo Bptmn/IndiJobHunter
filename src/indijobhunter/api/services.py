@@ -106,6 +106,20 @@ async def require_session(request: Request, services: Services) -> None:
         raise HTTPException(401, "sign-in required")
 
 
+# What a demo answers a request it does not offer (`refuse_on_a_demo`).
+DEMO_REFUSAL_TEXT = (
+    "The demo does not offer this, as every visitor shares it: install the app to use it."
+)
+
+
+async def refuse_on_a_demo(services: Services) -> None:
+    """Refuses, on a demo, a route that would delete what every visitor shares: its offers, or
+    everything it holds. The interface explains instead of calling it; this keeps a direct call
+    from emptying the demo for everyone until its daily reset (api/demo.py)."""
+    if services.demo:
+        raise HTTPException(403, DEMO_REFUSAL_TEXT)
+
+
 async def get_parameters(services: Services) -> ParameterStore:
     """The parameters, in the database."""
     return services.parameters

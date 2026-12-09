@@ -3,12 +3,13 @@
 
 With `INDIJOBHUNTER_DEMO=true`, the API serves every route without a session, so a visitor lands
 on a full inbox, and it replaces whatever its database holds with the demo's data
-(api/demo_data.py) at its start, then once a day, and when a visitor starts again from zero. A
-demo holds nothing to protect, so it refuses to start with any key or session in its environment:
-no model key (a run, keyword generation and the LinkedIn import cannot start), no LinkedIn
-session, no proxy, no morning report, no traces. And it refuses a database that holds data a demo
-did not write, which its first reset would delete: someone's install switched to a demo by
-mistake keeps its data.
+(api/demo_data.py) at its start, then once a day. Every visitor shares it, so the routes that
+would delete it for all refuse on a demo (`refuse_on_a_demo` in api/services.py), as does
+switching the daily run on. A demo holds nothing to protect, so it refuses to start with any key
+or session in its environment: no model key (a run, keyword generation and the LinkedIn import
+cannot start), no LinkedIn session, no proxy, no morning report, no traces. And it refuses a
+database that holds data a demo did not write, which its first reset would delete: someone's
+install switched to a demo by mistake keeps its data.
 """
 
 import logging

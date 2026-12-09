@@ -93,16 +93,13 @@ def test_a_demo_starts_without_keys_and_writes_its_data_again_every_day(
     assert result.exit_code == 0, result.output
     services = served["app"].state.services
     assert services.demo is True
-    # Starting again from zero writes the demo's data again, rather than leaving it empty.
-    services.delete_all_data()
-    assert resets == ["postgresql://api@127.0.0.1:54322/postgres"]
-    # The daily reset waits for no run to go, as starting again does.
+    # The daily reset waits for no run to go, as starting again does elsewhere.
     through_the_runs: list[object] = []
     monkeypatch.setattr(services.runs, "delete_all_data_while_idle", through_the_runs.append)
     assert services.demo_reset.reset_if_due() is True
-    assert len(through_the_runs) == 1 and len(resets) == 1
+    assert len(through_the_runs) == 1 and resets == []
     through_the_runs[0]()  # type: ignore[operator]
-    assert len(resets) == 2
+    assert resets == ["postgresql://api@127.0.0.1:54322/postgres"]
 
 
 def test_a_demo_does_not_start_on_a_database_holding_someone_s_data(

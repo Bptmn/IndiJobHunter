@@ -560,7 +560,7 @@ def serve_api_command(
         ),
         health_reporter=health_reporter,
         offer_retention=OfferRetention(lambda days: delete_old_offers(database_url, days)),
-        delete_all_data=lambda: (reset_demo if demo else delete_all_data)(database_url),
+        delete_all_data=lambda: delete_all_data(database_url),
         demo=demo,
         demo_reset=DemoReset(
             lambda: runs.delete_all_data_while_idle(lambda: reset_demo(database_url))

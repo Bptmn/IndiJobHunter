@@ -145,7 +145,8 @@ export interface paths {
          *     result is checked as a run would check its sources before anything is kept; where the runs'
          *     memory and results go is the CLI's alone (the API's runs keep them in its database), refused
          *     by the parameters, as is the daily run's first day, `daily_run_due_from`, which the code draws
-         *     when the daily run is switched on or moved.
+         *     when the daily run is switched on or moved. On a demo, refused while it would leave the daily
+         *     run on: a demo has no model key to run with, and every visitor shares its settings.
          */
         patch: operations["change_settings_settings_patch"];
         trace?: never;
@@ -366,8 +367,9 @@ export interface paths {
          * @description Delete the offers of these tabs with their decisions, what memory knows of them and every
          *     source's cursor, so the next run reads back the days it is started with; once no offer is
          *     left, the profile's whole memory. The profile, keywords, settings and the history of the runs
-         *     stay. Answers what is left. Refused while a run goes (stop it first), and unavailable,
-         *     nothing deleted, while another session of the database holds a table.
+         *     stay. Answers what is left. Refused while a run goes (stop it first) and on a demo, whose
+         *     offers every visitor shares, and unavailable, nothing deleted, while another session of the
+         *     database holds a table.
          */
         delete: operations["delete_stored_stored_offers_delete"];
         options?: never;
@@ -453,8 +455,8 @@ export interface paths {
          * @description Start again from zero: delete everything the app holds about the user, its profile and
          *     keywords, the settings but the interface's language and the time zone, the offers with their
          *     decisions, the runs and what they remember. The app's password and keys, in its environment,
-         *     stay; the session too. On a demo, its data is written again in their place. Refused while a run
-         *     goes (stop it first), and unavailable, nothing deleted, while another session of the database
+         *     stay; the session too. Refused while a run goes (stop it first) and on a demo, whose data
+         *     every visitor shares, and unavailable, nothing deleted, while another session of the database
          *     holds a table.
          */
         delete: operations["delete_all_data_data_delete"];
@@ -2438,6 +2440,15 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
+            /** @description A demo does not offer it: visitors share it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -2883,6 +2894,15 @@ export interface operations {
                     "application/json": components["schemas"]["StoredOffers"];
                 };
             };
+            /** @description A demo does not offer it: visitors share it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description A run is in progress, or the API is restarting. */
             409: {
                 headers: {
@@ -3011,6 +3031,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description A demo does not offer it: visitors share it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description A run is in progress, or the API is restarting. */
             409: {
