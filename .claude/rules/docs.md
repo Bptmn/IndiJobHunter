@@ -89,7 +89,8 @@ paths:
   images copied by the build from where the README takes them (`docs/codebase.md`, "The
   project's site"), each card's text within three lines at every window width from 320px,
   checked in the browser, and beside each button to the repository one to the demo, outlined
-  where the repository's is filled (the hero and the closing).
+  where the repository's is filled (the hero and the closing), every link to GitHub or the demo
+  opening in a new tab.
 - Write `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the rules and skills of `.claude/` and
   `docs/agents.md` for any contributor and any agent: never one contributor's own agents, setup, server or instance, which
   stay in their own ignored files.
