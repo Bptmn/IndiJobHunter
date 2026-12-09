@@ -14,12 +14,12 @@ The public repository starts from one commit: the private history holds no secre
 
 ### One user, one compose file
 
-*2026-11-24, last changed 2026-11-30.*
+*2026-11-24, last changed 2026-12-09.*
 
 The app runs one way, for the person who installs it, beside the CLI for the developers. Two more ways to run it (`local-app` over the Supabase CLI's stack, a hosted version), each with its code, tests and docs, and demo accounts whose limits touched 77 files were set aside: they served visitors who never came, two of whom made one run each.
 
 - **One user, the person who installs it**, with every right: no account, admin or limit, so no `user_id` in the schema, the API or memory.
-- **An animation of the interface in the README**, rather than a hosted demo, whose account read three sources without the one that gives most offers and so showed the app at its worst. Its offers are synthetic; a recording of a run in the terminal would show real offers of real companies.
+- **An animation of the interface in the README** and a demo instance on synthetic data ([a demo instance](#a-demo-instance-on-synthetic-data-following-main)), rather than demo accounts that run, whose runs read three sources without the one that gives most offers and so showed the app at its worst. The animation's and the demo's offers are synthetic; a recording of a run in the terminal would show real offers of real companies.
 - **One password of the app** ([the password](#one-password-of-the-app-a-session-in-a-cookie)), **Postgres alone** ([Postgres alone](#postgres-alone-its-schema-applied-by-the-api)) and **the settings in the database** ([one settings object](#one-settings-object-defaults-in-the-code)).
 - **One Docker Compose file, built from the code**, the same on a laptop and on a server, the author's instance deployed from the same file as anyone's, so what the docs promise is what runs every day ([the compose file](#two-images-and-postgres-in-one-compose-file)). No image is published: each machine builds its own from the code it checked out, a release or `main`, with no registry to keep.
 - **The CLI stays, for the developers and the agents** ([a developers' tool](#the-cli-is-a-developers-tool)), with its parameters in files and no database: the proof that the core does not depend on the API.
@@ -43,6 +43,18 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 - **A guide for people, exhaustive pages for the agents** (2026-11-30): the guide, `docs/README.md`, is the page a person reads, which GitHub shows on its own when the folder is opened and the README links first; the other pages keep every detail, as the AI agents that work on the project do better with the many details a classic developer documentation leaves out, and a person reaches them through the guide's links. A third summary for visitors was dropped: the README introduces the project and the guide details it, and each summary is one more page to keep in step. `docs/index.md` stays the agents' map, which `AGENTS.md` sends them to first.
 - **Orders of magnitude in the guide** (2026-11-26): a run's cost, duration and volume, each dated and linked to the page that keeps its measurement, in the one block "A run in numbers" of its opening part, so a new measurement changes one line; no model's name. Without them, the guide read too abstract.
 - **The README presents the project as any open-source one, never its author** (2026-11-26): a reader reaches the repository from the author's own profile or message, and sections on what the project demonstrates and how it is built with agents read as a CV. Modelled on well-known projects' READMEs (n8n, LangGraph, Immich, Paperless-ngx, Dify), it stays short: what the project is for, why use it, how a run works, its architecture and stack, how to run it, the rest in `docs/`. It shows a result before it asks for a key, since a visitor who must pay before seeing anything leaves: the interface's animation, on a laptop. A run's flow is a list, since GitHub shows a diagram at the README's width too small to read. It names no count that grows, such as the sources', so adding one changes only their table, and gives its cost as one example run, which a visitor reads at once where a range of exact costs asks them to work it out; each figure comes with its measurement ([no quality figure](#no-quality-figure-published-a-labelled-test-kept-internal)).
+
+### The project's site, on GitHub Pages
+
+*2026-12-08.*
+
+One page presents the project to a visitor who would not open a README, its first call to action the repository on GitHub, with the demo beside it ([the site](codebase.md#the-projects-site)).
+
+- **On GitHub Pages, from the repository's own workflow**, rather than on a server: free for a public repository, served over HTTPS, published by the merge that changes it, and nothing to keep running. It is the project's page, not the app's, so an install never serves it.
+- **Static, without a script**: HTML and CSS, its typeface served beside it and no request to another site, so its Content-Security-Policy admits only its own files. A framework or a site generator would bring dependencies and their updates for one page.
+- **Its images copied at the build** from where the README takes them, so each lives once and the site never shows an old logo or animation.
+- **The README's rules for its text**: the same steps, sources and example of a cost, each figure backed by its page in `docs/`, the steps and the sources checked against the code as the README's are.
+- **The interface's look**: its colours, its typeface and its logo, so the page and the app read as one project.
 
 ## The core
 
@@ -458,6 +470,19 @@ The API, the interface (static files served by nginx) and Postgres are the three
 - **A start order by health**: the database, then the API once its migrations ran, then the interface, so `docker compose up --wait` returns on a working app and the API never exits on a database still starting.
 - **A stop grace period above the API's wait for its runs**, and Compose stopping the old container before it starts the new one, so an update pauses a run and one new API takes it up ([a run survives a restart](#a-run-survives-a-restart-of-the-api)).
 - **The browser's address taken from any private network**, which a server's proxy and Docker's bridge are, rather than naming each proxy, which would differ from one server to the next; its limit is accepted ([security](security.md#accepted-limits)).
+
+### A demo instance on synthetic data, following `main`
+
+*2026-12-09.*
+
+A demo lets someone deciding whether to install the app see it at work, without a key or a sign-in: a copy of the compose file whose API, with `INDIJOBHUNTER_DEMO=true`, opens every route without a session and writes synthetic data again at its start and every day ([deployment](deployment.md#a-demo-instance)).
+
+- **No run, no key**: it refuses to start with any key or session, so a visitor spends nothing and reaches no account, and refuses a database holding data it did not write, so no install loses its data to a demo switched on by mistake; and the app keeps one user ([one user](#one-user-one-compose-file)): no account, limit or `user_id`. Demo accounts that run on the owner's key, with limits, would bring accounts into the core and show the app on the few sources a cheap run reads.
+- **The data in the package, written through the app's own stores** (`api/demo_data.py`; `PostgresParameterStore`, `PostgresResultsSink.emit`, `PostgresInbox`), rather than an SQL dump or a script beside the image: built from the models, a change of their shape fails the checks before it reaches a demo, and a test writes it to the test database on every pull request. Dated from the moment it is written, so the inbox looks fresh after every reset.
+- **The reset in the API**, a background task as offer retention is, and at its start: no cron to install on a server, and each deployment begins clean.
+- **Following `main`**: it holds no one's data, so it may be deployed at every merge rather than at each release, and shows the project as it is.
+- **Shared, not one per visitor**: visitors see one another's changes until the next reset, the price of having no accounts ([security](security.md#accepted-limits)).
+- **Refused by the API, not only explained**: what a demo does not offer and a direct call could still do, deleting its shared data or switching the daily run on, answers `403` ([deployment](deployment.md#a-demo-instance)), so one visitor cannot empty the demo for the others until its reset; what a visitor edits (the profile, a decision, a note) stays allowed, as trying the app.
 
 ### The whole app starts with `./start.sh`
 

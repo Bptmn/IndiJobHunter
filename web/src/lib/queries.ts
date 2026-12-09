@@ -3,9 +3,10 @@
  * what is written refreshes what it changes.
  */
 import { keepPreviousData, skipToken, useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 
 import { ApiError, api, expectNoContent, unwrap, type Schemas } from "@/api/client";
+import { DemoUnavailableContext } from "@/lib/demo-unavailable";
 import { fileAsBase64 } from "@/lib/file-as-base64";
 import type { InboxFilters } from "@/lib/inbox-filters";
 import { reportSignedIn, reportSignedOut } from "@/lib/session";
@@ -332,12 +333,15 @@ type ProposalReads = { looking_for: string; avoid: string };
 
 /** During the onboarding, asks for the keywords ahead of their step, in the background: once the
  * profile says what the user looks for, and again when what they look for or avoid changed since,
- * so that the keywords step finds its suggestions ready. */
+ * so that the keywords step finds its suggestions ready. Never on a demo, which proposes none:
+ * its keywords step would open on a failure the user never asked for. */
 export function useProposeKeywordsAhead() {
   const queryClient = useQueryClient();
   const { mutate } = useProposeSearchKeywords();
+  const { demo } = useContext(DemoUnavailableContext);
   return useCallback(
     (reads: ProposalReads) => {
+      if (demo) return;
       const last = queryClient.getQueryData<ProposalReads>(keys.keywordsProposalReads);
       const same = last?.looking_for === reads.looking_for && last.avoid === reads.avoid;
       if (!reads.looking_for.trim() || same) return;
@@ -345,7 +349,7 @@ export function useProposeKeywordsAhead() {
       queryClient.setQueryData(keys.keywordsProposalReads, reads);
       mutate();
     },
-    [queryClient, mutate],
+    [queryClient, mutate, demo],
   );
 }
 

@@ -1,0 +1,190 @@
+"""The demo mode (docs/deployment.md, "A demo instance"): when it is on, what it refuses, its daily
+reset, its synthetic data and the routes it opens without a session (the data written to the
+database is checked in test_demo_database)."""
+
+import shutil
+from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
+
+import pytest
+from api_services import api_services
+from fastapi.testclient import TestClient
+
+from indijobhunter.api import create_app
+from indijobhunter.api.demo import (
+    SECRETS_A_DEMO_REFUSES,
+    DemoReset,
+    DemoSettingError,
+    demo_mode_of,
+    secrets_set,
+)
+from indijobhunter.api.demo_data import (
+    DEMO_DECISIONS,
+    DEMO_KEYWORDS,
+    DEMO_OPENED,
+    DEMO_PROFILE,
+    DEMO_RUNS,
+    demo_runs,
+)
+from indijobhunter.config.parameter_store import FileParameterStore
+from indijobhunter.domain.output import OfferStatus
+
+ROOT = Path(__file__).parent.parent
+# The example profile and settings, only read.
+EXAMPLE = FileParameterStore(
+    ROOT / "profiles" / "example.profile.yaml", ROOT / "settings.example.yaml"
+)
+
+
+@pytest.mark.parametrize(
+    ("value", "demo"),
+    [(None, False), ("", False), ("false", False), ("true", True), (" TRUE ", True)],
+)
+def test_a_demo_is_asked_for_in_so_many_words(value: str | None, demo: bool) -> None:
+    environment = {} if value is None else {"INDIJOBHUNTER_DEMO": value}
+    assert demo_mode_of(environment) is demo
+
+
+def test_a_demo_setting_that_says_neither_is_refused() -> None:
+    with pytest.raises(DemoSettingError, match="INDIJOBHUNTER_DEMO is true or false"):
+        demo_mode_of({"INDIJOBHUNTER_DEMO": "yes"})
+
+
+def test_a_demo_names_every_key_or_session_its_environment_holds() -> None:
+    environment = dict.fromkeys(SECRETS_A_DEMO_REFUSES, "set") | {"LINKEDIN_LI_AT": " "}
+    assert secrets_set(environment) == [n for n in SECRETS_A_DEMO_REFUSES if n != "LINKEDIN_LI_AT"]
+    assert secrets_set({"INDIJOBHUNTER_APP_PASSWORD": "a-password-of-the-app"}) == []
+
+
+def test_the_demo_is_written_again_once_a_day() -> None:
+    resets: list[date] = []
+    today = date(2026, 12, 9)
+    reset = DemoReset(lambda: resets.append(today), today=lambda: today)
+    assert reset.reset_if_due() is True
+    assert reset.reset_if_due() is False  # done for today
+    today = date(2026, 12, 10)
+    assert reset.reset_if_due() is True
+    assert resets == [date(2026, 12, 9), date(2026, 12, 10)]
+
+
+def test_a_failed_reset_is_tried_again_at_the_next_check_and_never_stops_the_thread() -> None:
+    calls: list[int] = []
+
+    def reset() -> None:
+        calls.append(1)
+        if len(calls) == 1:
+            raise ConnectionError("database down")
+
+    demo = DemoReset(reset, today=lambda: date(2026, 12, 9))
+    demo._stopped.set()  # one pass of the thread's loop, then it returns
+    demo._check_until_stopped()  # the error is logged, not raised
+    assert demo.reset_if_due() is True
+    assert len(calls) == 2
+
+
+def test_the_demo_s_runs_add_up_as_history_reads_them() -> None:
+    now = datetime.now(UTC)
+    runs = demo_runs(now)
+    assert len(runs) == len(DEMO_RUNS)
+    for run in runs:
+        summary = run.summary
+        assert summary.started_at < summary.finished_at <= now
+        assert summary.offers_by_status[OfferStatus.QUALIFIED] == len(run.offers) > 0
+        # What was collected is what was already seen, merged, kept or set aside.
+        new = sum(summary.offers_by_status.values())
+        assert summary.already_seen_count > 0
+        collected = summary.already_seen_count + summary.merged_count + new
+        assert collected == sum(summary.items_by_source.values())
+        stopped = sum(sum(reasons.values()) for reasons in summary.stopped_by_step.values())
+        assert stopped == summary.offers_by_status[OfferStatus.EXCLUDED]
+        for offer in run.offers:
+            assert offer.run_id == summary.run_id
+            assert offer.published_at is not None and offer.published_at < summary.started_at
+            assert offer.score is not None
+            assert set(offer.sources) <= set(summary.items_by_source)
+    finished = [run.summary.finished_at for run in runs]
+    assert finished == sorted(finished), "oldest first, as History lists them from the end"
+
+
+def test_the_latest_run_of_a_reset_just_after_midnight_still_ended_today() -> None:
+    """A demo's day is UTC's: its latest offers stay new today whenever it is reset."""
+    midnight = datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
+    latest = demo_runs(midnight + timedelta(minutes=5))[-1].summary
+    assert latest.finished_at >= midnight
+    later = demo_runs(midnight + timedelta(hours=9))[-1].summary
+    assert later.finished_at == midnight + timedelta(hours=9, minutes=-15)
+
+
+def test_the_demo_s_person_is_the_example_profile_s() -> None:
+    """Copied, as the image holds no `profiles/`: the two stay the same."""
+    example = EXAMPLE.load_profile()
+    # YAML's folded summary ends on a line break, which the copy leaves out.
+    summary = example.identity.summary.strip()
+    assert (
+        example.model_copy(
+            update={"identity": example.identity.model_copy(update={"summary": summary})}
+        )
+        == DEMO_PROFILE
+    )
+    assert EXAMPLE.load_search_keywords() == DEMO_KEYWORDS
+
+
+def test_the_demo_s_offers_are_distinct_and_lead_only_to_example_com() -> None:
+    offers = [offer for run in demo_runs(datetime.now(UTC)) for offer in run.offers]
+    assert len({offer.offer_id for offer in offers}) == len(offers)
+    for offer in offers:
+        for url in [offer.candidate.url, *offer.urls_by_source.values()]:
+            assert url.startswith("https://example.com/demo/"), url
+
+
+def test_every_decision_of_the_demo_is_on_one_of_its_offers() -> None:
+    native_ids = {o.candidate.native_id for run in demo_runs(datetime.now(UTC)) for o in run.offers}
+    decided = [decision.native_id for decision in DEMO_DECISIONS]
+    assert len(set(decided)) == len(decided)
+    assert set(decided) <= native_ids
+    assert set(DEMO_OPENED) <= native_ids - set(decided)
+    dismissed = [d for d in DEMO_DECISIONS if d.status == "dismissed"]
+    assert dismissed and all(d.reason is not None for d in dismissed)
+
+
+def test_a_demo_opens_every_route_without_signing_in() -> None:
+    client = TestClient(create_app(api_services(EXAMPLE, demo=True)))
+    me = client.get("/me")
+    assert me.status_code == 200
+    assert me.json()["demo"] is True
+    assert client.get("/profile").status_code == 200
+
+
+def test_outside_a_demo_the_routes_still_need_a_session() -> None:
+    client = TestClient(create_app(api_services(EXAMPLE)))
+    assert client.get("/me").status_code == 401
+
+
+def test_a_demo_refuses_to_delete_what_every_visitor_shares_or_switch_the_daily_run_on(
+    tmp_path: Path,
+) -> None:
+    profile = tmp_path / "example.profile.yaml"
+    shutil.copy(EXAMPLE.profile_path, profile)
+    settings = tmp_path / "settings.yaml"
+    shutil.copy(EXAMPLE.settings_path, settings)
+    deleted: list[str] = []
+    services = api_services(
+        FileParameterStore(profile, settings),
+        demo=True,
+        delete_all_data=lambda: deleted.append("everything"),
+    )
+    client = TestClient(create_app(services))
+
+    for refused in (
+        client.delete("/data"),
+        client.delete("/stored-offers", params={"tab": "to_review"}),
+        client.patch("/settings", json={"daily_run_enabled": True}),
+    ):
+        assert refused.status_code == 403
+        assert refused.json()["detail"].startswith("The demo does not offer this")
+    assert deleted == []
+    assert client.get("/settings").json()["daily_run_enabled"] is False
+    # Every other setting still changes, as a visitor tries the app; the daily run stays off.
+    changed = client.patch("/settings", json={"min_score_shown": 70, "daily_run_enabled": False})
+    assert changed.status_code == 200
+    assert changed.json()["min_score_shown"] == 70

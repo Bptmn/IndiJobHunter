@@ -1,13 +1,13 @@
 """User routes: the signed-in user's language of the interface and time zone, and starting again
 from zero."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from indijobhunter import __version__
 from indijobhunter.api.data_reset import DatabaseBusyError
-from indijobhunter.api.models import BUSY, CONFLICT, INVALID
-from indijobhunter.api.services import Parameters, Services
+from indijobhunter.api.models import BUSY, CONFLICT, DEMO_REFUSAL, INVALID
+from indijobhunter.api.services import Parameters, Services, refuse_on_a_demo
 from indijobhunter.config.base import Language
 
 router = APIRouter(tags=["user"])
@@ -30,6 +30,12 @@ class User(BaseModel):
     version: str = Field(
         description="The app's version, the API's own, written once in pyproject.toml.",
     )
+    demo: bool = Field(
+        default=False,
+        description="A demo instance: open to anyone without signing in, on synthetic data written "
+        "again every day, with no model key. The interface says so, keeps the language in each "
+        "browser and saves no browser's time zone, as every visitor shares the settings.",
+    )
 
 
 class LanguageChoice(BaseModel):
@@ -39,11 +45,16 @@ class LanguageChoice(BaseModel):
 
 
 @router.get("/me", response_model=User)
-def read_user(parameters: Parameters) -> User:
-    """The signed-in user's language of the interface and time zone, and the app's version; a
-    refusal says the session ended."""
+def read_user(parameters: Parameters, services: Services) -> User:
+    """The signed-in user's language of the interface and time zone, the app's version, and
+    whether the instance is a demo; a refusal says the session ended."""
     settings = parameters.load_settings()
-    return User(language=settings.language, time_zone=settings.time_zone, version=__version__)
+    return User(
+        language=settings.language,
+        time_zone=settings.time_zone,
+        version=__version__,
+        demo=services.demo,
+    )
 
 
 @router.put("/me/language", response_model=LanguageChoice, responses=INVALID)
@@ -54,13 +65,19 @@ def choose_language(body: LanguageChoice, parameters: Parameters) -> LanguageCho
     return body
 
 
-@router.delete("/data", status_code=204, responses=CONFLICT | BUSY)
+@router.delete(
+    "/data",
+    status_code=204,
+    responses=CONFLICT | BUSY | DEMO_REFUSAL,
+    dependencies=[Depends(refuse_on_a_demo)],
+)
 def delete_all_data(services: Services) -> None:
     """Start again from zero: delete everything the app holds about the user, its profile and
     keywords, the settings but the interface's language and the time zone, the offers with their
     decisions, the runs and what they remember. The app's password and keys, in its environment,
-    stay; the session too. Refused while a run goes (stop it first), and unavailable, nothing
-    deleted, while another session of the database holds a table."""
+    stay; the session too. Refused while a run goes (stop it first) and on a demo, whose data
+    every visitor shares, and unavailable, nothing deleted, while another session of the database
+    holds a table."""
     try:
         services.runs.delete_all_data_while_idle(services.delete_all_data)
     except DatabaseBusyError as exc:

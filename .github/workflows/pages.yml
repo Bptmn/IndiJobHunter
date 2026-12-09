@@ -1,0 +1,62 @@
+name: Pages
+
+# The project's site, built from site/ and published on GitHub Pages (docs/codebase.md, "The
+# project's site"): at each push to main that changes what it shows, or by hand from the Actions
+# tab. The repository's owner turns Pages on, with GitHub Actions as its source.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/build-site.sh"
+      # The images the build copies from where the README takes them.
+      - "web/public/favicon.svg"
+      - "docs/logo-dark.svg"
+      - "docs/screenshots/demo.gif"
+      - "docs/social-preview.png"
+      - "src/indijobhunter/sources/logos/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# The build only reads the repository; the deploy job alone gets what publishing needs.
+permissions:
+  contents: read
+
+# One publication at a time, and the one in progress finishes: a newer push waits for it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+# Only in the public repository, as CI (docs/decisions.md, "Checks before each commit and push,
+# and in CI").
+jobs:
+  build:
+    if: github.repository == 'Bptmn/IndiJobHunter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: scripts/build-site.sh _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

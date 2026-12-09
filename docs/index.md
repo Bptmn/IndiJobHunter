@@ -21,7 +21,7 @@ The three levels use the same names: the [architecture diagram](architecture.exc
 | [outputs.md](outputs.md) | The output modules and the output contract (`QualifiedOffer`). | Add or change an output. |
 | [database.md](database.md) | The API's Postgres: schemas and tables, access, the migrations the API applies at its start, the test database, deleting offers or everything. | Write a migration or a query, run the database tests. |
 | [deployment.md](deployment.md) | The whole app from one compose file, on a laptop or a server: what it runs, the variables, first start, updates, backups, logs, a reverse proxy with HTTPS. | Run the app, deploy it, or change how it starts. |
-| [codebase.md](codebase.md) | The glossary, the layers and their import rules, the tests and the checks before a commit or a push and in CI. | Name a concept, place a module, run the checks. |
+| [codebase.md](codebase.md) | The glossary, the layers and their import rules, the tests and the checks before a commit or a push and in CI, the project's site. | Name a concept, place a module, run the checks, change the site. |
 | [security.md](security.md) | What is protected, against what, and each measure in place. | Touch sign-in, data access, the limits, web headers, offer text. |
 | [privacy.md](privacy.md) | What stays local and what goes to the models, the sources and LangSmith. | Send new data out of the machine. |
 | [decisions.md](decisions.md) | Each lasting choice, dated, with its reason. | Know why something is so, or record a new choice. |
@@ -36,6 +36,7 @@ Outside `docs/`:
 - `docker-compose.yml`: the whole app (Postgres, the API, the interface), the same on a laptop and on a server ([deployment](deployment.md)).
 - `start.sh`: the whole app in one command: Docker checked, `.env` prepared with its passwords generated, the app started and opened in the browser ([first start](deployment.md#first-start)).
 - `stop.sh`: the whole app stopped, everything kept, until `./start.sh` ([stopping](deployment.md#stopping-and-changing-a-password)).
+- `site/`: the project's site, one static page for a visitor that GitHub Pages serves, outside the app ([the site](codebase.md#the-projects-site)).
 
 ## The architecture in brief
 
@@ -74,7 +75,7 @@ src/indijobhunter/
               read the sites tell of each source while they go)
   sinks/      outputs (json_files, console, postgres_results)
   reporting/  inbox.py: the results read back from the database
-  api/        FastAPI app for the web interface, every route signed in: app.py
+  api/        FastAPI app for the web interface, every route signed in but on a demo: app.py
               (create_app) and services.py (what it is given), routes/ (thin routes over the
               core, session.py among them: signing in and out, step_models.py: OpenRouter's list; a
               body serving one route module sits beside its routes) and models.py (error
@@ -85,7 +86,8 @@ src/indijobhunter/
               daily run, health_report.py: the morning report, offer_retention.py), limits.py
               (requests, sign-in attempts and body sizes), same_origin.py (writes from the
               interface's own page only), data_reset.py (starting again from zero), offer_deletion.py (deleting
-              offers with what memory knows of them), trace_links.py
+              offers with what memory knows of them), trace_links.py, demo.py (a demo instance:
+              its daily reset) and demo_data.py (its synthetic data)
   evals/      model benchmark only (sample from the sources, comparison with a reference model;
               no labelled dataset, no LangSmith experiment)
   dedup.py    exact keys and similar-title matching
@@ -115,15 +117,19 @@ start.sh     the whole app in one command: .env prepared, the compose file start
 stop.sh      the whole app stopped, everything kept, until ./start.sh
 Dockerfile   the API's image, at the repository root (.dockerignore beside it)
 .github/     workflows/ci.yml, the checks of every pull request (Python, the database, the
-             interface, the images); Dependabot's monthly updates (dependabot.yml)
+             interface, the images); workflows/pages.yml, the site's publication on GitHub
+             Pages; Dependabot's monthly updates (dependabot.yml)
 scripts/     backup-database.sh: a server's daily dump of the database, from its crontab;
              check-images.sh: builds the images and starts the whole compose file with throwaway
              values, then checks the database's logins, the API, /api/, the headers and the cookie;
-             build_city_table.py: the city table from GeoNames' files (domain/cities.tsv.gz)
+             build_city_table.py: the city table from GeoNames' files (domain/cities.tsv.gz);
+             build-site.sh: the site's folder, site/ with the images it shows
+site/        the project's site: index.html, style.css, fonts/ (its typeface and licence)
 .mcp.json    the LangChain documentation servers for the agents' sessions
 docs/        this documentation (README.md, the guide; index.md, this map); screenshots/demo.gif, the README's animation; logo-dark.svg, the
              README's logo on GitHub's dark theme; social-preview.png, the
              repository's preview image to upload on GitHub
 .claude/     the agents' rules: rules/ (each loaded with the files of its part, by its paths:
-             header), skills/add-source/, launch.json (the interface's development server)
+             header), skills/add-source/, launch.json (the interface's development server and
+             the site's preview)
 ```
