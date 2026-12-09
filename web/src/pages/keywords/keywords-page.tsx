@@ -37,6 +37,7 @@ import { useAutoSave } from "@/hooks/use-auto-save";
 import { useIsOnboarding } from "@/hooks/use-is-onboarding";
 import { useMessages } from "@/i18n";
 import { MAX_KEYWORD_CHARS, MAX_KEYWORDS } from "@/lib/caps";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useKeywordsProposal, useLastKeywordsProposal, useProfile, useProposeSearchKeywords, useSaveProfile, useSaveSearchKeywords, useSearchKeywords } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,7 @@ function KeywordsEditor() {
   // The last suggestions, kept while the user goes to another step and back.
   const proposal = useKeywordsProposal().data;
   const onboarding = useIsOnboarding();
+  const explainIfDemo = useExplainIfDemo();
   const loaded = saved.data && profile.data;
   // Only once the lists are on screen, where its suggestions show.
   const generate = loaded && (
@@ -73,7 +75,7 @@ function KeywordsEditor() {
       size={onboarding ? "lg" : "default"}
       className={onboarding ? "self-start" : undefined}
       disabled={last.pending}
-      onClick={() => propose.mutate()}
+      onClick={() => explainIfDemo("keywordGeneration") || propose.mutate()}
     >
       <Sparkles aria-hidden />
       {last.pending ? text.generating : proposal ? text.regenerate : text.generate}

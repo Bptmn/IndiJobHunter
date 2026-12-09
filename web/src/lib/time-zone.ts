@@ -25,15 +25,17 @@ export function timeZoneChoices(saved: string | null | undefined): string[] {
   return [...choices].sort((a, b) => a.localeCompare(b));
 }
 
-/** Once the user is loaded and has no time zone yet: save this browser's. */
+/** Once the user is loaded and has no time zone yet: save this browser's. A demo, whose settings
+ * every visitor shares, keeps to UTC. */
 export function useTimeZoneSync(): void {
   const user = useUser();
   const save = useSaveTimeZone();
   const loaded = user.isSuccess;
   const saved = user.data?.time_zone;
+  const demo = user.data?.demo ?? false;
   const saveTimeZone = save.mutate;
   useEffect(() => {
-    if (!loaded || saved) return;
+    if (!loaded || saved || demo) return;
     const zone = browserTimeZone();
     // A name the API does not know is refused: the API then keeps to UTC, and the Settings page
     // offers the choice.

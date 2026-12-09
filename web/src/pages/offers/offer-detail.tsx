@@ -12,7 +12,7 @@
  * screen, and the reasons to dismiss open in a sheet over the offer.
  */
 import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, ChevronDown, CircleHelp, CircleX, Clock, Coins, Globe, Hourglass, Laptop, MapPin, Pencil, Sunrise } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { Schemas } from "@/api/client";
 import { Fact } from "@/pages/offers/fact";
@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMessages } from "@/i18n";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
 import { useOffer, useSaveArchived, useSaveNote, useSaveTracking } from "@/lib/queries";
@@ -53,6 +54,7 @@ export function OfferDetail({
   const phone = useIsMobile();
   const saveTracking = useSaveTracking();
   const saveArchived = useSaveArchived();
+  const demoLink = useDemoLinkHandlers();
   // The note saves apart, so its failure shows under it only, not as a decision's; the two share
   // one queue (the mutation's scope), so a note then a status still arrive in that order, and a note
   // saved while a decision is on its way keeps that decision's status.
@@ -247,6 +249,7 @@ export function OfferDetail({
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
+              {...demoLink}
               className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] border-muted px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
             >
               {text.openOn(link.host)}
@@ -330,6 +333,7 @@ export function OfferDetail({
  */
 function OfferSourceLogos({ sources, urls, size }: { sources: string[]; urls?: Record<string, string> | null; size: "sm" | "md" }) {
   const text = useMessages().offers;
+  const demoLink = useDemoLinkHandlers();
   return [...new Set(sources)].map((source) => {
     const href = safeHref(urls?.[source]);
     if (!href) return <SourceLogo key={source} source={source} size={size} />;
@@ -342,12 +346,27 @@ function OfferSourceLogos({ sources, urls, size }: { sources: string[]; urls?: R
         rel="noopener noreferrer"
         aria-label={label}
         title={label}
+        {...demoLink}
         className="flex rounded-xl transition-opacity hover:opacity-75 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <SourceLogo source={source} size={size} decorative />
       </a>
     );
   });
+}
+
+/**
+ * A demo's offers are invented, so a link to an offer's site explains it leads nowhere instead of
+ * opening, whether clicked or middle-clicked into a new tab; on an install of one's own, it opens.
+ */
+function useDemoLinkHandlers() {
+  const explainIfDemo = useExplainIfDemo();
+  const explainInstead = (event: MouseEvent<HTMLAnchorElement>) => {
+    // A right click opens the browser's menu, left as it is.
+    if (event.button > 1) return;
+    if (explainIfDemo("offerLink")) event.preventDefault();
+  };
+  return { onClick: explainInstead, onAuxClick: explainInstead };
 }
 
 /** The note and the reasons to dismiss: a reason, or "No reason", dismisses the offer with the note. */
