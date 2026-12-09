@@ -48,7 +48,7 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 
 *2026-12-08.*
 
-One page presents the project to a visitor who would not open a README, its one call to action the repository on GitHub ([the site](codebase.md#the-projects-site)).
+One page presents the project to a visitor who would not open a README, its first call to action the repository on GitHub, with the demo beside it ([the site](codebase.md#the-projects-site)).
 
 - **On GitHub Pages, from the repository's own workflow**, rather than on a server: free for a public repository, served over HTTPS, published by the merge that changes it, and nothing to keep running. It is the project's page, not the app's, so an install never serves it.
 - **Static, without a script**: HTML and CSS, its typeface served beside it and no request to another site, so its Content-Security-Policy admits only its own files. A framework or a site generator would bring dependencies and their updates for one page.
