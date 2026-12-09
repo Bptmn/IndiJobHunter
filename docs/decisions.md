@@ -482,7 +482,7 @@ A demo lets someone deciding whether to install the app see it at work, without 
 - **The reset in the API**, a background task as offer retention is, and at its start: no cron to install on a server, and each deployment begins clean.
 - **Following `main`**: it holds no one's data, so it may be deployed at every merge rather than at each release, and shows the project as it is.
 - **Shared, not one per visitor**: visitors see one another's changes until the next reset, the price of having no accounts ([security](security.md#accepted-limits)).
-- **Nothing deleted for all**: the API refuses on a demo deleting offers, starting again and switching the daily run on (`403`), and the interface explains instead, so a visitor cannot empty the demo for the others until its reset, even through a direct call; what a visitor edits (the profile, a decision, a note) stays allowed, as trying the app.
+- **Refused by the API, not only explained**: what a demo does not offer and a direct call could still do, deleting its shared data or switching the daily run on, answers `403` ([deployment](deployment.md#a-demo-instance)), so one visitor cannot empty the demo for the others until its reset; what a visitor edits (the profile, a decision, a note) stays allowed, as trying the app.
 
 ### The whole app starts with `./start.sh`
 
