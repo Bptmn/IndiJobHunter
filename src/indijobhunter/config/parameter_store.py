@@ -110,7 +110,7 @@ class ParameterStore(Protocol):
     ) -> Settings:
         """Lay `changes` over the settings in force (`settings_with_changes`), have `check` accept
         the result, keep only what differs from the defaults and answer the settings that now
-        apply; a problem raises `ConfigError` and keeps nothing."""
+        apply; a problem raises `ConfigError` and keeps nothing, as does whatever `check` raises."""
         ...
 
     def load_run_parameters(self) -> RunParameters:

@@ -30,7 +30,12 @@ from indijobhunter.api.models import (
     ErrorResponse,
     Responses,
 )
-from indijobhunter.api.services import DEMO_REFUSAL_TEXT, SETTINGS_SOURCE, Parameters, Services
+from indijobhunter.api.services import (
+    SETTINGS_SOURCE,
+    Parameters,
+    Services,
+    refuse_the_daily_run_on_a_demo,
+)
 from indijobhunter.config.keywords import SearchKeywordsList
 from indijobhunter.config.loader import validate_config_data
 from indijobhunter.config.profile import MAX_LOOKING_FOR_CHARS, Profile
@@ -213,9 +218,8 @@ def change_settings(body: JsonObject, parameters: Parameters, services: Services
     when the daily run is switched on or moved. On a demo, refused while it would leave the daily
     run on: a demo has no model key to run with, and every visitor shares its settings."""
 
-    def check(settings: Settings) -> None:
-        if services.demo and settings.daily_run_enabled:
-            raise HTTPException(403, DEMO_REFUSAL_TEXT)
+    def check_before_keeping(settings: Settings) -> None:
+        refuse_the_daily_run_on_a_demo(services, settings)
         check_source_and_sink_options(SETTINGS_SOURCE, settings)
 
-    return parameters.change_settings(body, check=check)
+    return parameters.change_settings(body, check=check_before_keeping)

@@ -1,5 +1,6 @@
 """What the API routes work with, built once by `create_app` and reached through dependencies:
-the services, the session every route but signing in and out requires, and the parameters."""
+the services, the session every route but signing in and out requires, what a demo refuses, and
+the parameters."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -117,6 +118,14 @@ async def refuse_on_a_demo(services: Services) -> None:
     everything it holds. The interface explains instead of calling it; this keeps a direct call
     from emptying the demo for everyone until its daily reset (api/demo.py)."""
     if services.demo:
+        raise HTTPException(403, DEMO_REFUSAL_TEXT)
+
+
+def refuse_the_daily_run_on_a_demo(services: ApiServices, settings: Settings) -> None:
+    """Refuses, on a demo, settings that leave the daily run on: a demo has no model key to run
+    with, and every visitor shares its settings. Called on a change before it is kept, so the
+    refusal keeps nothing."""
+    if services.demo and settings.daily_run_enabled:
         raise HTTPException(403, DEMO_REFUSAL_TEXT)
 
 
