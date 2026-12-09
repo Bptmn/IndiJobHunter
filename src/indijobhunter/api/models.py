@@ -48,4 +48,7 @@ CONFLICT: Responses = {
 BUSY: Responses = {
     503: {"model": ErrorResponse, "description": "Another session holds the database: try again."}
 }
+DEMO_REFUSAL: Responses = {
+    403: {"model": ErrorResponse, "description": "A demo does not offer it: visitors share it."}
+}
 LLM_FAILED: Responses = {502: {"model": LLMErrorResponse, "description": "The LLM step failed."}}

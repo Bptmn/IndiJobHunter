@@ -6,7 +6,7 @@
 # (docs/deployment.md, "Redeploying").
 # uv, in a stage of its own: Dependabot updates the images of `FROM` lines only, not an image
 # named in `COPY --from`.
-FROM ghcr.io/astral-sh/uv:0.13.11@sha256:1ea230654c80de5037be1cee4885211349a1cbae3606d4d69c9bd975783759e1 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
 
 # Build: the virtual environment, without uv's cache, which the image does not need.
 FROM python:3.12-slim-trixie@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS build

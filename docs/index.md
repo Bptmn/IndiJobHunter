@@ -75,7 +75,7 @@ src/indijobhunter/
               read the sites tell of each source while they go)
   sinks/      outputs (json_files, console, postgres_results)
   reporting/  inbox.py: the results read back from the database
-  api/        FastAPI app for the web interface, every route signed in: app.py
+  api/        FastAPI app for the web interface, every route signed in but on a demo: app.py
               (create_app) and services.py (what it is given), routes/ (thin routes over the
               core, session.py among them: signing in and out, step_models.py: OpenRouter's list; a
               body serving one route module sits beside its routes) and models.py (error
@@ -86,7 +86,8 @@ src/indijobhunter/
               daily run, health_report.py: the morning report, offer_retention.py), limits.py
               (requests, sign-in attempts and body sizes), same_origin.py (writes from the
               interface's own page only), data_reset.py (starting again from zero), offer_deletion.py (deleting
-              offers with what memory knows of them), trace_links.py
+              offers with what memory knows of them), trace_links.py, demo.py (a demo instance:
+              its daily reset) and demo_data.py (its synthetic data)
   evals/      model benchmark only (sample from the sources, comparison with a reference model;
               no labelled dataset, no LangSmith experiment)
   dedup.py    exact keys and similar-title matching

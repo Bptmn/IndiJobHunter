@@ -421,6 +421,14 @@ def test_a_change_keeps_the_other_settings_and_a_default_chosen_again_follows_th
     assert _stored_settings(defaults_store) == {"min_score_shown": 60}
 
 
+def test_the_daily_run_switches_on_outside_a_demo(defaults_store: FileParameterStore) -> None:
+    client = _client(_services(defaults_store))
+    response = client.patch("/settings", json={"daily_run_enabled": True})
+    assert response.status_code == 200, response.text
+    assert response.json()["daily_run_enabled"] is True
+    assert defaults_store.load_settings().daily_run_enabled is True
+
+
 def test_a_source_s_option_set_back_to_its_module_s_default_is_no_longer_stored(
     defaults_store: FileParameterStore,
 ) -> None:

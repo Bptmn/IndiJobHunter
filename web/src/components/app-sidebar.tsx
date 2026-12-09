@@ -38,7 +38,10 @@ export function AppSidebar() {
   // On a phone the sidebar is a drawer: choosing a page closes it.
   const { setOpenMobile } = useSidebar();
   const signOut = useSignOut();
-  const version = useUser().data?.version;
+  const user = useUser().data;
+  const version = user?.version;
+  // A demo has no session to end: anyone may open it.
+  const demo = user?.demo ?? false;
 
   return (
     <Sidebar variant="floating" collapsible="icon" aria-label={messages.nav.label}>
@@ -74,17 +77,19 @@ export function AppSidebar() {
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip={messages.nav.signOut}
-              className={menuButtonClasses}
-              disabled={signOut.isPending}
-              onClick={() => signOut.mutate()}
-            >
-              <LogOut aria-hidden />
-              <span>{messages.nav.signOut}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {!demo && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip={messages.nav.signOut}
+                className={menuButtonClasses}
+                disabled={signOut.isPending}
+                onClick={() => signOut.mutate()}
+              >
+                <LogOut aria-hidden />
+                <span>{messages.nav.signOut}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
         {/* The version this install runs, the API's (`GET /me`), which a release's notes name:
             hidden with the labels, and until the API answered. */}

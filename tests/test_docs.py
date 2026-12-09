@@ -34,6 +34,7 @@ DIAGRAM = DOCS / "architecture.excalidraw"
 DIAGRAM_IMAGE = DOCS / "architecture.svg"  # its export, linked from the README
 SITE_PAGE = ROOT / "site" / "index.html"  # the project's site, on GitHub Pages
 SITE_REPOSITORY = "https://github.com/Bptmn/IndiJobHunter"  # where its links point
+SITE_DEMO = "https://demo.indijobhunter.bvelabs.dev/"  # the demo its buttons open beside GitHub
 GUIDE_MAX_WORDS = 12500
 README_MAX_WORDS = 1000  # short, as well-known projects' READMEs are
 # A heading named in prose, as comments, docstrings and the agents' rules do: `docs/api.md`,
@@ -439,6 +440,31 @@ def test_the_built_site_has_every_file_its_page_and_style_name(tmp_path: Path) -
     local = [name for name in named if not name.startswith("https://")]
     assert "demo.gif" in local and "logos/collective-on-dark.svg" in local
     assert [name for name in local if not (built / name).exists()] == []
+
+
+def test_the_site_puts_the_demo_beside_each_github_button() -> None:
+    """Each button to the repository shares its group with one to the demo: a visitor can try
+    the app wherever they are offered its code."""
+    page = SITE_PAGE.read_text("utf-8")
+    buttons = re.findall(r'<a class="button[^"]*"[^>]*\bhref="([^"]+)"', page)
+    assert buttons.count(SITE_REPOSITORY) == buttons.count(SITE_DEMO) == 3
+    groups = re.findall(r'<div class="[a-z]+-actions">(.*?)</div>', page, re.DOTALL)
+    assert len(groups) == 3
+    for group in groups:
+        assert re.findall(r'<a [^>]*\bhref="([^"]+)"', group) in (
+            [SITE_REPOSITORY, SITE_DEMO],
+            [SITE_DEMO, SITE_REPOSITORY],
+        )
+
+
+def test_the_sites_links_to_github_and_the_demo_open_a_new_tab() -> None:
+    """A visitor keeps the site open behind GitHub or the demo; `noopener` without `noreferrer`,
+    so GitHub still counts the site among the repository's referrers."""
+    links = re.findall(r"<a [^>]*>", SITE_PAGE.read_text("utf-8"))
+    leaving = [link for link in links if 'href="https://' in link]
+    assert (
+        leaving and [link for link in leaving if 'target="_blank" rel="noopener"' not in link] == []
+    )
 
 
 def test_the_sites_links_into_the_repository_resolve() -> None:
