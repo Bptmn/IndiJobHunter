@@ -12,7 +12,7 @@ Signing in is one password of the app, chosen in `.env` (`INDIJOBHUNTER_APP_PASS
 
 It serves no interactive documentation: `uv run indijobhunter openapi` writes the OpenAPI schema to `web/src/api/openapi.json`, from which the interface generates its types (`npm run api:types` in `web/`). Every answer carries `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, a `Content-Security-Policy` that allows nothing and `Cache-Control: no-store`, an internal error is answered `500` without its detail, and its background tasks run in the process ([below](#background-tasks)).
 
-Every route but signing in and out depends on `require_session` in [`api/services.py`](../src/indijobhunter/api/services.py), through its router (`create_app`), and a test checks that none goes without it. The app has one profile, so no route names one: each serves the profile, the offers and the runs.
+Every route but signing in and out depends on `require_session` in [`api/services.py`](../src/indijobhunter/api/services.py), through its router (`create_app`), and a test checks that none goes without it. On a demo instance (`INDIJOBHUNTER_DEMO=true`, which the API refuses alongside any key, [deployment](deployment.md#a-demo-instance)), `require_session` lets every request through, so anyone opens it without signing in. The app has one profile, so no route names one: each serves the profile, the offers and the runs.
 
 ## Working on the code
 
@@ -100,9 +100,9 @@ The routes are grouped as in the OpenAPI schema's tags.
 
 | Route | Role |
 |---|---|
-| `GET /me` | The interface's language, the user's time zone and the app's version, `{"language": ..., "time_zone": ..., "version": ...}` (`en` or `fr`, and an IANA name such as `Europe/Paris`; each `null` until saved, and the interface then saves the browser's, the time zone through `PATCH /settings`; the version is the package's, written once in `pyproject.toml`, which the menu shows); the interface reads a `401` here as a session that ended. |
+| `GET /me` | The interface's language, the user's time zone, the app's version and whether the instance is a demo, `{"language": ..., "time_zone": ..., "version": ..., "demo": false}` (`en` or `fr`, and an IANA name such as `Europe/Paris`; each `null` until saved, and the interface then saves the browser's, the time zone through `PATCH /settings`, but on a demo, whose settings every visitor shares; the version is the package's, written once in `pyproject.toml`, which the menu shows; `demo` shows the demo's banner and hides "Sign out"); the interface reads a `401` here as a session that ended. |
 | `PUT /me/language` | Keep the language of the interface, `{"language": "en"}` or `"fr"`, with the settings (a change of `language` alone), so it follows the user across devices; the texts the models write stay in English. |
-| `DELETE /data` | Start again from zero: `204` once everything the app holds about the user is deleted but the interface's language and the time zone, in one transaction ([database](database.md#starting-again-from-zero)); the session stays. `409` while a run goes or the API pauses for a restart: the run manager does it under its lock (`RunManager.delete_all_data_while_idle`), so no run starts while it deletes, and forgets the runs it kept for the banner. `503`, nothing deleted, when another session of the database holds a table for more than 5 seconds. |
+| `DELETE /data` | Start again from zero: `204` once everything the app holds about the user is deleted but the interface's language and the time zone, in one transaction ([database](database.md#starting-again-from-zero)); the session stays. On a demo, the demo's data is written again in its place ([below](#the-demos-reset)). `409` while a run goes or the API pauses for a restart: the run manager does it under its lock (`RunManager.delete_all_data_while_idle`), so no run starts while it deletes, and forgets the runs it kept for the banner. `503`, nothing deleted, when another session of the database holds a table for more than 5 seconds. |
 
 ## Behaviour
 
@@ -125,7 +125,7 @@ A run spends the user's model credit and uses their accounts (LinkedIn's session
 
 ## Background tasks
 
-Besides the routes, the API process runs the runs, each in a thread of its own (`RunManager` in `api/run_manager.py`), takes up at start the runs a restart cut short, and runs three tasks of its own (the daily run, the morning report, offer retention), so the deployment needs no scheduler.
+Besides the routes, the API process runs the runs, each in a thread of its own (`RunManager` in `api/run_manager.py`), takes up at start the runs a restart cut short, and runs tasks of its own (the daily run, the morning report, offer retention and, on a demo, its reset), so the deployment needs no scheduler.
 
 ### The daily run
 
@@ -151,3 +151,7 @@ Once a day, at 09:00 in the user's time zone (after the daily run; in UTC while 
 ### Offer retention
 
 Once a day, the API deletes the offers published more than 30 days ago (`OFFER_RETENTION_DAYS`), except those the user applied to, archived or not (`api/offer_retention.py`). The others go too, interested included: most are in the inbox's archive by then, as the user's `archive_after_days` is 15 at most, and one found late may leave straight from its status's tab. Memory keeps them as seen until it forgets them, 30 days after it last saw them, so a source listing one again within that time does not bring it back ([memory](memory.md#what-memory-holds)).
+
+### The demo's reset
+
+On a demo instance ([deployment](deployment.md#a-demo-instance)), the API replaces whatever its database holds with the demo's synthetic data at its start, then once a UTC day, checked every hour (`DemoReset` in `api/demo.py`): `delete_all_data` ([database](database.md#starting-again-from-zero)), then the demo's profile, keywords, runs, offers and decisions (`api/demo_data.py`), written through the app's own stores as the interface and the runs write them (`PostgresParameterStore`, `PostgresResultsSink.emit`, `PostgresInbox`), and dated back from that moment. The interface's language and time zone are cleared, so each visitor's browser keeps its own. It goes through `RunManager.delete_all_data_while_idle`, as "start again" does; a reset that fails (a table held by another session) is logged and tried again at the next check.
