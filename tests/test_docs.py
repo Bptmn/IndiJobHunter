@@ -457,6 +457,16 @@ def test_the_site_puts_the_demo_beside_each_github_button() -> None:
         )
 
 
+def test_the_sites_links_to_github_and_the_demo_open_a_new_tab() -> None:
+    """A visitor keeps the site open behind GitHub or the demo; `noopener` without `noreferrer`,
+    so GitHub still counts the site among the repository's referrers."""
+    links = re.findall(r"<a [^>]*>", SITE_PAGE.read_text("utf-8"))
+    leaving = [link for link in links if 'href="https://' in link]
+    assert (
+        leaving and [link for link in leaving if 'target="_blank" rel="noopener"' not in link] == []
+    )
+
+
 def test_the_sites_links_into_the_repository_resolve() -> None:
     """The site links the repository's pages on GitHub, which no internal link check reads."""
     links = re.findall(
