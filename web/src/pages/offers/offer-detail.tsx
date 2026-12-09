@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useMessages } from "@/i18n";
+import { useDemoUnavailable } from "@/lib/demo-unavailable";
 import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
 import { useOffer, useSaveArchived, useSaveNote, useSaveTracking } from "@/lib/queries";
@@ -53,6 +54,8 @@ export function OfferDetail({
   const phone = useIsMobile();
   const saveTracking = useSaveTracking();
   const saveArchived = useSaveArchived();
+  // A demo's offers are invented: their links explain so instead of opening.
+  const unavailable = useDemoUnavailable();
   // The note saves apart, so its failure shows under it only, not as a decision's; the two share
   // one queue (the mutation's scope), so a note then a status still arrive in that order, and a note
   // saved while a decision is on its way keeps that decision's status.
@@ -247,6 +250,7 @@ export function OfferDetail({
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(event) => unavailable("offerLink") && event.preventDefault()}
               className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] border-muted px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
             >
               {text.openOn(link.host)}
@@ -330,6 +334,8 @@ export function OfferDetail({
  */
 function OfferSourceLogos({ sources, urls, size }: { sources: string[]; urls?: Record<string, string> | null; size: "sm" | "md" }) {
   const text = useMessages().offers;
+  // A demo's offers are invented: their links explain so instead of opening.
+  const unavailable = useDemoUnavailable();
   return [...new Set(sources)].map((source) => {
     const href = safeHref(urls?.[source]);
     if (!href) return <SourceLogo key={source} source={source} size={size} />;
@@ -342,6 +348,7 @@ function OfferSourceLogos({ sources, urls, size }: { sources: string[]; urls?: R
         rel="noopener noreferrer"
         aria-label={label}
         title={label}
+        onClick={(event) => unavailable("offerLink") && event.preventDefault()}
         className="flex rounded-xl transition-opacity hover:opacity-75 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <SourceLogo source={source} size={size} decorative />

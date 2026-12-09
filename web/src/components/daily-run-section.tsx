@@ -8,6 +8,7 @@ import { Field, fieldClasses, FormSection, SaveStatus, switchClasses } from "@/c
 import { Switch } from "@/components/ui/switch";
 import type { useAutoSave } from "@/hooks/use-auto-save";
 import { useMessages } from "@/i18n";
+import { useDemoUnavailable } from "@/lib/demo-unavailable";
 import { cn } from "@/lib/utils";
 
 type SettingsForm = ReturnType<typeof useAutoSave<Schemas["Settings"]>>;
@@ -18,6 +19,7 @@ export function DailyRunSection({ form, note }: { form: SettingsForm; note?: str
   const dailyRun = form.field("daily_run_enabled");
   const runTime = draft.daily_run_time.slice(0, 5);
   const runTimeField = form.field("daily_run_time");
+  const unavailable = useDemoUnavailable();
   // Until the interface saves the browser's, the API keeps to UTC.
   const timeZone = draft.time_zone ?? "UTC";
   return (
@@ -32,7 +34,8 @@ export function DailyRunSection({ form, note }: { form: SettingsForm; note?: str
             aria-describedby="daily-run-state"
             className={switchClasses}
             checked={draft.daily_run_enabled}
-            onCheckedChange={(checked) => form.change("daily_run_enabled", checked)}
+            // A demo runs nothing: switching the daily run on explains why instead.
+            onCheckedChange={(checked) => (checked && unavailable("dailyRun")) || form.change("daily_run_enabled", checked)}
           />
         </div>
         <SaveStatus save={dailyRun.save} />
