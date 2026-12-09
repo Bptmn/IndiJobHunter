@@ -23,6 +23,12 @@ export const en = {
     signOut: "Sign out",
     openMenu: "Open the menu",
   },
+  // A demo instance, open to anyone (docs/deployment.md, "A demo instance").
+  demo: {
+    label: "Demo",
+    text: "A demo: the profile and the offers are invented, and whatever you change is back as it was every night. Runs, keyword generation and the LinkedIn import are off.",
+    install: "Install it for your own search",
+  },
   language: {
     label: "Language",
     description: "The language of the interface. The explanations about the offers stay in English.",

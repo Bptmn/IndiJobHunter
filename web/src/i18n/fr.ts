@@ -20,6 +20,11 @@ export const fr: Messages = {
     signOut: "Se déconnecter",
     openMenu: "Ouvrir le menu",
   },
+  demo: {
+    label: "Démo",
+    text: "Une démo : le profil et les offres sont inventés, et tout ce que tu changes revient comme avant chaque nuit. Les passages, la génération de mots-clés et l’import LinkedIn sont désactivés.",
+    install: "L’installer pour ta propre recherche",
+  },
   language: {
     label: "Langue",
     description: "La langue de l’interface. Les explications sur les offres restent en anglais.",

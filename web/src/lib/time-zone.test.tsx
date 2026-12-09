@@ -31,6 +31,14 @@ describe("the user's time zone", () => {
     expect(sentRequests.every((request) => request.method === "GET")).toBe(true);
   });
 
+  it("saves none on a demo, whose settings every visitor shares", async () => {
+    answerApi(() => json({ language: null, time_zone: null, demo: true }));
+    renderHook(() => useTimeZoneSync(), { wrapper });
+    await waitFor(() => expect(sentRequests.length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sentRequests.every((request) => request.method === "GET")).toBe(true);
+  });
+
   it("offers every zone the browser knows, UTC and the saved one among them", () => {
     const choices = timeZoneChoices("Asia/Calcutta");
     expect(choices).toContain("UTC");
