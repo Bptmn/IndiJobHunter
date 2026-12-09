@@ -171,7 +171,7 @@ Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens its ver
 
 ## The project's site
 
-One page presents the project to a visitor, served by GitHub Pages at https://indijobhunter.bvelabs.dev/: what the app is for, its features, a run's steps, how code and the models share the work, the sources, a day's cost, the architecture and the security, with two calls to action side by side, the repository on GitHub first and the [demo](deployment.md#a-demo-instance) beside it ([decision](decisions.md#the-projects-site-on-github-pages)).
+One page presents the project to a visitor, served by GitHub Pages at https://indijobhunter.bvelabs.dev/: what the app is for, its features, a run's steps, how code and the models share the work, the sources, a day's cost, the architecture and the security, with two calls to action, the repository on GitHub first and the [demo](deployment.md#a-demo-instance) beside it ([decision](decisions.md#the-projects-site-on-github-pages)).
 
 - **One static page**: `site/index.html` and `site/style.css`, without a script, in the interface's colours, its typeface served beside it (`site/fonts/`, with its licence), so its Content-Security-Policy admits only its own files. Light or dark follows the visitor's system. The features' and the security's cards take as many columns as fit, three at most, none narrower than 296px where the window allows, so each card's text holds in three lines at every width from 320px.
 - **Its images live once in the repository**: `scripts/build-site.sh <folder>` copies `site/` into a new folder with the logo, its dark version, the README's animation, the social preview and the sources' logos, each taken from where the README takes it.
