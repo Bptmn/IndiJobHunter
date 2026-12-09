@@ -9,7 +9,7 @@ to `example.com`, a domain reserved for examples: no real offer, company or pers
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from langsmith import uuid7
 
@@ -888,8 +888,8 @@ DEMO_RUNS = (
         offers=_LATEST_RUN,
     ),
 )
-# How long a demo run lasted, and how long before the reset the latest one ended: its offers are
-# new today, whenever the reset happens.
+# How long a demo run lasted, and how long before the reset the latest one ended, but never
+# before midnight UTC, the demo's day: its offers are new today whenever the reset happens.
 _RUN_MINUTES = 11
 _LATEST_RUN_ENDED_MINUTES_AGO = 15
 # How long each step of a demo run took, in seconds, as History shows it.
@@ -926,11 +926,13 @@ class WrittenRun:
 
 def demo_runs(now: datetime) -> list[WrittenRun]:
     """The demo's runs, oldest first, dated back from `now`, each with its qualified offers."""
-    return [_written(run, now) for run in DEMO_RUNS]
+    midnight = datetime.combine(now.astimezone(UTC).date(), time.min, tzinfo=UTC)
+    latest_ended_at = max(now - timedelta(minutes=_LATEST_RUN_ENDED_MINUTES_AGO), midnight)
+    return [_written(run, latest_ended_at) for run in DEMO_RUNS]
 
 
-def _written(run: DemoRun, now: datetime) -> WrittenRun:
-    finished_at = now - timedelta(days=run.days_ago, minutes=_LATEST_RUN_ENDED_MINUTES_AGO)
+def _written(run: DemoRun, latest_ended_at: datetime) -> WrittenRun:
+    finished_at = latest_ended_at - timedelta(days=run.days_ago)
     started_at = finished_at - timedelta(minutes=_RUN_MINUTES)
     run_id = str(uuid7())
     offers = [demo.offer(run_id, started_at) for demo in run.offers]

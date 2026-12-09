@@ -172,11 +172,13 @@ def import_identity_from_linkedin_pdf(
         raise HTTPException(400, "pdf_base64 is not base64") from error
     if len(pdf) > MAX_PDF_BYTES:
         raise HTTPException(413, TOO_LARGE)
+    # The models' key is checked before the file is parsed: without it (a demo instance), an
+    # untrusted PDF costs the server nothing.
+    llm = services.build_llm(parameters.load_settings())
     try:
         text = read_pdf_text(pdf)
     except UnreadablePdf as error:
         raise HTTPException(400, str(error)) from error
-    llm = services.build_llm(parameters.load_settings())
     # A failed call answers `502` (api/app.py).
     read = read_profile_from_linkedin_text(text, body.looking_for, llm, {"command": "api:import"})
     return ImportedProfile(

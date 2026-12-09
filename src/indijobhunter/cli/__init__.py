@@ -462,6 +462,7 @@ def serve_api_command(
         DemoReset,
         DemoSettingError,
         demo_mode_of,
+        holds_data_a_demo_did_not_write,
         reset_demo,
         secrets_set,
     )
@@ -511,6 +512,14 @@ def serve_api_command(
     except DatabaseNewerThanCodeError as exc:
         typer.echo(f"The API does not start: {exc}.", err=True)
         raise typer.Exit(code=1) from exc
+    if demo and holds_data_a_demo_did_not_write(database_url):
+        # Its first reset would delete them: an install switched to a demo by mistake.
+        typer.echo(
+            "A demo replaces whatever its database holds, and this one holds a profile, runs or"
+            " offers a demo did not write: give the demo a database of its own",
+            err=True,
+        )
+        raise typer.Exit(code=1)
     parameters = PostgresParameterStore(database_url)
     inbox = PostgresInbox(database_url)
 

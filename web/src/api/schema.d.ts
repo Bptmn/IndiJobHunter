@@ -1963,7 +1963,7 @@ export interface components {
             version: string;
             /**
              * Demo
-             * @description A demo instance: open to anyone without signing in, on synthetic data written again every day, with no model key. The interface says so and keeps the language and the time zone in each browser rather than with the settings everyone shares.
+             * @description A demo instance: open to anyone without signing in, on synthetic data written again every day, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.
              * @default false
              */
             demo: boolean;

@@ -22,7 +22,7 @@ export const fr: Messages = {
   },
   demo: {
     label: "Démo",
-    text: "Une démo : le profil et les offres sont inventés, et tout ce que tu changes revient comme avant chaque nuit. Les passages, la génération de mots-clés et l’import LinkedIn sont désactivés.",
+    text: "Une démo partagée par tous les visiteurs : le profil et les offres sont inventés, et ce que chacun change reste pour tous jusqu’à revenir comme avant la nuit. Les passages, la génération de mots-clés et l’import LinkedIn sont désactivés.",
     install: "L’installer pour ta propre recherche",
   },
   language: {

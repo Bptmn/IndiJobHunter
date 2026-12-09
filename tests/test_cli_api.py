@@ -71,19 +71,48 @@ def test_the_api_refuses_requests_without_a_session(monkeypatch: pytest.MonkeyPa
     assert TestClient(served["app"]).get("/profile").status_code == 401
 
 
-def test_a_demo_starts_without_keys_and_writes_its_data_again_every_day(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def _set_demo_environment(monkeypatch: pytest.MonkeyPatch, database_is_someones: bool) -> None:
+    """A demo's environment, without keys, over a database a demo wrote or someone's own."""
     _set_environment(monkeypatch)
     monkeypatch.setenv("INDIJOBHUNTER_DEMO", "true")
     for name in SECRETS_A_DEMO_REFUSES:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(cli, "load_dotenv", lambda *a, **k: False)  # a local .env must not leak in
+    monkeypatch.setattr(
+        "indijobhunter.api.demo.holds_data_a_demo_did_not_write", lambda url: database_is_someones
+    )
+
+
+def test_a_demo_starts_without_keys_and_writes_its_data_again_every_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_demo_environment(monkeypatch, database_is_someones=False)
+    resets: list[str] = []
+    monkeypatch.setattr("indijobhunter.api.demo.reset_demo", resets.append)
     result, served = _serve(monkeypatch)
     assert result.exit_code == 0, result.output
     services = served["app"].state.services
     assert services.demo is True
-    assert services.demo_reset is not None
+    # Starting again from zero writes the demo's data again, rather than leaving it empty.
+    services.delete_all_data()
+    assert resets == ["postgresql://api@127.0.0.1:54322/postgres"]
+    # The daily reset waits for no run to go, as starting again does.
+    through_the_runs: list[object] = []
+    monkeypatch.setattr(services.runs, "delete_all_data_while_idle", through_the_runs.append)
+    assert services.demo_reset.reset_if_due() is True
+    assert len(through_the_runs) == 1 and len(resets) == 1
+    through_the_runs[0]()  # type: ignore[operator]
+    assert len(resets) == 2
+
+
+def test_a_demo_does_not_start_on_a_database_holding_someone_s_data(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_demo_environment(monkeypatch, database_is_someones=True)
+    result, served = _serve(monkeypatch)
+    assert result.exit_code == 1
+    assert "give the demo a database of its own" in result.output
+    assert served == {}
 
 
 def test_a_demo_does_not_start_with_a_key_in_its_environment(

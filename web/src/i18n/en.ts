@@ -26,7 +26,7 @@ export const en = {
   // A demo instance, open to anyone (docs/deployment.md, "A demo instance").
   demo: {
     label: "Demo",
-    text: "A demo: the profile and the offers are invented, and whatever you change is back as it was every night. Runs, keyword generation and the LinkedIn import are off.",
+    text: "A demo every visitor shares: the profile and the offers are invented, and whatever anyone changes stays for all until it is back as it was at night. Runs, keyword generation and the LinkedIn import are off.",
     install: "Install it for your own search",
   },
   language: {

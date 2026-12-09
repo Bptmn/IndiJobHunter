@@ -6,12 +6,16 @@ on a full inbox, and it replaces whatever its database holds with the demo's dat
 (api/demo_data.py) at its start, then once a day, and when a visitor starts again from zero. A
 demo holds nothing to protect, so it refuses to start with any key or session in its environment:
 no model key (a run, keyword generation and the LinkedIn import cannot start), no LinkedIn
-session, no proxy, no morning report, no traces.
+session, no proxy, no morning report, no traces. And it refuses a database that holds data a demo
+did not write, which its first reset would delete: someone's install switched to a demo by
+mistake keeps its data.
 """
 
 import logging
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime
+
+import psycopg
 
 from indijobhunter.api.data_reset import delete_all_data
 from indijobhunter.api.demo_data import (
@@ -42,6 +46,9 @@ SECRETS_A_DEMO_REFUSES = (
     "LANGSMITH_API_KEY",
 )
 CHECK_INTERVAL_SECONDS = 3600.0
+# Where a demo marks the database as its own, in the memory store beside the profile's memory,
+# which no other part reads: written first at each reset, so a reset cut short still leaves it.
+DEMO_MARK = (("demo",), "written")
 
 
 class DemoSettingError(ValueError):
@@ -62,11 +69,31 @@ def secrets_set(environment: Mapping[str, str]) -> list[str]:
     return [name for name in SECRETS_A_DEMO_REFUSES if environment.get(name, "").strip()]
 
 
+def holds_data_a_demo_did_not_write(database_url: str) -> bool:
+    """Whether the database holds a profile, a run or an offer without the demo's mark: an
+    install of someone's own, which a demo must not reset. An empty database, or one a demo
+    wrote, holds none."""
+    with psycopg.connect(database_url) as connection:
+        row = connection.execute(
+            "select exists (select from app.profile) or exists (select from app.runs)"
+            " or exists (select from app.offers)"
+        ).fetchone()
+    if not (row and row[0]):
+        return False
+    with open_postgres_store(database_url) as store:
+        namespace, key = DEMO_MARK
+        return store.get(namespace, key) is None
+
+
 def write_demo_data(database_url: str, now: datetime) -> None:
-    """Write the demo's profile, keywords, runs and offers through the app's own stores, as the
-    interface and the runs write them, with the offers dated back from `now`, and where each
-    source would start again, as after a run (without it, the inbox would offer a first run). The
-    interface's language and time zone are cleared: each visitor's browser keeps its own."""
+    """Write the demo's mark, then its profile, keywords, runs and offers through the app's own
+    stores, as the interface and the runs write them, with the offers dated back from `now`, and
+    where each source would start again, as after a run (without it, the inbox would offer a
+    first run). The interface's language and time zone are cleared: each visitor's browser keeps
+    its own language, and the demo keeps to UTC."""
+    with open_postgres_store(database_url) as store:
+        namespace, key = DEMO_MARK
+        store.put(namespace, key, {"at": now.isoformat()}, index=False)
     parameters = PostgresParameterStore(database_url)
     parameters.save_profile(DEMO_PROFILE)
     parameters.save_search_keywords(DEMO_KEYWORDS)

@@ -2,7 +2,7 @@
 reset, its synthetic data and the routes it opens without a session (the data written to the
 database is checked in test_demo_database)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,7 +17,14 @@ from indijobhunter.api.demo import (
     demo_mode_of,
     secrets_set,
 )
-from indijobhunter.api.demo_data import DEMO_DECISIONS, DEMO_OPENED, DEMO_RUNS, demo_runs
+from indijobhunter.api.demo_data import (
+    DEMO_DECISIONS,
+    DEMO_KEYWORDS,
+    DEMO_OPENED,
+    DEMO_PROFILE,
+    DEMO_RUNS,
+    demo_runs,
+)
 from indijobhunter.config.parameter_store import FileParameterStore
 from indijobhunter.domain.output import OfferStatus
 
@@ -96,6 +103,29 @@ def test_the_demo_s_runs_add_up_as_history_reads_them() -> None:
             assert set(offer.sources) <= set(summary.items_by_source)
     finished = [run.summary.finished_at for run in runs]
     assert finished == sorted(finished), "oldest first, as History lists them from the end"
+
+
+def test_the_latest_run_of_a_reset_just_after_midnight_still_ended_today() -> None:
+    """A demo's day is UTC's: its latest offers stay new today whenever it is reset."""
+    midnight = datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
+    latest = demo_runs(midnight + timedelta(minutes=5))[-1].summary
+    assert latest.finished_at >= midnight
+    later = demo_runs(midnight + timedelta(hours=9))[-1].summary
+    assert later.finished_at == midnight + timedelta(hours=9, minutes=-15)
+
+
+def test_the_demo_s_person_is_the_example_profile_s() -> None:
+    """Copied, as the image holds no `profiles/`: the two stay the same."""
+    example = EXAMPLE.load_profile()
+    # YAML's folded summary ends on a line break, which the copy leaves out.
+    summary = example.identity.summary.strip()
+    assert (
+        example.model_copy(
+            update={"identity": example.identity.model_copy(update={"summary": summary})}
+        )
+        == DEMO_PROFILE
+    )
+    assert EXAMPLE.load_search_keywords() == DEMO_KEYWORDS
 
 
 def test_the_demo_s_offers_are_distinct_and_lead_only_to_example_com() -> None:

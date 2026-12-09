@@ -4,7 +4,8 @@ visitors changed."""
 
 import pytest
 
-from indijobhunter.api.demo import reset_demo
+from indijobhunter.api.data_reset import delete_all_data
+from indijobhunter.api.demo import holds_data_a_demo_did_not_write, reset_demo
 from indijobhunter.api.demo_data import (
     DEMO_DECISIONS,
     DEMO_KEYWORDS,
@@ -13,6 +14,7 @@ from indijobhunter.api.demo_data import (
 )
 from indijobhunter.api.offer_deletion import read_stored_offers
 from indijobhunter.config.postgres_parameter_store import PostgresParameterStore
+from indijobhunter.config.profile import Profile
 from indijobhunter.reporting.inbox import InboxFilters, InboxOffer, PostgresInbox
 
 pytestmark = pytest.mark.database
@@ -49,6 +51,18 @@ def test_the_demo_fills_the_inbox_and_history_on_the_current_schema(database_url
     assert statuses.count("to_review") >= len(DEMO_RUNS[-1].offers)
     # Every source knows where it would start again: the inbox offers no first run.
     assert read_stored_offers(database_url, archive_after_days=30).first_run is False
+
+
+def test_a_demo_refuses_only_a_database_holding_data_it_did_not_write(
+    database_url: str, profile: Profile
+) -> None:
+    assert holds_data_a_demo_did_not_write(database_url) is False  # empty
+    reset_demo(database_url)
+    PostgresParameterStore(database_url).save_search_keywords(["a visitor's keyword"])
+    assert holds_data_a_demo_did_not_write(database_url) is False  # the demo's, changed
+    delete_all_data(database_url)
+    PostgresParameterStore(database_url).save_profile(profile)
+    assert holds_data_a_demo_did_not_write(database_url) is True  # someone's own
 
 
 def test_writing_the_demo_again_replaces_what_visitors_changed(database_url: str) -> None:
