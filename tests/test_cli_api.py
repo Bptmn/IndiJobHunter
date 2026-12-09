@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from indijobhunter import cli
+from indijobhunter.api.demo import SECRETS_A_DEMO_REFUSES
 from indijobhunter.database import DatabaseNewerThanCodeError
 
 
@@ -68,6 +69,45 @@ def test_the_api_refuses_requests_without_a_session(monkeypatch: pytest.MonkeyPa
     assert result.exit_code == 0, result.output
     assert served["host"] == "0.0.0.0"
     assert TestClient(served["app"]).get("/profile").status_code == 401
+
+
+def test_a_demo_starts_without_keys_and_writes_its_data_again_every_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_environment(monkeypatch)
+    monkeypatch.setenv("INDIJOBHUNTER_DEMO", "true")
+    for name in SECRETS_A_DEMO_REFUSES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(cli, "load_dotenv", lambda *a, **k: False)  # a local .env must not leak in
+    result, served = _serve(monkeypatch)
+    assert result.exit_code == 0, result.output
+    services = served["app"].state.services
+    assert services.demo is True
+    assert services.demo_reset is not None
+
+
+def test_a_demo_does_not_start_with_a_key_in_its_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_environment(monkeypatch)
+    monkeypatch.setenv("INDIJOBHUNTER_DEMO", "true")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-a-key-of-the-owner")
+    result, served = _serve(monkeypatch)
+    assert result.exit_code == 1
+    assert (
+        "A demo opens the app to anyone, so it starts without OPENROUTER_API_KEY" in result.output
+    )
+    assert "sk-or-a-key-of-the-owner" not in result.output
+    assert served == {}
+
+
+def test_the_api_is_no_demo_unless_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_environment(monkeypatch)
+    monkeypatch.delenv("INDIJOBHUNTER_DEMO", raising=False)
+    result, served = _serve(monkeypatch)
+    assert result.exit_code == 0, result.output
+    services = served["app"].state.services
+    assert (services.demo, services.demo_reset) == (False, None)
 
 
 def test_the_api_refuses_a_langsmith_address_that_is_no_project(

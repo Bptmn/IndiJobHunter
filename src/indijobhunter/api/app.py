@@ -1,8 +1,9 @@
 """The FastAPI application: routers, error responses, the session every route but signing in and
 out requires, writes from the interface's own page only, the security headers, and while the
-application is up, its background tasks: the daily-run scheduler, the morning health report and
-the offers' retention. At start, it takes up the runs a restart cut short; before it stops, it
-pauses the runs going, for the next process to take them up (docs/api.md, "Restarts")."""
+application is up, its background tasks: the daily-run scheduler, the morning health report,
+the offers' retention and, on a demo, its daily reset. At start, it takes up the runs a restart
+cut short; before it stops, it pauses the runs going, for the next process to take them up
+(docs/api.md, "Restarts")."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -138,9 +139,9 @@ def create_app(services: ApiServices, requests_per_minute: int | None = None) ->
     It is served behind the interface's address (its proxy sends it `/api/`), so a browser calls
     it from that one origin and no other is allowed: no CORS policy, and a write a browser sends
     from another page is refused (api/same_origin.py). `requests_per_minute` limits each address.
-    Every route but signing in and out needs the session of the app's password. Every answer
-    carries the security headers, and the interactive documentation is off: the interface's types
-    come from the committed `openapi.json` (`indijobhunter openapi`).
+    Every route but signing in and out needs the session of the app's password, except on a demo.
+    Every answer carries the security headers, and the interactive documentation is off: the
+    interface's types come from the committed `openapi.json` (`indijobhunter openapi`).
     """
 
     @asynccontextmanager
@@ -148,7 +149,12 @@ def create_app(services: ApiServices, requests_per_minute: int | None = None) ->
         # First the runs the last process left, so the daily runs' first check sees them going.
         if services.run_recovery is not None:
             await asyncio.to_thread(services.run_recovery.take_up_unfinished_runs)
-        tasks = (services.scheduler, services.health_reporter, services.offer_retention)
+        tasks = (
+            services.scheduler,
+            services.health_reporter,
+            services.offer_retention,
+            services.demo_reset,
+        )
         background = [task for task in tasks if task]
         for task in background:
             task.start()
