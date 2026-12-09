@@ -172,6 +172,22 @@ def test_wrong_files_are_refused_before_the_model_is_called(store: FileParameter
     assert llm.calls_messages == []
 
 
+def test_without_the_models_key_the_file_is_not_even_read(
+    store: FileParameterStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A demo instance holds no key: an untrusted PDF sent there costs the server nothing."""
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    def never_read(pdf: bytes) -> str:
+        raise AssertionError("the file was parsed without the models' key")
+
+    monkeypatch.setattr("indijobhunter.api.routes.parameters.read_pdf_text", never_read)
+    client = TestClient(create_app(api_services(store)))
+    refused = client.post(ROUTE, json=_import(PROFILE_PDF), headers=HEADERS)
+    assert refused.status_code == 422
+    assert refused.json()["issues"][0]["field"] == "OPENROUTER_API_KEY"
+
+
 def test_a_failed_reading_says_what_it_cost(store: FileParameterStore) -> None:
     client = _client(store, ScriptedLLM({}))  # the model fails, after being billed
     failed = client.post(ROUTE, json=_import(PROFILE_PDF), headers=HEADERS)

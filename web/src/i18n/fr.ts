@@ -20,6 +20,21 @@ export const fr: Messages = {
     signOut: "Se déconnecter",
     openMenu: "Ouvrir le menu",
   },
+  demo: {
+    label: "Démo",
+    text: "Une démo partagée par tous les visiteurs : le profil et les offres sont inventés, et ce que chacun change reste pour tous jusqu’à revenir comme avant la nuit. Les passages, la génération de mots-clés et l’import LinkedIn sont désactivés.",
+    install: "L’installer pour ta propre recherche",
+    unavailable: {
+      title: "Pas dans la démo",
+      run: "Un passage cherche les nouvelles offres sur les sites et les note selon ton profil. La démo montre à la place des passages déjà faits : installe l’app pour chercher tes propres missions.",
+      profileImport: "L’import fait lire par l’IA le PDF que LinkedIn enregistre depuis ton profil. Le profil de la démo est inventé : installe l’app pour importer le tien.",
+      keywordGeneration: "L’IA propose des mots-clés à partir de ton profil. Dans la démo, change les mots-clés à la main, ou installe l’app pour qu’elle te propose les tiens.",
+      deleteOffers: "Tous les visiteurs partagent les offres de la démo : leur suppression est désactivée ici. Ce qui y change revient comme avant chaque nuit.",
+      startAgain: "Tous les visiteurs partagent la démo : repartir de zéro est désactivé ici. Ce que chacun change revient comme avant chaque nuit.",
+      dailyRun: "Le passage quotidien cherche les nouvelles offres chaque jour à l’heure choisie. La démo n’en fait aucun : installe l’app pour que ta recherche se fasse chaque jour.",
+      offerLink: "Les offres de la démo sont inventées : leurs liens ne mènent nulle part. Dans ta propre installation, ce lien ouvre l’offre sur le site qui la publie.",
+    },
+  },
   language: {
     label: "Langue",
     description: "La langue de l’interface. Les explications sur les offres restent en anglais.",

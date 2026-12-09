@@ -83,8 +83,8 @@ storage, assembly, entry points..., with their French equivalents) and the layer
   whose routes call core functions and hold no business logic, and parameters go through
   `ParameterStore`. The details are in each part's rules.
 - **Security** follows `docs/security.md`: the database is never exposed to the browser, every
-  route but signing in and out needs the session the app's password opens, offer text is
-  untrusted everywhere, and the user sees an error's own message only when it is written for them (an
+  route but signing in and out needs the session the app's password opens (but on a demo
+  instance, which refuses to start with any key), offer text is untrusted everywhere, and the user sees an error's own message only when it is written for them (an
   error that wraps another shows a fixed text and logs the cause). Update that page when a
   measure lands or changes.
 - **The proxy is reached on purpose only**: build every HTTP client and health check with the
