@@ -405,8 +405,8 @@ export interface paths {
         };
         /**
          * Read User
-         * @description The signed-in user's language of the interface and time zone, and the app's version; a
-         *     refusal says the session ended.
+         * @description The signed-in user's language of the interface and time zone, the app's version, and
+         *     whether the instance is a demo; a refusal says the session ended.
          */
         get: operations["read_user_me_get"];
         put?: never;
@@ -453,8 +453,9 @@ export interface paths {
          * @description Start again from zero: delete everything the app holds about the user, its profile and
          *     keywords, the settings but the interface's language and the time zone, the offers with their
          *     decisions, the runs and what they remember. The app's password and keys, in its environment,
-         *     stay; the session too. Refused while a run goes (stop it first), and unavailable, nothing
-         *     deleted, while another session of the database holds a table.
+         *     stay; the session too. On a demo, its data is written again in their place. Refused while a run
+         *     goes (stop it first), and unavailable, nothing deleted, while another session of the database
+         *     holds a table.
          */
         delete: operations["delete_all_data_data_delete"];
         options?: never;
@@ -1960,6 +1961,12 @@ export interface components {
              * @description The app's version, the API's own, written once in pyproject.toml.
              */
             version: string;
+            /**
+             * Demo
+             * @description A demo instance: open to anyone without signing in, on synthetic data written again every day, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.
+             * @default false
+             */
+            demo: boolean;
         };
         /** ValidationError */
         ValidationError: {

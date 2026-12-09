@@ -290,7 +290,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **Sign-in.** `POST /session` checks the app's password (`api/auth.py`, `AppPassword`, 15 characters at least) and sets a session cookie of 30 days, HttpOnly and SameSite=Strict (`api/routes/session.py`):
   - the cookie is its end date, signed with HMAC under a key drawn from the password with scrypt, so nothing is stored and a new password ends every session;
   - each address may try 5 times a minute, every address together 20;
-  - every other route needs a valid session (`require_session`) and answers `401` without one; the app has one user and one profile, so no route names either.
+  - every other route needs a valid session (`require_session`) and answers `401` without one, but on a demo instance, open to anyone; the app has one user and one profile, so no route names either.
 - **Parameters.** The profile, its keywords and the settings go through `PostgresParameterStore`, the database's `ParameterStore`, which stores of the settings only what differs from the defaults; a body is validated by the core's Pydantic models.
 - **Routes**, in `api/routes/`, error bodies and shared responses in `api/models.py`:
   - the parameters (`/profile`, `/profile/keywords`, keyword generation, the LinkedIn PDF import, `/settings`) and the onboarding;
@@ -301,7 +301,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - `RunManager` (`api/run_manager.py`) runs it in a background thread, one at a time, and keeps in the process the status of its last 50 runs (`MAX_KEPT_RUNS`), which the banner polls;
   - `app.runs` keeps each run: `running`, then `completed`, `failed`, `stopped`, or `skipped` for a daily run refused and `interrupted` for one restarts gave up on.
 - **Errors.** A refused parameter is `422`, each problem on its field's path; a run already going `409`; a model step that failed outside a run (keyword generation, the LinkedIn import) `502`, with a fixed text and what it cost; anything unexpected a bare `500`, its cause in the logs only (`api/app.py`).
-- **Background tasks** in the same process, over `api/periodic_check.py`, in the user's time zone (the settings' `time_zone`): the daily run, checked every minute (`api/scheduler.py`); the morning report at 09:00 (`api/health_report.py`); once a day, the deletion of the offers published more than 30 days ago that the user did not apply to (`api/offer_retention.py`).
+- **Background tasks** in the same process, over `api/periodic_check.py`, in the user's time zone (the settings' `time_zone`): the daily run, checked every minute (`api/scheduler.py`); the morning report at 09:00 (`api/health_report.py`); once a day, the deletion of the offers published more than 30 days ago that the user did not apply to (`api/offer_retention.py`); on a demo instance, its synthetic data written again at start and every day (`api/demo.py`).
 - **Restarts.** On SIGTERM (a redeployment), the runs going pause at their next step, keeping their checkpoints, and the API waits up to 60 seconds for them (`PAUSE_WAIT_SECONDS`), within the compose file's grace period of 120. At start, `api/run_recovery.py` takes them up, and records `interrupted` a run it cannot take up or took up five times already (`MAX_RESUMES`).
 - **Limits.** The one user has every right; only the caps the models validate bound a run (10 keywords, 5 places, a week read back: `MAX_KEYWORDS`, `MAX_COUNTRIES`, `MAX_LOOKBACK_DAYS`), and `api/limits.py` caps the requests and sign-in attempts of one address.
 - **Assembly of the app.** `indijobhunter api` first brings the schema up to date (`apply_migrations`), then `create_app` (`api/app.py`) takes its services as arguments (`api/services.py`), so the tests build it with fakes; it adds the security headers and maps the core's errors to HTTP answers.
@@ -612,10 +612,11 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 - **The database's logins**: when the volume is created, the compose file's script `create-app-login` gives the app a login of its own, owner of its database and not a superuser, and removes the superuser's password.
 - **The variables**, in `.env` (on a server, the deployment tool's environment); the settings are in the database, so the image holds no settings file:
   - required: the database's and the app's passwords, and `OPENROUTER_API_KEY`;
-  - optional: a LinkedIn session (`LINKEDIN_LI_AT`, `LINKEDIN_JSESSIONID`), `HTTP_PROXY`, LangSmith's (`LANGSMITH_*`, `INDIJOBHUNTER_LANGSMITH_PROJECT_URL`), the morning report's (`RESEND_API_KEY`, its sender and recipient) and `INDIJOBHUNTER_ADDRESS`.
+  - optional: a LinkedIn session (`LINKEDIN_LI_AT`, `LINKEDIN_JSESSIONID`), `HTTP_PROXY`, LangSmith's (`LANGSMITH_*`, `INDIJOBHUNTER_LANGSMITH_PROJECT_URL`), the morning report's (`RESEND_API_KEY`, its sender and recipient), `INDIJOBHUNTER_ADDRESS` and `INDIJOBHUNTER_DEMO`.
 - **One command**, `./start.sh`: it checks Docker, creates `.env` with the two passwords generated, asks for the models' key, which it has OpenRouter check, starts the compose file, opens the interface in the browser and, until a profile exists, `.env` for the app's password. `./stop.sh` stops it, keeping everything, until the next `./start.sh`.
 - **An update** is a backup of the database, the latest release checked out (a tag `v<major>.<minor>.<patch>`, whose notes say what it changes) and `./start.sh` again: Compose rebuilds the images and recreates only the containers that changed. The old API pauses its runs within its grace period, the new one applies the new migrations before it listens and takes the runs up; the volume stays.
 - **On a server**, a reverse proxy with HTTPS (Dokploy's, Caddy...) sends the domain to the interface's port.
+- **A demo instance**: with `INDIJOBHUNTER_DEMO=true`, anyone opens the app without signing in, on synthetic data (`api/demo_data.py`) the API writes again at its start and every day; it refuses to start with any key, so a visitor spends nothing. It holds no one's data, so it may follow `main` ([a demo instance](deployment.md#a-demo-instance)).
 - **Backups**: none in the app; on a server, `scripts/backup-database.sh` runs from root's crontab, a daily `pg_dump` kept two weeks on the server's disk.
 - **Following a run**: the API's logs (`docker compose logs -f api`) carry a line per step and source, and LangSmith keeps one trace per real run. Once a day the API emails the user that it is up and the database answers: no email means the API is down.
 - **Checks of every pull request**: in CI, `scripts/check-images.sh` starts the whole compose file with throwaway values and checks the logins, the API's user and migrations, the headers and the cookie; `tests/test_compose.py` checks the file offline.
@@ -624,6 +625,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 
 - One compose file built from the code, the same everywhere, rather than a managed platform, with only the interface published and the app's own database login ([the compose file](decisions.md#two-images-and-postgres-in-one-compose-file), [one user, one compose file](decisions.md#one-user-one-compose-file)).
 - The morning report as the only alert ([report](decisions.md#the-morning-report)).
+- A demo on synthetic data, without runs or keys, rather than demo accounts ([a demo instance](decisions.md#a-demo-instance-on-synthetic-data-following-main)).
 
 **Go deeper**: [deployment.md](deployment.md), the variables, the first start, updates, backups and a server.
 

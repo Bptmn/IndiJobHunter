@@ -1,5 +1,5 @@
-"""The user route: the signed-in user's language of the interface and time zone, and the app's
-version, written once in pyproject.toml."""
+"""The user route: the signed-in user's language of the interface and time zone, the app's
+version, written once in pyproject.toml, and whether the instance is a demo."""
 
 import tomllib
 from pathlib import Path
@@ -20,7 +20,12 @@ def test_the_interface_learns_who_is_signed_in_and_nothing_else() -> None:
         FileParameterStore(ROOT, ROOT / "settings.example.yaml"),
     )
     me = TestClient(create_app(services)).get("/me", headers=sign_in_headers())
-    assert me.json() == {"language": None, "time_zone": None, "version": __version__}
+    assert me.json() == {
+        "language": None,
+        "time_zone": None,
+        "version": __version__,
+        "demo": False,
+    }
 
 
 def test_the_version_is_pyproject_s_the_one_place_a_release_moves() -> None:

@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 
 from indijobhunter.api.auth import SESSION_COOKIE, AppPassword
+from indijobhunter.api.demo import DemoReset
 from indijobhunter.api.health_report import HealthReporter
 from indijobhunter.api.limits import (
     SIGN_IN_ATTEMPTS_PER_MINUTE,
@@ -54,6 +55,9 @@ class ApiServices:
     every day, and `delete_all_data` deletes everything of the user's when they start again from
     zero. The deployment sets them all but the morning report without its Resend variables; tests
     leave out the optional ones they do not exercise.
+
+    `demo` opens every route without a session, for a demo instance (api/demo.py), whose
+    `demo_reset` writes its synthetic data again at start and every day.
     """
 
     password: AppPassword
@@ -73,6 +77,8 @@ class ApiServices:
     scheduler: DailyRunScheduler | None = None
     health_reporter: HealthReporter | None = None
     offer_retention: OfferRetention | None = None
+    demo: bool = False
+    demo_reset: DemoReset | None = None
     build_llm: Callable[[Settings], LLMClient] = build_routed_llm
     model_catalog: OpenRouterCatalog = field(default_factory=OpenRouterCatalog)
 
@@ -92,7 +98,9 @@ Services = Annotated[ApiServices, Depends(get_services)]
 async def require_session(request: Request, services: Services) -> None:
     """Refuses a request without a session of the app's password; every route but signing in and
     out depends on it. A missing, altered or ended session gets one answer, so a caller learns
-    nothing about sessions."""
+    nothing about sessions. A demo needs none: anyone may open it."""
+    if services.demo:
+        return
     session = request.cookies.get(SESSION_COOKIE)
     if not services.password.session_holds(session, datetime.now(UTC)):
         raise HTTPException(401, "sign-in required")

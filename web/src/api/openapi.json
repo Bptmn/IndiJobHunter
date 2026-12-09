@@ -1264,7 +1264,7 @@
           "user"
         ],
         "summary": "Read User",
-        "description": "The signed-in user's language of the interface and time zone, and the app's version; a\nrefusal says the session ended.",
+        "description": "The signed-in user's language of the interface and time zone, the app's version, and\nwhether the instance is a demo; a refusal says the session ended.",
         "operationId": "read_user_me_get",
         "responses": {
           "200": {
@@ -1328,7 +1328,7 @@
           "user"
         ],
         "summary": "Delete All Data",
-        "description": "Start again from zero: delete everything the app holds about the user, its profile and\nkeywords, the settings but the interface's language and the time zone, the offers with their\ndecisions, the runs and what they remember. The app's password and keys, in its environment,\nstay; the session too. Refused while a run goes (stop it first), and unavailable, nothing\ndeleted, while another session of the database holds a table.",
+        "description": "Start again from zero: delete everything the app holds about the user, its profile and\nkeywords, the settings but the interface's language and the time zone, the offers with their\ndecisions, the runs and what they remember. The app's password and keys, in its environment,\nstay; the session too. On a demo, its data is written again in their place. Refused while a run\ngoes (stop it first), and unavailable, nothing deleted, while another session of the database\nholds a table.",
         "operationId": "delete_all_data_data_delete",
         "responses": {
           "204": {
@@ -4818,6 +4818,12 @@
             "type": "string",
             "title": "Version",
             "description": "The app's version, the API's own, written once in pyproject.toml."
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo",
+            "description": "A demo instance: open to anyone without signing in, on synthetic data written again every day, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.",
+            "default": false
           }
         },
         "type": "object",

@@ -8,7 +8,8 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { en as messages } from "@/i18n/en";
 import { useSignedOut } from "@/lib/session";
-import { answerApi, sentRequests } from "@/test/fake-api";
+import { answerApi, json, sentRequests } from "@/test/fake-api";
+import { user } from "@/test/user";
 
 function renderMenu() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -54,6 +55,13 @@ describe("the menu", () => {
     const shown = await screen.findByText(messages.appVersion("9.8.7"));
     const signOutList = screen.getByRole("button", { name: messages.nav.signOut }).closest("ul");
     expect(signOutList?.nextElementSibling).toBe(shown);
+  });
+
+  it("offers no signing out on a demo, which anyone opens without signing in", async () => {
+    answerApi(() => json(user({ version: "9.8.7", demo: true })));
+    renderMenu();
+    await screen.findByText(messages.appVersion("9.8.7"));
+    expect(screen.queryByRole("button", { name: messages.nav.signOut })).toBeNull();
   });
 
   it("signs this browser out, and the sign-in page replaces the pages", async () => {

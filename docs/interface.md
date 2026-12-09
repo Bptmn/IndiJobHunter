@@ -37,7 +37,7 @@ The types of every route and body come from the API: `uv run indijobhunter opena
 
 ## Screens
 
-The menu holds the pages below in this order, the FAQ apart at its foot, right above "Sign out", its last item, which signs this browser out (`DELETE /session`), with the app's version in small under it (the API's, from `GET /me`, written once in `pyproject.toml`); the sign-in page and Onboarding are reached outside it.
+The menu holds the pages below in this order, the FAQ apart at its foot, right above "Sign out", its last item, which signs this browser out (`DELETE /session`), with the app's version in small under it (the API's, from `GET /me`, written once in `pyproject.toml`); the sign-in page and Onboarding are reached outside it. On a demo instance (`demo` in `GET /me`, [deployment](deployment.md#a-demo-instance)), "Sign out" is left out, a banner above every page (`components/demo-banner.tsx`) says the profile and offers are invented and come back every night and that runs, keyword generation and the LinkedIn import are off, with a link to install the app from the repository, and as every visitor shares the settings, the language stays in each browser and no browser's time zone is saved (a demo keeps to UTC unless a visitor changes it on the Settings page, until the next reset).
 
 | Page | What it is for and how it behaves |
 |---|---|

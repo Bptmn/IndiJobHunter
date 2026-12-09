@@ -442,8 +442,9 @@ def serve_api_command(
 
     Reads INDIJOBHUNTER_DATABASE_URL and INDIJOBHUNTER_APP_PASSWORD (15 characters at least) from
     the environment; when set, INDIJOBHUNTER_LANGSMITH_PROJECT_URL (the offers' links to their
-    traces) and RESEND_API_KEY with INDIJOBHUNTER_REPORT_SENDER and INDIJOBHUNTER_REPORT_RECIPIENT
-    (the morning report); see docs/deployment.md.
+    traces), RESEND_API_KEY with INDIJOBHUNTER_REPORT_SENDER and INDIJOBHUNTER_REPORT_RECIPIENT
+    (the morning report), and INDIJOBHUNTER_DEMO (a demo instance, open to anyone on synthetic
+    data written again every day); see docs/deployment.md.
     """
     import uvicorn  # imported here: the other commands do not need the web stack
 
@@ -457,6 +458,14 @@ def serve_api_command(
     from indijobhunter.api import ApiServices, create_app
     from indijobhunter.api.auth import AppPassword, WeakPassword
     from indijobhunter.api.data_reset import delete_all_data
+    from indijobhunter.api.demo import (
+        DemoReset,
+        DemoSettingError,
+        demo_mode_of,
+        holds_data_a_demo_did_not_write,
+        reset_demo,
+        secrets_set,
+    )
     from indijobhunter.api.health_report import build_health_reporter
     from indijobhunter.api.limits import REQUESTS_PER_MINUTE
     from indijobhunter.api.offer_retention import OfferRetention, delete_old_offers
@@ -480,6 +489,18 @@ def serve_api_command(
         raise typer.Exit(code=1) from exc
     # Every check of the environment before the database is touched.
     langsmith_project_url = _langsmith_project_url()
+    try:
+        demo = demo_mode_of(os.environ)
+    except DemoSettingError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    if demo and (refused := secrets_set(os.environ)):
+        # A demo is open to anyone: whatever these give would serve every visitor.
+        typer.echo(
+            f"A demo opens the app to anyone, so it starts without {', '.join(refused)}",
+            err=True,
+        )
+        raise typer.Exit(code=1)
     database_url = os.environ["INDIJOBHUNTER_DATABASE_URL"]
     try:
         for name in apply_migrations(database_url):
@@ -491,6 +512,14 @@ def serve_api_command(
     except DatabaseNewerThanCodeError as exc:
         typer.echo(f"The API does not start: {exc}.", err=True)
         raise typer.Exit(code=1) from exc
+    if demo and holds_data_a_demo_did_not_write(database_url):
+        # Its first reset would delete them: an install switched to a demo by mistake.
+        typer.echo(
+            "A demo replaces whatever its database holds, and this one holds a profile, runs or"
+            " offers a demo did not write: give the demo a database of its own",
+            err=True,
+        )
+        raise typer.Exit(code=1)
     parameters = PostgresParameterStore(database_url)
     inbox = PostgresInbox(database_url)
 
@@ -531,8 +560,16 @@ def serve_api_command(
         ),
         health_reporter=health_reporter,
         offer_retention=OfferRetention(lambda days: delete_old_offers(database_url, days)),
-        delete_all_data=lambda: delete_all_data(database_url),
+        delete_all_data=lambda: (reset_demo if demo else delete_all_data)(database_url),
+        demo=demo,
+        demo_reset=DemoReset(
+            lambda: runs.delete_all_data_while_idle(lambda: reset_demo(database_url))
+        )
+        if demo
+        else None,
     )
+    if demo:
+        typer.echo("Demo: open to anyone, its synthetic data written again at start and every day")
     typer.echo(f"API on http://{host}:{port}")
     app_ = create_app(services, REQUESTS_PER_MINUTE)
     uvicorn.run(app_, host=host, port=port, timeout_graceful_shutdown=REQUEST_DRAIN_SECONDS)

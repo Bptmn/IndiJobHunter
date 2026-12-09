@@ -7,7 +7,8 @@ import { setLanguage, useMessages } from "@/i18n";
 import { en } from "@/i18n/en";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatEffort, formatPay, formatUsd } from "@/lib/format";
-import { useLanguageSync } from "@/lib/language";
+import { useChooseLanguage, useLanguageSync } from "@/lib/language";
+import { useUser } from "@/lib/queries";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
 /** The shape of a dictionary: its keys, the kind of each value, and the length of each list. */
@@ -71,6 +72,16 @@ describe("the languages of the interface", () => {
     const saved = sentRequests.find((request) => request.method === "PUT");
     expect(new URL(saved?.url ?? "").pathname).toBe("/me/language");
     expect(await saved?.json()).toEqual({ language: "en" });
+  });
+
+  it("keeps a demo visitor's language in their browser, as every visitor shares its settings", async () => {
+    answerApi(() => json({ language: null, demo: true }));
+    const { result } = renderHook(() => ({ sync: useLanguageSync(), choose: useChooseLanguage(), user: useUser() }), { wrapper });
+    await waitFor(() => expect(result.current.user.isSuccess).toBe(true));
+    act(() => result.current.choose("fr"));
+    expect(document.documentElement.lang).toBe("fr");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sentRequests.every((request) => request.method === "GET")).toBe(true);
   });
 
   it("switches to the saved language on a new device", async () => {
