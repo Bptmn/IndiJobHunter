@@ -3,7 +3,7 @@
  * read a profile or propose keywords, delete the shared data or turn the daily run on, and a link
  * to an invented offer's site, opens a window that says why instead of acting
  * (docs/interface.md, "Screens"). Each of those controls asks for it with
- * `useDemoUnavailable`; the window lives in the app's shell (components/demo-unavailable.tsx),
+ * `useExplainIfDemo`; the window lives in the app's shell (components/demo-unavailable.tsx),
  * which alone reads whether the instance is a demo.
  */
 import { createContext, useCallback, useContext } from "react";
@@ -22,7 +22,7 @@ export const DemoUnavailableContext = createContext<{ demo: boolean; explain: (w
  * On a demo, explains why `what` is not offered and returns true, for the caller to do nothing
  * more; on an install of one's own, returns false and the caller acts.
  */
-export function useDemoUnavailable(): (what: DemoUnavailable) => boolean {
+export function useExplainIfDemo(): (what: DemoUnavailable) => boolean {
   const { demo, explain } = useContext(DemoUnavailableContext);
   return useCallback(
     (what: DemoUnavailable) => {

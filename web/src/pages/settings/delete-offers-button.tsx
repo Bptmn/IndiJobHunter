@@ -13,7 +13,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMessages } from "@/i18n";
-import { useDemoUnavailable } from "@/lib/demo-unavailable";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useDeleteOffers, useStoredOffers } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab } from "@/lib/tracking-status";
@@ -27,7 +27,7 @@ export function DeleteOffersButton({ runGoing, runGoingNoteId }: { runGoing: boo
   // opening show and cannot be ticked.
   const stored = useStoredOffers({ enabled: open });
   const deleteOffers = useDeleteOffers();
-  const unavailable = useDemoUnavailable();
+  const explainIfDemo = useExplainIfDemo();
   const navigate = useNavigate();
   const tabLabel = (tab: InboxTab) => (tab === "archived" ? messages.offers.archivedTab : messages.trackingStatus[tab]);
   const toggle = (tab: InboxTab, checked: boolean) => {
@@ -44,7 +44,7 @@ export function DeleteOffersButton({ runGoing, runGoingNoteId }: { runGoing: boo
         disabled={runGoing}
         aria-describedby={runGoing ? runGoingNoteId : undefined}
         onClick={() => {
-          if (unavailable("deleteOffers")) return;
+          if (explainIfDemo("deleteOffers")) return;
           deleteOffers.reset(); // an earlier refusal is not this attempt's
           setChosen(new Set());
           setOpen(true);

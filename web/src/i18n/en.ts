@@ -31,11 +31,11 @@ export const en = {
     // The window a control the demo does not offer opens instead of acting (demo-unavailable.tsx).
     unavailable: {
       title: "Not in the demo",
-      run: "A run searches the job sites for new offers and scores them against your profile. The demo shows three runs already made instead: install the app to search for your own missions.",
+      run: "A run searches the job sites for new offers and scores them against your profile. The demo shows runs already made instead: install the app to search for your own missions.",
       profileImport: "The import has the AI read the PDF LinkedIn saves from your profile. The demo's profile is invented: install the app to import yours.",
       keywordGeneration: "The AI proposes keywords from your profile. In the demo, change the keywords by hand, or install the app to have yours proposed.",
-      deleteOffers: "Every visitor shares the demo's offers, so none can be deleted here. Whatever changes on them is back as it was every night.",
-      startAgain: "Every visitor shares the demo, so it cannot be emptied. Whatever anyone changes is back as it was every night.",
+      deleteOffers: "Every visitor shares the demo's offers, so deleting them is off here. Whatever changes on them is back as it was every night.",
+      startAgain: "Every visitor shares the demo, so starting again from zero is off here. Whatever anyone changes is back as it was every night.",
       dailyRun: "The daily run searches for new offers every day at the time you choose. The demo runs none: install the app to have your search run every day.",
       offerLink: "The demo's offers are invented, so their links lead nowhere. In your own install, this opens the offer on the site that lists it.",
     },

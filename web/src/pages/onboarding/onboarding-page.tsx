@@ -23,7 +23,7 @@ import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n";
 import { DEFAULT_LOOKBACK_DAYS } from "@/lib/caps";
-import { useDemoUnavailable } from "@/lib/demo-unavailable";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { rememberCriteriaGuessed } from "@/lib/guessed-criteria";
 import { withImported } from "@/lib/imported-identity";
@@ -184,8 +184,8 @@ function FirstRunStep() {
     forgetKeywordsProposal();
     navigate("/offers");
   };
-  const unavailable = useDemoUnavailable();
-  const start = () => unavailable("run") || startRun.mutate({ lookback_days: days }, { onSuccess: endOnboarding });
+  const explainIfDemo = useExplainIfDemo();
+  const start = () => explainIfDemo("run") || startRun.mutate({ lookback_days: days }, { onSuccess: endOnboarding });
   const steps = (position: "top" | "bottom") =>
     <OnboardingSteps page="firstRun" position={position} busy={startRun.isPending} onNext={start} onLater={endOnboarding} />;
   return (

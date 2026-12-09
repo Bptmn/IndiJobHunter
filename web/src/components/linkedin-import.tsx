@@ -12,7 +12,7 @@ import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "rea
 import { ApiError, type Schemas } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { currentMessages, useMessages } from "@/i18n";
-import { useDemoUnavailable } from "@/lib/demo-unavailable";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useImportLinkedinPdf } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -33,7 +33,7 @@ export function LinkedinImport({ lookingFor, onImported }: { lookingFor: string;
   const text = messages.linkedinImport;
   const input = useRef<HTMLInputElement>(null);
   const read = useImportLinkedinPdf();
-  const unavailable = useDemoUnavailable();
+  const explainIfDemo = useExplainIfDemo();
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<FileProblem | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -63,7 +63,7 @@ export function LinkedinImport({ lookingFor, onImported }: { lookingFor: string;
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    if (!unavailable("profileImport")) take(event.dataTransfer.files[0]);
+    if (!explainIfDemo("profileImport")) take(event.dataTransfer.files[0]);
   };
   return (
     <div className="flex flex-col gap-3 rounded-3xl bg-muted/50 p-4">
@@ -97,7 +97,7 @@ export function LinkedinImport({ lookingFor, onImported }: { lookingFor: string;
             {text.drop}
           </p>
         )}
-        <Button type="button" variant="secondary" disabled={read.isPending} onClick={() => unavailable("profileImport") || input.current?.click()}>
+        <Button type="button" variant="secondary" disabled={read.isPending} onClick={() => explainIfDemo("profileImport") || input.current?.click()}>
           {file ? text.change : text.choose}
         </Button>
       </div>
@@ -140,9 +140,9 @@ export function LinkedinImportDialog({ lookingFor, onImported }: { lookingFor: s
   const messages = useMessages();
   const text = messages.linkedinImport;
   const [open, setOpen] = useState(false);
-  const unavailable = useDemoUnavailable();
+  const explainIfDemo = useExplainIfDemo();
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => (next && unavailable("profileImport")) || setOpen(next)}>
+    <Dialog.Root open={open} onOpenChange={(next) => (next && explainIfDemo("profileImport")) || setOpen(next)}>
       <Dialog.Trigger asChild>
         <Button type="button" variant="secondary">
           <FileUp aria-hidden />

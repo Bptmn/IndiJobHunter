@@ -11,14 +11,14 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMessages } from "@/i18n";
-import { useDemoUnavailable } from "@/lib/demo-unavailable";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useStartAgain } from "@/lib/queries";
 
 export function StartAgainButton({ runGoing, runGoingNoteId }: { runGoing: boolean; runGoingNoteId: string }) {
   const text = useMessages().startAgain;
   const startAgain = useStartAgain();
-  const unavailable = useDemoUnavailable();
+  const explainIfDemo = useExplainIfDemo();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
 
@@ -29,7 +29,7 @@ export function StartAgainButton({ runGoing, runGoingNoteId }: { runGoing: boole
         disabled={runGoing}
         aria-describedby={runGoing ? runGoingNoteId : undefined}
         onClick={() => {
-          if (unavailable("startAgain")) return;
+          if (explainIfDemo("startAgain")) return;
           startAgain.reset(); // an earlier refusal is not this attempt's
           setConfirming(true);
         }}

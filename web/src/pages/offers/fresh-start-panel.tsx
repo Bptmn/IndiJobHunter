@@ -12,14 +12,14 @@ import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n";
 import { DEFAULT_LOOKBACK_DAYS } from "@/lib/caps";
-import { useDemoUnavailable } from "@/lib/demo-unavailable";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { useStartRun } from "@/lib/queries";
 
 export function FreshStartPanel() {
   const text = useMessages().freshStart;
   const headingId = useId();
   const startRun = useStartRun();
-  const unavailable = useDemoUnavailable();
+  const explainIfDemo = useExplainIfDemo();
   // The last day, as every run reads a site with nothing read yet, unless the user chooses more.
   const [days, setDays] = useState(DEFAULT_LOOKBACK_DAYS);
   return (
@@ -33,7 +33,7 @@ export function FreshStartPanel() {
       <FirstRunWindow days={days} onChange={setDays} />
       <FirstRunDailyRun />
       {startRun.isError && <StartRunError error={startRun.error} />}
-      <Button size="lg" className="self-start" disabled={startRun.isPending} onClick={() => unavailable("run") || startRun.mutate({ lookback_days: days })}>
+      <Button size="lg" className="self-start" disabled={startRun.isPending} onClick={() => explainIfDemo("run") || startRun.mutate({ lookback_days: days })}>
         <Play aria-hidden />
         {text.start}
       </Button>

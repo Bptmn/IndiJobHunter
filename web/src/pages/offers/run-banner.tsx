@@ -9,7 +9,7 @@ import type { Schemas } from "@/api/client";
 import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n";
-import { useDemoUnavailable } from "@/lib/demo-unavailable";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { formatDay, formatTime } from "@/lib/format";
 import { useLastRun, useRefreshAfterRun, useSourceName, useStartRun } from "@/lib/queries";
 import { RunLiveDialog } from "@/pages/offers/run-live-dialog";
@@ -21,7 +21,7 @@ export function RunBanner({ canStart = true }: { canStart?: boolean }) {
   const text = messages.run;
   const lastRun = useLastRun(); // polled while a run goes
   const startRun = useStartRun();
-  const unavailable = useDemoUnavailable();
+  const explainIfDemo = useExplainIfDemo();
   const refreshAfterRun = useRefreshAfterRun();
   const run = lastRun.data;
   const running = run?.state === "running";
@@ -112,7 +112,7 @@ export function RunBanner({ canStart = true }: { canStart?: boolean }) {
         )}
         {running && <StopRunButton runId={run.run_id} stopping={!!run.stop_requested} size="lg" />}
         {!running && canStart && (
-          <Button size="lg" disabled={startRun.isPending} onClick={() => unavailable("run") || startRun.mutate()}>
+          <Button size="lg" disabled={startRun.isPending} onClick={() => explainIfDemo("run") || startRun.mutate()}>
             <Play aria-hidden />
             {text.start}
           </Button>
