@@ -2,6 +2,7 @@
 reset, its synthetic data and the routes it opens without a session (the data written to the
 database is checked in test_demo_database)."""
 
+import shutil
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
@@ -157,3 +158,33 @@ def test_a_demo_opens_every_route_without_signing_in() -> None:
 def test_outside_a_demo_the_routes_still_need_a_session() -> None:
     client = TestClient(create_app(api_services(EXAMPLE)))
     assert client.get("/me").status_code == 401
+
+
+def test_a_demo_refuses_to_delete_what_every_visitor_shares_or_switch_the_daily_run_on(
+    tmp_path: Path,
+) -> None:
+    profile = tmp_path / "example.profile.yaml"
+    shutil.copy(EXAMPLE.profile_path, profile)
+    settings = tmp_path / "settings.yaml"
+    shutil.copy(EXAMPLE.settings_path, settings)
+    deleted: list[str] = []
+    services = api_services(
+        FileParameterStore(profile, settings),
+        demo=True,
+        delete_all_data=lambda: deleted.append("everything"),
+    )
+    client = TestClient(create_app(services))
+
+    for refused in (
+        client.delete("/data"),
+        client.delete("/stored-offers", params={"tab": "to_review"}),
+        client.patch("/settings", json={"daily_run_enabled": True}),
+    ):
+        assert refused.status_code == 403
+        assert refused.json()["detail"].startswith("The demo does not offer this")
+    assert deleted == []
+    assert client.get("/settings").json()["daily_run_enabled"] is False
+    # Every other setting still changes, as a visitor tries the app; the daily run stays off.
+    changed = client.patch("/settings", json={"min_score_shown": 70, "daily_run_enabled": False})
+    assert changed.status_code == 200
+    assert changed.json()["min_score_shown"] == 70

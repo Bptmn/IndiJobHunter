@@ -11,9 +11,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
 from indijobhunter.api.data_reset import DatabaseBusyError
-from indijobhunter.api.models import BUSY, CONFLICT, INVALID, NOT_FOUND, ErrorResponse, Responses
+from indijobhunter.api.models import (
+    BUSY,
+    CONFLICT,
+    DEMO_REFUSAL,
+    INVALID,
+    NOT_FOUND,
+    ErrorResponse,
+    Responses,
+)
 from indijobhunter.api.offer_deletion import StoredOffers, delete_offers, read_stored_offers
-from indijobhunter.api.services import Parameters, Services
+from indijobhunter.api.services import Parameters, Services, refuse_on_a_demo
 from indijobhunter.api.trace_links import offer_trace_url
 from indijobhunter.domain.items import RemotePolicy
 from indijobhunter.domain.triage import DismissalReason
@@ -226,7 +234,12 @@ def read_stored(inbox: InboxStore, parameters: Parameters) -> StoredOffers:
     return read_stored_offers(inbox.conninfo, archive_after_days)
 
 
-@router.delete("/stored-offers", response_model=StoredOffers, responses=CONFLICT | BUSY | INVALID)
+@router.delete(
+    "/stored-offers",
+    response_model=StoredOffers,
+    responses=CONFLICT | BUSY | INVALID | DEMO_REFUSAL,
+    dependencies=[Depends(refuse_on_a_demo)],
+)
 def delete_stored(
     inbox: InboxStore,
     parameters: Parameters,
@@ -239,8 +252,9 @@ def delete_stored(
     """Delete the offers of these tabs with their decisions, what memory knows of them and every
     source's cursor, so the next run reads back the days it is started with; once no offer is
     left, the profile's whole memory. The profile, keywords, settings and the history of the runs
-    stay. Answers what is left. Refused while a run goes (stop it first), and unavailable,
-    nothing deleted, while another session of the database holds a table."""
+    stay. Answers what is left. Refused while a run goes (stop it first) and on a demo, whose
+    offers every visitor shares, and unavailable, nothing deleted, while another session of the
+    database holds a table."""
     archive_after_days = parameters.load_settings().archive_after_days
     try:
         return services.runs.delete_while_idle(

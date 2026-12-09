@@ -8,7 +8,6 @@ returned, and the settings name the sources and their options, never a key.
 
 import base64
 import binascii
-from functools import partial
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -23,8 +22,20 @@ from indijobhunter.analysis.profile_import import (
     read_profile_from_linkedin_text,
 )
 from indijobhunter.analysis.search_keywords import generate_search_keywords
-from indijobhunter.api.models import INVALID, LLM_FAILED, NOT_FOUND, ErrorResponse, Responses
-from indijobhunter.api.services import SETTINGS_SOURCE, Parameters, Services
+from indijobhunter.api.models import (
+    DEMO_REFUSAL,
+    INVALID,
+    LLM_FAILED,
+    NOT_FOUND,
+    ErrorResponse,
+    Responses,
+)
+from indijobhunter.api.services import (
+    SETTINGS_SOURCE,
+    Parameters,
+    Services,
+    refuse_the_daily_run_on_a_demo,
+)
 from indijobhunter.config.keywords import SearchKeywordsList
 from indijobhunter.config.loader import validate_config_data
 from indijobhunter.config.profile import MAX_LOOKING_FOR_CHARS, Profile
@@ -196,15 +207,19 @@ def read_settings(parameters: Parameters) -> Settings:
     return parameters.load_settings()
 
 
-@router.patch("/settings", response_model=Settings, responses=INVALID)
-def change_settings(body: JsonObject, parameters: Parameters) -> Settings:
+@router.patch("/settings", response_model=Settings, responses=INVALID | DEMO_REFUSAL)
+def change_settings(body: JsonObject, parameters: Parameters, services: Services) -> Settings:
     """Change the settings the body names, laid over those in force as the user's changes are over
     the defaults of the code: a mapping changes key by key, any other value is replaced whole (a
     list too). A value equal to its default is no longer stored, so it follows the code again. The
     result is checked as a run would check its sources before anything is kept; where the runs'
     memory and results go is the CLI's alone (the API's runs keep them in its database), refused
     by the parameters, as is the daily run's first day, `daily_run_due_from`, which the code draws
-    when the daily run is switched on or moved."""
-    return parameters.change_settings(
-        body, check=partial(check_source_and_sink_options, SETTINGS_SOURCE)
-    )
+    when the daily run is switched on or moved. On a demo, refused while it would leave the daily
+    run on: a demo has no model key to run with, and every visitor shares its settings."""
+
+    def check_before_keeping(settings: Settings) -> None:
+        refuse_the_daily_run_on_a_demo(services, settings)
+        check_source_and_sink_options(SETTINGS_SOURCE, settings)
+
+    return parameters.change_settings(body, check=check_before_keeping)
