@@ -14,12 +14,12 @@ The public repository starts from one commit: the private history holds no secre
 
 ### One user, one compose file
 
-*2026-11-24, last changed 2026-11-30.*
+*2026-11-24, last changed 2026-12-09.*
 
 The app runs one way, for the person who installs it, beside the CLI for the developers. Two more ways to run it (`local-app` over the Supabase CLI's stack, a hosted version), each with its code, tests and docs, and demo accounts whose limits touched 77 files were set aside: they served visitors who never came, two of whom made one run each.
 
 - **One user, the person who installs it**, with every right: no account, admin or limit, so no `user_id` in the schema, the API or memory.
-- **An animation of the interface in the README** and a demo instance on synthetic data ([a demo instance](#a-demo-instance-on-synthetic-data-following-main)), rather than demo accounts that run, whose runs read three sources without the one that gives most offers and so showed the app at its worst. Their offers are synthetic; a recording of a run in the terminal would show real offers of real companies.
+- **An animation of the interface in the README** and a demo instance on synthetic data ([a demo instance](#a-demo-instance-on-synthetic-data-following-main)), rather than demo accounts that run, whose runs read three sources without the one that gives most offers and so showed the app at its worst. The animation's and the demo's offers are synthetic; a recording of a run in the terminal would show real offers of real companies.
 - **One password of the app** ([the password](#one-password-of-the-app-a-session-in-a-cookie)), **Postgres alone** ([Postgres alone](#postgres-alone-its-schema-applied-by-the-api)) and **the settings in the database** ([one settings object](#one-settings-object-defaults-in-the-code)).
 - **One Docker Compose file, built from the code**, the same on a laptop and on a server, the author's instance deployed from the same file as anyone's, so what the docs promise is what runs every day ([the compose file](#two-images-and-postgres-in-one-compose-file)). No image is published: each machine builds its own from the code it checked out, a release or `main`, with no registry to keep.
 - **The CLI stays, for the developers and the agents** ([a developers' tool](#the-cli-is-a-developers-tool)), with its parameters in files and no database: the proof that the core does not depend on the API.
@@ -477,7 +477,7 @@ The API, the interface (static files served by nginx) and Postgres are the three
 
 A demo lets someone deciding whether to install the app see it at work, without a key or a sign-in: a copy of the compose file whose API, with `INDIJOBHUNTER_DEMO=true`, opens every route without a session and writes synthetic data again at its start and every day ([deployment](deployment.md#a-demo-instance)).
 
-- **No run, no key**: it refuses to start with any key or session, so a visitor spends nothing and reaches no account, and the app keeps one user ([one user](#one-user-one-compose-file)): no account, limit or `user_id`. Demo accounts that run on the owner's key, with limits, would bring accounts into the core and show the app on the few sources a cheap run reads.
+- **No run, no key**: it refuses to start with any key or session, so a visitor spends nothing and reaches no account, and refuses a database holding data it did not write, so no install loses its data to a demo switched on by mistake; and the app keeps one user ([one user](#one-user-one-compose-file)): no account, limit or `user_id`. Demo accounts that run on the owner's key, with limits, would bring accounts into the core and show the app on the few sources a cheap run reads.
 - **The data in the package, written through the app's own stores** (`api/demo_data.py`; `PostgresParameterStore`, `PostgresResultsSink.emit`, `PostgresInbox`), rather than an SQL dump or a script beside the image: built from the models, a change of their shape fails the checks before it reaches a demo, and a test writes it to the test database on every pull request. Dated from the moment it is written, so the inbox looks fresh after every reset.
 - **The reset in the API**, a background task as offer retention is, and at its start: no cron to install on a server, and each deployment begins clean.
 - **Following `main`**: it holds no one's data, so it may be deployed at every merge rather than at each release, and shows the project as it is.

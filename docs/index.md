@@ -75,7 +75,7 @@ src/indijobhunter/
               read the sites tell of each source while they go)
   sinks/      outputs (json_files, console, postgres_results)
   reporting/  inbox.py: the results read back from the database
-  api/        FastAPI app for the web interface, every route signed in: app.py
+  api/        FastAPI app for the web interface, every route signed in but on a demo: app.py
               (create_app) and services.py (what it is given), routes/ (thin routes over the
               core, session.py among them: signing in and out, step_models.py: OpenRouter's list; a
               body serving one route module sits beside its routes) and models.py (error

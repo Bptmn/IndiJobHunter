@@ -290,7 +290,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **Sign-in.** `POST /session` checks the app's password (`api/auth.py`, `AppPassword`, 15 characters at least) and sets a session cookie of 30 days, HttpOnly and SameSite=Strict (`api/routes/session.py`):
   - the cookie is its end date, signed with HMAC under a key drawn from the password with scrypt, so nothing is stored and a new password ends every session;
   - each address may try 5 times a minute, every address together 20;
-  - every other route needs a valid session (`require_session`) and answers `401` without one; the app has one user and one profile, so no route names either.
+  - every other route needs a valid session (`require_session`) and answers `401` without one, but on a demo instance, open to anyone; the app has one user and one profile, so no route names either.
 - **Parameters.** The profile, its keywords and the settings go through `PostgresParameterStore`, the database's `ParameterStore`, which stores of the settings only what differs from the defaults; a body is validated by the core's Pydantic models.
 - **Routes**, in `api/routes/`, error bodies and shared responses in `api/models.py`:
   - the parameters (`/profile`, `/profile/keywords`, keyword generation, the LinkedIn PDF import, `/settings`) and the onboarding;
