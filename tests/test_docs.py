@@ -457,6 +457,17 @@ def test_the_site_puts_the_demo_beside_each_github_button() -> None:
         )
 
 
+def test_the_sites_author_card_leaves_the_calls_to_action_first() -> None:
+    """The card about the author follows the closing call to action, its buttons outlined and
+    smaller, so the repository and the demo stay the page's calls; and the page shows no email
+    address, which a static page without a script hands to the bots that collect them."""
+    page = SITE_PAGE.read_text("utf-8")
+    card = re.search(r'<section class="card author".*?</section>', page, re.DOTALL)
+    assert card is not None and page.index('<section class="card closing"') < card.start()
+    assert set(re.findall(r'<a class="([^"]+)"', card.group(0))) == {"button-outline"}
+    assert "mailto:" not in page
+
+
 def test_the_sites_links_to_github_and_the_demo_open_a_new_tab() -> None:
     """A visitor keeps the site open behind GitHub or the demo; `noopener` without `noreferrer`,
     so GitHub still counts the site among the repository's referrers."""

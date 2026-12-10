@@ -46,7 +46,7 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 
 ### The project's site, on GitHub Pages
 
-*2026-12-08.*
+*2026-12-08, last changed 2026-12-10.*
 
 One page presents the project to a visitor who would not open a README, its first call to action the repository on GitHub, with the demo beside it ([the site](codebase.md#the-projects-site)).
 
@@ -55,6 +55,7 @@ One page presents the project to a visitor who would not open a README, its firs
 - **Its images copied at the build** from where the README takes them, so each lives once and the site never shows an old logo or animation.
 - **The README's rules for its text**: the same steps, sources and example of a cost, each figure backed by its page in `docs/`, the steps and the sources checked against the code as the README's are.
 - **The interface's look**: its colours, its typeface and its logo, so the page and the app read as one project.
+- **A card about its author at the end** (2026-12-10), where the README has none: the site is the page shared outside GitHub, and a visitor who liked the project looks there for who built it and how to reach them, while the README's reader often came from the author's own profile. The card follows the closing call to action, its buttons outlined and smaller than the calls to action's, so the repository and the demo stay the page's calls at every width. It shows only the contacts the author chose, and no email address, which a static page without a script hands to the bots that collect them.
 
 ## The core
 

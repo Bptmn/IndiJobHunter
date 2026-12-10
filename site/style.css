@@ -949,6 +949,76 @@ section[id] {
   gap: 12px;
 }
 
+/* Who made it: a business card under the closing call to action, closer to it than the
+   sections are to each other, and narrower on a wide window, so it reads as a signature of
+   the page. */
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: 24px 32px;
+  width: 100%;
+  max-width: 880px;
+  margin: -56px auto 0;
+  padding: 32px 36px;
+}
+
+.author-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 104px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.author-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.author-text .eyebrow {
+  margin-bottom: 6px;
+}
+
+.author-name {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.author-title {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.author-pitch {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.author-links {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.author-links .button-outline {
+  justify-content: center;
+  width: 100%;
+}
+
 /* Phones and narrow windows */
 
 /* The header's links leave room for its two buttons. */
@@ -1019,6 +1089,33 @@ section[id] {
   .closing {
     padding: 48px 20px;
     border-radius: 40px;
+  }
+
+  /* The card stacks, centred; its buttons share a row while each keeps its label whole. */
+  .author {
+    flex-direction: column;
+    margin-top: -40px;
+    padding: 32px 20px;
+    text-align: center;
+  }
+
+  .author-avatar {
+    flex-basis: 88px;
+    width: 88px;
+    height: 88px;
+    font-size: 30px;
+  }
+
+  .author-text {
+    flex-basis: auto;
+    align-self: stretch;
+    text-wrap: balance;
+  }
+
+  .author-links {
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    width: 100%;
+    max-width: 400px;
   }
 
   .button {

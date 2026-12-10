@@ -120,7 +120,8 @@ storage, assembly, entry points..., with their French equivalents) and the layer
 `example*.yaml` files), `evals/data/real/`, `output/`, `*.sqlite`, and one contributor's own agent
 setup: `CLAUDE.local.md`, whatever of `.claude/` Git ignores (local settings, worktrees, their own
 skills, subagents and hooks) and what their `.git/info/exclude` lists (`docs/agents.md`). The
-repository holds only synthetic data: no real offer, company or person.
+repository holds only synthetic data: no real offer, company or person (but the card about the
+project's author at the end of its site).
 
 ## Git
 

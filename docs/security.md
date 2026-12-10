@@ -123,7 +123,7 @@ What runs on a developer's or a visitor's machine: the compose file ([deployment
 
 | Measure | Status |
 |---|---|
-| The repository holds only synthetic data: no real offer, company or person. | In place. |
+| The repository holds only synthetic data: no real offer, company or person (but the card about the project's author at the end of [its site](codebase.md#the-projects-site)). | In place. |
 | Schema changes only through numbered migrations, each applied by the API at its start in one transaction, so a failed one leaves the database as it was, and tested on a throwaway Postgres (`pytest -m database`). | In place ([database](database.md#the-migrations)). |
 | Deleting offers (`DELETE /stored-offers`) deletes the offers of the tabs the user ticks with what memory knows of them, in one transaction, behind the session and the same-origin check of every write, after a confirmation in the interface; refused while a run goes, in any process of the API (the runs' advisory lock). | In place, tested (`tests/test_offer_deletion_database.py`). |
 | Starting again from zero (`DELETE /data`) deletes every datum of the user's the database holds but the interface's language and the time zone, in one transaction (LangSmith's traces and a server's dumps keep theirs until they expire), behind the session and the same-origin check of every write, after a confirmation in the interface; refused while a run goes. Nothing secret is in the database, so the app's password and keys stay in the environment. `./start.sh` deletes the local volume only after `reset` typed in full at a terminal. | In place, tested (`tests/test_api.py`, `tests/test_data_reset_database.py`, `tests/test_start_script.py`). |
