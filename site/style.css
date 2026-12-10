@@ -950,7 +950,8 @@ section[id] {
 }
 
 /* Who made it: a business card under the closing call to action, closer to it than the
-   sections are to each other, and narrower, so it reads as a signature of the page. */
+   sections are to each other, and narrower on a wide window, so it reads as a signature of
+   the page. */
 
 .author {
   display: flex;
