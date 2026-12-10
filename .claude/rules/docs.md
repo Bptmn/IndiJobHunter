@@ -84,7 +84,9 @@ paths:
   on a page of `docs/`: no figure without it.
 - Write the project's site (`site/`) by the README's rules: the same run's steps, sources and
   example of a cost, each figure linked to its measurement in `docs/`, no count that grows, the
-  project rather than its author, synthetic offers only (`tests/test_docs.py` checks the steps,
+  project rather than its author but for one card about them after the closing call to action
+  (its buttons outlined and smaller than the calls to action's, only the contacts they chose),
+  synthetic offers only (`tests/test_docs.py` checks the steps,
   the sources, the built files and the links). Keep it one static page without a script, its
   images copied by the build from where the README takes them (`docs/codebase.md`, "The
   project's site"), each card's text within three lines at every window width from 320px,
