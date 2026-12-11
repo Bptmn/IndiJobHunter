@@ -344,13 +344,20 @@ def test_the_last_proposal_is_kept_until_the_onboarding_ends(
     services: ApiServices, store: FileParameterStore
 ) -> None:
     client = _client(services)
-    assert client.get("/profile/keywords/proposal").json() is None
     services.build_llm = lambda settings: _keywords_llm(["agents IA"])
+    # Outside the onboarding, a proposal is only answered.
+    assert client.post("/profile/keywords/generate").status_code == 200
+    assert client.get("/profile/keywords/proposal").json() is None
+    store.save_onboarding_step("keywords")
     proposed = client.post("/profile/keywords/generate").json()
     # A reload reads it again, with no new call.
     services.build_llm = lambda settings: ScriptedLLM({})
     assert client.get("/profile/keywords/proposal").json() == proposed
     assert client.put("/onboarding", json={"step": None}).status_code == 200
+    assert client.get("/profile/keywords/proposal").json() is None
+    # One that lands once the onboarding ended is not kept either.
+    services.build_llm = lambda settings: _keywords_llm(["agents IA"])
+    assert client.post("/profile/keywords/generate").status_code == 200
     assert client.get("/profile/keywords/proposal").json() is None
 
 

@@ -29,6 +29,7 @@ import { rememberCriteriaGuessed } from "@/lib/guessed-criteria";
 import { withImported } from "@/lib/imported-identity";
 import { showFirstInvalidField } from "@/lib/first-invalid-field";
 import { errorsAt } from "@/lib/issues";
+import { ONBOARDING_STEP_ADDRESSES } from "@/lib/onboarding";
 import { browserCountry, WORLDWIDE } from "@/lib/places";
 import {
   useEndOnboarding,
@@ -58,13 +59,15 @@ export function OnboardingPage() {
   if (profile.isPending) return <Page title={messages.pages.onboarding}>{null}</Page>;
   // A failed request with nothing loaded is not a missing profile (null).
   if (profile.data === undefined && profile.isError) return <ProfileLoadFailed title={messages.pages.onboarding} onRetry={() => void profile.refetch()} />;
-  // A profile exists: its first step is the Profile page, and the last, the first run, is here.
-  // Not while the profile is being created here, whose answer leads to the next step itself.
-  if (profile.data && !startOwn.isIdle) return <OwnProfileForm start={startOwn} />;
-  if (profile.data && kept === null) return <Navigate to="/offers" replace />;
-  if (profile.data && firstRunAsked) return <FirstRunStep />;
-  if (profile.data) return <Navigate to="/profile?onboarding=1" replace />;
-  return <OwnProfileForm start={startOwn} />;
+  // A profile exists: the last step, the first run, is here; any other opens the step kept (the
+  // first, the Profile page), never moving it back. Not while the profile is being created here,
+  // whose answer leads to the next step itself. Once the onboarding ended, or when where it stands
+  // could not be read, the inbox.
+  if (!profile.data || !startOwn.isIdle) return <OwnProfileForm start={startOwn} />;
+  if (firstRunAsked && kept !== null) return <FirstRunStep />;
+  if (kept === "profile") return <Navigate to="/profile?onboarding=1" replace />;
+  if (kept) return <Navigate to={ONBOARDING_STEP_ADDRESSES[kept]} replace />;
+  return <Navigate to="/offers" replace />;
 }
 
 function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile> }) {

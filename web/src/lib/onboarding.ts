@@ -5,8 +5,6 @@
  */
 import type { OnboardingStep } from "@/lib/queries";
 
-export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["profile", "criteria", "keywords", "sources", "first_run"];
-
 /** Where each step is shown. The profile's step opens on the onboarding's page, which leads to the
  * Profile page once the profile exists. */
 export const ONBOARDING_STEP_ADDRESSES: Record<OnboardingStep, string> = {

@@ -91,18 +91,20 @@ def test_the_onboarding_step_and_the_keyword_proposal_belong_to_the_profile(
         store.save_onboarding_step("criteria")
     with pytest.raises(ProfileNotFoundError):
         store.save_keywords_proposal(proposal)
-    store.save_profile(profile)
-    # A profile saved without a step finished its onboarding, as one saved before this column.
-    assert store.load_onboarding_step() is None
+    store.save_profile(profile, onboarding_step="criteria")
+    assert store.load_onboarding_step() == "criteria"  # written with the new profile
     assert store.load_keywords_proposal() is None
     store.save_onboarding_step("keywords")
     store.save_keywords_proposal(proposal)
-    store.save_profile(profile)  # saving the profile again keeps both
+    store.save_profile(profile, onboarding_step="criteria")  # saving it again keeps both
     assert store.load_onboarding_step() == "keywords"
     assert store.load_keywords_proposal() == proposal
     store.save_onboarding_step(None)
     store.save_keywords_proposal(None)
     assert (store.load_onboarding_step(), store.load_keywords_proposal()) == (None, None)
+    # The proposal is a JSON object, never another value.
+    with psycopg.connect(database_url) as connection, pytest.raises(psycopg.errors.CheckViolation):
+        connection.execute("update app.profile set keywords_proposal = '[]'")
     # The column takes only the steps' names.
     with psycopg.connect(database_url) as connection, pytest.raises(psycopg.errors.CheckViolation):
         connection.execute("update app.profile set onboarding_step = 'inbox'")

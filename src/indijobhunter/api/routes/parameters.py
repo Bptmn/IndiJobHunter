@@ -130,9 +130,9 @@ def replace_search_keywords(body: SearchKeywordsList, parameters: Parameters) ->
     responses=NOT_FOUND | INVALID | LLM_FAILED,
 )
 def propose_search_keywords(parameters: Parameters, services: Services) -> KeywordsProposal:
-    """Ask the LLM for keywords and title words from the profile (one call). The proposal is kept
-    with the profile, in place of the last one, until the onboarding ends
-    (`GET /profile/keywords/proposal`); neither the keywords nor the title words are saved."""
+    """Ask the LLM for keywords and title words from the profile (one call); neither the keywords
+    nor the title words are saved. During the onboarding, the proposal is kept with the profile, in
+    place of the last one, until the onboarding ends (`GET /profile/keywords/proposal`)."""
     profile = parameters.load_profile()
     llm = services.build_llm(parameters.load_settings())
     # A failed call answers `502` (api/app.py).
@@ -147,7 +147,9 @@ def propose_search_keywords(parameters: Parameters, services: Services) -> Keywo
         looking_for=profile.looking_for,
         avoid=profile.avoid,
     )
-    parameters.save_keywords_proposal(proposal)
+    # Read once the call answered: a proposal that lands after the onboarding ended is not kept.
+    if parameters.load_onboarding_step() is not None:
+        parameters.save_keywords_proposal(proposal)
     return proposal
 
 
@@ -157,8 +159,8 @@ def propose_search_keywords(parameters: Parameters, services: Services) -> Keywo
     responses=NOT_FOUND | INVALID,
 )
 def read_keywords_proposal(parameters: Parameters) -> KeywordsProposal | None:
-    """The keywords and title words the AI last proposed, as `POST /profile/keywords/generate`
-    answered them; null when none is kept."""
+    """The keywords and title words the AI last proposed during the onboarding, as
+    `POST /profile/keywords/generate` answered them; null when none is kept."""
     return parameters.load_keywords_proposal()
 
 

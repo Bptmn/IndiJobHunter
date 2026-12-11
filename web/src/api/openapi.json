@@ -256,7 +256,7 @@
           "parameters"
         ],
         "summary": "Propose Search Keywords",
-        "description": "Ask the LLM for keywords and title words from the profile (one call). The proposal is kept\nwith the profile, in place of the last one, until the onboarding ends\n(`GET /profile/keywords/proposal`); neither the keywords nor the title words are saved.",
+        "description": "Ask the LLM for keywords and title words from the profile (one call); neither the keywords\nnor the title words are saved. During the onboarding, the proposal is kept with the profile, in\nplace of the last one, until the onboarding ends (`GET /profile/keywords/proposal`).",
         "operationId": "propose_search_keywords_profile_keywords_generate_post",
         "responses": {
           "200": {
@@ -308,7 +308,7 @@
           "parameters"
         ],
         "summary": "Read Keywords Proposal",
-        "description": "The keywords and title words the AI last proposed, as `POST /profile/keywords/generate`\nanswered them; null when none is kept.",
+        "description": "The keywords and title words the AI last proposed during the onboarding, as\n`POST /profile/keywords/generate` answered them; null when none is kept.",
         "operationId": "read_keywords_proposal_profile_keywords_proposal_get",
         "responses": {
           "200": {

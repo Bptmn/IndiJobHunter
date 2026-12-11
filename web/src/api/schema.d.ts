@@ -88,9 +88,9 @@ export interface paths {
         put?: never;
         /**
          * Propose Search Keywords
-         * @description Ask the LLM for keywords and title words from the profile (one call). The proposal is kept
-         *     with the profile, in place of the last one, until the onboarding ends
-         *     (`GET /profile/keywords/proposal`); neither the keywords nor the title words are saved.
+         * @description Ask the LLM for keywords and title words from the profile (one call); neither the keywords
+         *     nor the title words are saved. During the onboarding, the proposal is kept with the profile, in
+         *     place of the last one, until the onboarding ends (`GET /profile/keywords/proposal`).
          */
         post: operations["propose_search_keywords_profile_keywords_generate_post"];
         delete?: never;
@@ -108,8 +108,8 @@ export interface paths {
         };
         /**
          * Read Keywords Proposal
-         * @description The keywords and title words the AI last proposed, as `POST /profile/keywords/generate`
-         *     answered them; null when none is kept.
+         * @description The keywords and title words the AI last proposed during the onboarding, as
+         *     `POST /profile/keywords/generate` answered them; null when none is kept.
          */
         get: operations["read_keywords_proposal_profile_keywords_proposal_get"];
         put?: never;

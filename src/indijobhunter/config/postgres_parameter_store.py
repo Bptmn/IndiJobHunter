@@ -16,7 +16,7 @@ from psycopg.types.json import Jsonb
 from indijobhunter.config.errors import ConfigError, ConfigIssue
 from indijobhunter.config.keywords import KeywordsProposal, SearchKeywordsList
 from indijobhunter.config.loader import validate_config_data
-from indijobhunter.config.own_profile import OnboardingStep
+from indijobhunter.config.onboarding import OnboardingStep
 from indijobhunter.config.parameter_store import ProfileNotFoundError, RunParameters
 from indijobhunter.config.profile import Profile
 from indijobhunter.config.settings import (
@@ -82,15 +82,16 @@ class PostgresParameterStore:
             raise ProfileNotFoundError
         return _profile_of(row[0])
 
-    def save_profile(self, profile: Profile) -> None:
+    def save_profile(self, profile: Profile, onboarding_step: OnboardingStep | None = None) -> None:
         data = profile.model_dump(mode="json", exclude_unset=True)
         with psycopg.connect(self.conninfo) as connection:
+            # One statement: a new profile never exists without the step its onboarding starts on.
             connection.execute(
                 """
-                insert into app.profile (profile) values (%s)
+                insert into app.profile (profile, onboarding_step) values (%s, %s)
                 on conflict (only_row) do update set profile = excluded.profile
                 """,
-                (Jsonb(data),),
+                (Jsonb(data), onboarding_step),
             )
 
     def load_search_keywords(self) -> list[str] | None:

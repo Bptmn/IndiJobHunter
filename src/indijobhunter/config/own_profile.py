@@ -1,24 +1,16 @@
-"""What the onboarding starts from, a profile of one's own on the defaults, and its steps.
+"""What the onboarding starts from: a profile of one's own, on the defaults.
 
 It takes the identity, the countries and the country one lives in, on the default contract type,
 with what the user looks for and avoids (which the LinkedIn import may have guessed for them to
 rewrite); they set the rest on the Search criteria page. Every profile is scored on the same
-criteria (`analysis/criteria.py`). Once the profile is saved, the profile's store keeps the step the
-user is on (`OnboardingStep`) until the onboarding ends, so they come back to it.
+criteria (`analysis/criteria.py`).
 """
 
 from pathlib import Path
-from typing import Literal
 
 from indijobhunter.config.loader import validate_config_data
 from indijobhunter.config.profile import Identity, Profile
 from indijobhunter.domain.items import ContractType
-
-# The onboarding's steps, in their order: the profile (its own page once saved), the search
-# criteria, the keywords, the sources, then the first run.
-OnboardingStep = Literal["profile", "criteria", "keywords", "sources", "first_run"]
-# Where the onboarding goes once the profile is saved.
-STEP_AFTER_THE_PROFILE: OnboardingStep = "criteria"
 
 # The contract types a new profile accepts: freelance, the product's positioning.
 DEFAULT_CONTRACT_TYPES = [ContractType.FREELANCE]

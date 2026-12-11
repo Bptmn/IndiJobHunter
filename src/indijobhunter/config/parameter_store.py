@@ -29,7 +29,7 @@ from indijobhunter.config.keywords import (
     write_search_keywords,
 )
 from indijobhunter.config.loader import load_yaml_model
-from indijobhunter.config.own_profile import OnboardingStep
+from indijobhunter.config.onboarding import OnboardingStep
 from indijobhunter.config.profile import Profile, load_profile
 from indijobhunter.config.settings import (
     Settings,
@@ -99,7 +99,10 @@ class ParameterStore(Protocol):
 
     def load_profile(self) -> Profile: ...
 
-    def save_profile(self, profile: Profile) -> None: ...
+    def save_profile(self, profile: Profile, onboarding_step: OnboardingStep | None = None) -> None:
+        """Save the one profile; a new one starts its onboarding on `onboarding_step`, in the same
+        write, while a profile saved again keeps its own step."""
+        ...
 
     def load_search_keywords(self) -> list[str] | None:
         """The profile's keywords, None when none are saved."""
@@ -192,10 +195,13 @@ class FileParameterStore:
     def load_profile(self) -> Profile:
         return load_profile(self._existing_profile_path())
 
-    def save_profile(self, profile: Profile) -> None:
+    def save_profile(self, profile: Profile, onboarding_step: OnboardingStep | None = None) -> None:
+        new = not self.has_profile()
         self.profile_path.parent.mkdir(parents=True, exist_ok=True)
         data = profile.model_dump(mode="json", exclude_unset=True)
         self.profile_path.write_text(_dump_yaml(data), encoding="utf-8")
+        if new and onboarding_step is not None:
+            self.save_onboarding_step(onboarding_step)
 
     def load_search_keywords(self) -> list[str] | None:
         self._existing_profile_path()

@@ -12,11 +12,8 @@ from pydantic import BaseModel, Field
 
 from indijobhunter.api.models import DEMO_REFUSAL, INVALID, NOT_FOUND, ErrorResponse, Responses
 from indijobhunter.api.services import Parameters, refuse_on_a_demo
-from indijobhunter.config.own_profile import (
-    STEP_AFTER_THE_PROFILE,
-    OnboardingStep,
-    own_profile,
-)
+from indijobhunter.config.onboarding import STEP_AFTER_THE_PROFILE, OnboardingStep
+from indijobhunter.config.own_profile import own_profile
 from indijobhunter.config.parameter_store import ParameterStore
 from indijobhunter.config.profile import Identity
 
@@ -67,8 +64,7 @@ def start_from_an_own_profile(body: OwnProfileStart, parameters: Parameters) -> 
     profile = own_profile(
         body.identity, body.countries, body.residence_country, body.looking_for, body.avoid
     )
-    parameters.save_profile(profile)
-    parameters.save_onboarding_step(STEP_AFTER_THE_PROFILE)
+    parameters.save_profile(profile, onboarding_step=STEP_AFTER_THE_PROFILE)
 
 
 @router.get("/onboarding", response_model=Onboarding, responses=INVALID)

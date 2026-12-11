@@ -301,9 +301,10 @@ const PROPOSE_KEYWORDS = ["propose-keywords"] as const;
 // one asked before the end lands too late to be shown.
 let onboardingsEnded = 0;
 
-/** One LLM call that proposes keywords from the profile. The API keeps the proposal with the
- * profile until the onboarding ends (`useKeywordsProposal` reads it), so a reload or another step
- * finds the same suggestions; neither the keywords nor the title words are saved. The page that
+/** One LLM call that proposes keywords from the profile; neither the keywords nor the title words
+ * are saved. During the onboarding, the API keeps the proposal with the profile until it ends
+ * (`useKeywordsProposal` reads it), so a reload or another step finds the same suggestions; outside
+ * it, they stay in this tab's cache. The page that
  * asked may be gone when they arrive: they reach the cache all the same. */
 export function useProposeSearchKeywords() {
   const queryClient = useQueryClient();
@@ -365,7 +366,8 @@ export function useProposeKeywordsAhead() {
   );
 }
 
-/** The last keywords the AI proposed, kept by the API until the onboarding ends; null when none. */
+/** The last keywords the AI proposed: kept by the API during the onboarding, else those this tab
+ * asked for; null when none. */
 export function useKeywordsProposal() {
   return useQuery(keywordsProposalQuery);
 }

@@ -165,14 +165,19 @@ describe("the queries and actions of the screens", () => {
     await waitFor(() => expect(result.current.proposal).toEqual(asked));
   });
 
-  it("starts from the user's own identity and countries", async () => {
+  it("starts from the user's own identity and countries, its onboarding then on the search criteria", async () => {
     answerApi(() => new Response(null, { status: 204 }));
-    const { result } = renderHook(() => useStartOwnProfile(), { wrapper });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const { result } = renderHook(() => useStartOwnProfile(), {
+      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
     const identity = { name: "Alex Martin", title: "Data engineer", summary: "Pipelines.", skills: ["dbt"], languages: ["fr"] };
     await act(() => result.current.mutateAsync({ identity, countries: ["FR"], residence_country: "FR", looking_for: "", avoid: "" }));
     const [request] = sentRequests;
     expect(new URL(request?.url ?? "").pathname).toBe("/onboarding/own-profile");
     expect(await request?.json()).toEqual({ identity, countries: ["FR"], residence_country: "FR", looking_for: "", avoid: "" });
+    // The page the next step opens finds it at once, before any answer of the API.
+    expect(client.getQueryData(["onboarding"])).toEqual({ step: "criteria" });
   });
 
   it("sends the LinkedIn PDF in base64 with what the user looks for", async () => {
