@@ -116,7 +116,7 @@ DEMO_REFUSAL_TEXT = (
 async def refuse_on_a_demo(services: Services) -> None:
     """Refuses, on a demo, a route that would delete what every visitor shares: its offers, or
     everything it holds. The interface explains instead of calling it; this keeps a direct call
-    from emptying the demo for everyone until its daily reset (api/demo.py)."""
+    from emptying the demo for everyone until its hourly reset (api/demo.py)."""
     if services.demo:
         raise HTTPException(403, DEMO_REFUSAL_TEXT)
 
