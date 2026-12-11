@@ -60,11 +60,11 @@ A run is a [LangGraph](https://github.com/langchain-ai/langgraph) workflow with 
    - **rate its relevance** (`rate_relevance`): a light model drops the off-topic offers;
    - **read the full offer** (`fetch_offer_details`) when the source listed only a summary;
    - **qualify it** (`qualify_offer`): a model extracts the facts, your rules apply to them, and another scores the offer out of 100 on four criteria, each with its reason. A qualified offer shows in the inbox at once.
-6. **Emit** (`emit_and_commit`): the result goes to the outputs (the database, or the console and JSON files), then memory records what was seen.
+6. **Emit** (`emit_and_commit`): the result goes to the outputs, then memory records what was seen.
 
 ## 🧱 Architecture
 
-One Docker Compose file runs the app, the same on a laptop and on a server:
+One Docker Compose file runs the app, on a laptop or a server:
 
 - **`web`**: the React interface behind nginx, the only published port.
 - **`api`**: a FastAPI API for one user, behind the app's password; it runs the graph and applies its schema.
@@ -82,7 +82,7 @@ A CLI runs the same core on files, for development. Sources, outputs, models and
 
 ## 🚀 Quick start
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and your own [OpenRouter](https://openrouter.ai/keys) key for the model calls:
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and your own [OpenRouter](https://openrouter.ai/keys) key:
 
 ```bash
 git clone https://github.com/Bptmn/IndiJobHunter.git && cd IndiJobHunter
@@ -90,7 +90,10 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 ./start.sh
 ```
 
-This runs the latest release, whose notes say what changes. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything, opens the app. Sign in with the app's password from `.env`, which it opens the first time, then import your LinkedIn profile or fill it in by hand. `./stop.sh` stops it. The database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)). On a server, where Upwork needs a paid proxy: [deployment](docs/deployment.md).
+This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`, then import your LinkedIn profile or fill it in. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
+
+> [!TIP]
+> Without a proxy, it works best on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a datacenter's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
 
 ## 🔒 Security
 
@@ -105,7 +108,7 @@ Every measure: [security](docs/security.md). Report a vulnerability privately: [
 
 ## 📚 Documentation
 
-Start with the guide; the other pages are exhaustive on purpose, for the AI agents working on the project.
+Start with the guide; the other pages are exhaustive on purpose, for the AI agents.
 
 | Doc | Contents |
 |---|---|
@@ -122,4 +125,4 @@ Start with the guide; the other pages are exhaustive on purpose, for the AI agen
 
 ## 📝 Disclaimer
 
-The sources read the public pages of job sites whatever their terms (LinkedIn's forbid automated collection), and may get past a site's bot protection. The project is personal and non-commercial; whoever runs it takes the risk. Every source can be switched off ([sources](docs/sources.md)).
+The sources read what job sites show their visitors, with pauses between requests, imitating a browser where a site refuses other clients (Upwork). Some sites' terms, LinkedIn's among them, forbid automated collection. A personal, non-commercial tool: whoever runs it answers for its use ([sources](docs/sources.md)).
