@@ -117,18 +117,24 @@ def test_the_demo_s_runs_differ_in_length_cost_and_time_of_day() -> None:
     summaries = [run.summary for run in demo_runs(datetime.now(UTC))]
     lengths = {summary.finished_at - summary.started_at for summary in summaries}
     costs = {summary.total_cost_usd for summary in summaries}
-    times_of_day = {
-        summary.started_at.time().replace(second=0, microsecond=0) for summary in summaries
-    }
-    assert len(lengths) == len(costs) == len(times_of_day) == len(summaries)
+    assert len(lengths) == len(costs) == len(summaries)
+    # The latest run's time follows the reset's; the older ones each keep their own.
+    assert summaries[0].finished_at.time() != summaries[1].finished_at.time()
     for summary in summaries:
         # Within a real run's range (docs/README.md, "A run in numbers").
-        assert (
-            timedelta(minutes=5)
-            <= summary.finished_at - summary.started_at
-            <= timedelta(minutes=15)
-        )
+        length = summary.finished_at - summary.started_at
+        assert timedelta(minutes=5) <= length <= timedelta(minutes=15)
         assert 0.05 <= summary.total_cost_usd <= 0.09
+
+
+@pytest.mark.parametrize(("hour", "minute"), [(0, 5), (1, 0), (12, 0), (23, 30)])
+def test_the_demo_s_runs_end_one_a_day_over_the_last_three_days(hour: int, minute: int) -> None:
+    """Whatever the hour of the reset, History shows a run two days ago, one yesterday and one
+    today."""
+    today = datetime.now(UTC).date()
+    now = datetime.combine(today, time(hour, minute), tzinfo=UTC)
+    days = [run.summary.finished_at.date() for run in demo_runs(now)]
+    assert days == [today - timedelta(days=2), today - timedelta(days=1), today]
 
 
 def test_english_offers_lead_the_offers_to_review() -> None:

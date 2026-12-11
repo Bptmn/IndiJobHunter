@@ -181,7 +181,7 @@ export function formatUnconfirmed(requirements: Schemas["InboxOffer"]["unconfirm
 
 /** How long a mission lasts: in the site's or the offer's own words ("1 to 3 months") when the
  * offer is written in the interface's language, else its longest figure in that language ("6
- * months" for "6 mois", "3 weeks" under a month), else its bucket ("2 to 6 months"), or null. The
+ * months" for "6 mois", "3 weeks" under a month, "3 days" under a week), else its bucket ("2 to 6 months"), or null. The
  * bucket is what the filters use. */
 export function formatDuration(
   offer: Pick<Schemas["InboxOffer"], "duration" | "duration_months" | "mission_duration" | "language">,
@@ -192,8 +192,10 @@ export function formatDuration(
   const months = offer.duration_months;
   if (months != null && months > 0) {
     if (months < 1) {
-      const weeks = Math.max(1, Math.round((months * 52) / 12));
-      return numberFormat({ style: "unit", unit: "week", unitDisplay: "long" }).format(weeks);
+      // Under a week in days ("3 days"), else in weeks ("3 weeks"), never longer than stated.
+      const days = Math.max(1, Math.round((months * 365) / 12));
+      if (days < 7) return numberFormat({ style: "unit", unit: "day", unitDisplay: "long" }).format(days);
+      return numberFormat({ style: "unit", unit: "week", unitDisplay: "long" }).format(Math.round(days / 7));
     }
     return numberFormat({ style: "unit", unit: "month", unitDisplay: "long", maximumFractionDigits: 1 }).format(months);
   }

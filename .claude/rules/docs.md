@@ -63,7 +63,8 @@ paths:
   `#-<name>` (`tests/test_docs.py` checks it), and present the features as a list, a bold name a
   line.
 - List the documentation in the README as a table, one row per page with what it holds.
-- Name no count that grows with the project in the README ("many sources", never their number),
+- Name no count that grows with the project in the README ("many sources", never their number;
+  the tests' floor of its author's section, "over 2,000", true as they grow, is the exception),
   and list the sources only in its "Current sources" table, each with its logo (`tests/test_docs.py`
   checks the table against the registry).
 - Show in the README how code and the models share the work, each completing the other (code

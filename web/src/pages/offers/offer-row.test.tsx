@@ -55,6 +55,11 @@ describe("an offer in the list", () => {
     expect(screen.getByText("3 weeks")).toBeTruthy();
   });
 
+  it("counts a mission under a week in days", () => {
+    renderRow({ ...offer, duration: "3 jours", duration_months: 0.1, mission_duration: "short", language: "fr" });
+    expect(screen.getByText("3 days")).toBeTruthy();
+  });
+
   it("keeps the offer's own words when it states no figure", () => {
     renderRow({ ...offer, duration: "mission longue", duration_months: null, mission_duration: null, language: "fr" });
     expect(screen.getByText("mission longue")).toBeTruthy();

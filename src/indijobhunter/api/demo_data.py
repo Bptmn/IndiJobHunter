@@ -792,9 +792,9 @@ class DemoRun:
     in numbers"), so History reads as it would."""
 
     days_ago: int
-    # How many minutes earlier in its day than the latest run it ended, as a run started by hand
-    # goes at another time each day.
-    ended_minutes_earlier: int
+    # The time of day, in UTC, its run ended, on its own day, as a run started by hand goes at
+    # another time each day; None for the latest, which ended shortly before the reset.
+    ended_at: time | None
     # How long each step took, in seconds, and the run's whole length, a little over their sum.
     step_seconds: dict[str, int]
     # The models' bill per step, in dollars; no triage summary while too few offers were triaged.
@@ -808,7 +808,7 @@ class DemoRun:
 DEMO_RUNS = (
     DemoRun(
         days_ago=2,
-        ended_minutes_earlier=-97,
+        ended_at=time(17, 4),
         step_seconds={
             "summarize_triage": 1,
             "collect_offers": 301,
@@ -847,7 +847,7 @@ DEMO_RUNS = (
     ),
     DemoRun(
         days_ago=1,
-        ended_minutes_earlier=142,
+        ended_at=time(13, 5),
         step_seconds={
             "summarize_triage": 4,
             "collect_offers": 162,
@@ -892,7 +892,7 @@ DEMO_RUNS = (
     ),
     DemoRun(
         days_ago=0,
-        ended_minutes_earlier=0,
+        ended_at=None,
         step_seconds={
             "summarize_triage": 5,
             "collect_offers": 248,
@@ -971,7 +971,11 @@ def demo_runs(now: datetime) -> list[WrittenRun]:
 
 
 def _written(run: DemoRun, latest_ended_at: datetime) -> WrittenRun:
-    finished_at = latest_ended_at - timedelta(days=run.days_ago, minutes=run.ended_minutes_earlier)
+    if run.ended_at is None:
+        finished_at = latest_ended_at
+    else:
+        day = latest_ended_at.date() - timedelta(days=run.days_ago)
+        finished_at = datetime.combine(day, run.ended_at, tzinfo=UTC)
     started_at = finished_at - timedelta(
         seconds=sum(run.step_seconds.values()) + _RUN_OVERHEAD_SECONDS
     )
