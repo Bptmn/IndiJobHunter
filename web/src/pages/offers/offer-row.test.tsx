@@ -44,6 +44,22 @@ describe("an offer in the list", () => {
     expect(screen.queryByText(messages.offers.durations.intermediate)).toBeNull();
   });
 
+  it("shows the longest duration in the interface's language when the offer is written in another", () => {
+    renderRow({ ...offer, duration: "6 mois renouvelables", duration_months: 6, mission_duration: "long", language: "fr" });
+    expect(screen.getByText("6 months")).toBeTruthy();
+    expect(screen.queryByText("6 mois renouvelables")).toBeNull();
+  });
+
+  it("counts a mission under a month in weeks", () => {
+    renderRow({ ...offer, duration: "3 semaines", duration_months: 0.75, mission_duration: "short", language: "fr" });
+    expect(screen.getByText("3 weeks")).toBeTruthy();
+  });
+
+  it("keeps the offer's own words when it states no figure", () => {
+    renderRow({ ...offer, duration: "mission longue", duration_months: null, mission_duration: null, language: "fr" });
+    expect(screen.getByText("mission longue")).toBeTruthy();
+  });
+
   it("shows the bucket, in the interface's language, when the offer words no duration", () => {
     renderRow({ ...offer, duration: null, mission_duration: "long" });
     expect(screen.getByText(messages.offers.durations.long)).toBeTruthy();

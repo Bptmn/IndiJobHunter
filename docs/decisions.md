@@ -216,14 +216,14 @@ A site's fields, its location included, prevail over the offer's text: the site'
 
 ### Eliminatory decisions are code
 
-*2026-10-22, last changed 2026-11-19.*
+*2026-10-22, last changed 2026-12-11.*
 
 An offer is excluded by rules in code, free, predictable and tested, before any LLM call when the facts allow; the LLMs extract facts and rate criteria, where a model's verdict would vary between calls.
 
 - **Title words** exclude on the title alone, none by default. Keyword generation proposes some, never added without the user, and code drops any proposed word that would match a keyword, a skill or what the profile looks for, since a title word excludes without appeal.
 - **Work modes are a choice** of full remote, hybrid and on site, not a count of days.
 - **Contract types**: freelance is the product's positioning, but no prompt reads the accepted types (the relevance filter rates the work, never the contract, which code decides) and the criteria ask nothing a permanent job lacks, so another type is a setting, not a rewrite. The interface offers freelance only; a profile file can set any type.
-- **Mission durations in three buckets** (under 2 months, 2 to under 6, 6 or more) rather than a minimum and a maximum in months: sites give ranges ("1 to 3 months"), and a range takes the bucket of its longest figure, so a mission that may last up to its top is not set aside as too short. The offer shows its duration in its own words, and the bucket only when it words none: what the user reads is what the offer says.
+- **Mission durations in three buckets** (under 2 months, 2 to under 6, 6 or more) rather than a minimum and a maximum in months: sites give ranges ("1 to 3 months"), and a range takes the bucket of its longest figure, so a mission that may last up to its top is not set aside as too short. The offer shows its duration in its own words when it is written in the interface's language, and its longest figure in that language when it is not (2026-12-11: "6 mois" in an English interface read as untranslated), the bucket only when it words none: what the user reads is what the offer says, in the language they read.
 - **Time zones are a range of UTC offsets** the user can work in, compared in code with the range the extraction reads in the offer, widened by the overlap it asks for: one range holds both "UK or Gulf hours from Paris" and "four hours of overlap with New York". An offer that names no time zone is kept without a badge, since most name none.
 - **An offer that leaves a requirement unstated** (contract, work mode, duration) is kept with a badge, and the inbox filters on "not stated". A score penalty would mix certainty into fit, and excluding would lose the many offers that state nothing.
 

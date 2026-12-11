@@ -968,7 +968,11 @@ export interface components {
             monthly_pay_per_day_max?: number | null;
             /** Duration */
             duration: string | null;
+            /** Duration Months */
+            duration_months?: number | null;
             mission_duration?: components["schemas"]["MissionDuration"] | null;
+            /** Language */
+            language?: string | null;
             remote_policy: components["schemas"]["RemotePolicy"] | null;
             /** Remote Regions */
             remote_regions?: string[];

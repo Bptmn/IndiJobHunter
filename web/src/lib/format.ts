@@ -4,7 +4,7 @@
  * the language's locale. Called while a component renders, so a language switch re-renders them.
  */
 import type { Schemas } from "@/api/client";
-import { currentLocale, currentMessages } from "@/i18n";
+import { currentLanguage, currentLocale, currentMessages } from "@/i18n";
 import type { CriterionId } from "@/i18n/en";
 import { placeName, WORLDWIDE } from "@/lib/places";
 
@@ -179,10 +179,24 @@ export function formatUnconfirmed(requirements: Schemas["InboxOffer"]["unconfirm
   return texts.notStated(new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(requirements.map((requirement) => texts.names[requirement])));
 }
 
-/** How long a mission lasts, in the offer's own words ("1 to 3 months"), else its bucket in the
- * interface's language ("2 to 6 months"), or null. The bucket is what the filters use. */
-export function formatDuration(offer: Pick<Schemas["InboxOffer"], "duration" | "mission_duration">): string | null {
+/** How long a mission lasts: in the site's or the offer's own words ("1 to 3 months") when the
+ * offer is written in the interface's language, else its longest figure in that language ("6
+ * months" for "6 mois", "3 weeks" under a month), else its bucket ("2 to 6 months"), or null. The
+ * bucket is what the filters use. */
+export function formatDuration(
+  offer: Pick<Schemas["InboxOffer"], "duration" | "duration_months" | "mission_duration" | "language">,
+): string | null {
   const stated = offer.duration?.trim();
+  const sameLanguage = !offer.language || offer.language.toLowerCase() === currentLanguage();
+  if (stated && sameLanguage) return stated;
+  const months = offer.duration_months;
+  if (months != null && months > 0) {
+    if (months < 1) {
+      const weeks = Math.max(1, Math.round((months * 52) / 12));
+      return numberFormat({ style: "unit", unit: "week", unitDisplay: "long" }).format(weeks);
+    }
+    return numberFormat({ style: "unit", unit: "month", unitDisplay: "long", maximumFractionDigits: 1 }).format(months);
+  }
   if (stated) return stated;
   return offer.mission_duration ? currentMessages().offers.durations[offer.mission_duration] : null;
 }
