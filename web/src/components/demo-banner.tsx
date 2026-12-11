@@ -1,6 +1,6 @@
 /**
  * On a demo instance (`GET /me` says so), a line above every page: the data is invented and comes
- * back every night, runs are off, and the app is installed from its repository for one's own
+ * back every hour, runs are off, and the app is installed from its repository for one's own
  * search (docs/deployment.md, "A demo instance").
  */
 import { ArrowUpRight, FlaskConical } from "lucide-react";

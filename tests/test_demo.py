@@ -1,9 +1,9 @@
-"""The demo mode (docs/deployment.md, "A demo instance"): when it is on, what it refuses, its daily
+"""The demo mode (docs/deployment.md, "A demo instance"): when it is on, what it refuses, its hourly
 reset, its synthetic data and the routes it opens without a session (the data written to the
 database is checked in test_demo_database)."""
 
 import shutil
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -56,15 +56,13 @@ def test_a_demo_names_every_key_or_session_its_environment_holds() -> None:
     assert secrets_set({"INDIJOBHUNTER_APP_PASSWORD": "a-password-of-the-app"}) == []
 
 
-def test_the_demo_is_written_again_once_a_day() -> None:
-    resets: list[date] = []
-    today = date(2026, 12, 9)
-    reset = DemoReset(lambda: resets.append(today), today=lambda: today)
-    assert reset.reset_if_due() is True
-    assert reset.reset_if_due() is False  # done for today
-    today = date(2026, 12, 10)
-    assert reset.reset_if_due() is True
-    assert resets == [date(2026, 12, 9), date(2026, 12, 10)]
+def test_the_demo_is_written_again_at_every_check_an_hour_apart() -> None:
+    resets: list[int] = []
+    reset = DemoReset(lambda: resets.append(1))
+    assert reset._check_interval == 3600
+    assert reset.check() is True
+    assert reset.check() is True
+    assert len(resets) == 2
 
 
 def test_a_failed_reset_is_tried_again_at_the_next_check_and_never_stops_the_thread() -> None:
@@ -75,10 +73,10 @@ def test_a_failed_reset_is_tried_again_at_the_next_check_and_never_stops_the_thr
         if len(calls) == 1:
             raise ConnectionError("database down")
 
-    demo = DemoReset(reset, today=lambda: date(2026, 12, 9))
+    demo = DemoReset(reset)
     demo._stopped.set()  # one pass of the thread's loop, then it returns
     demo._check_until_stopped()  # the error is logged, not raised
-    assert demo.reset_if_due() is True
+    assert demo.check() is True
     assert len(calls) == 2
 
 

@@ -58,7 +58,7 @@ class ApiServices:
     leave out the optional ones they do not exercise.
 
     `demo` opens every route without a session, for a demo instance (api/demo.py), whose
-    `demo_reset` writes its synthetic data again at start and every day.
+    `demo_reset` writes its synthetic data again at start and every hour.
     """
 
     password: AppPassword

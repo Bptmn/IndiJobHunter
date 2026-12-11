@@ -475,15 +475,15 @@ The API, the interface (static files served by nginx) and Postgres are the three
 
 ### A demo instance on synthetic data, following `main`
 
-*2026-12-09.*
+*2026-12-09, last changed 2026-12-11.*
 
-A demo lets someone deciding whether to install the app see it at work, without a key or a sign-in: a copy of the compose file whose API, with `INDIJOBHUNTER_DEMO=true`, opens every route without a session and writes synthetic data again at its start and every day ([deployment](deployment.md#a-demo-instance)).
+A demo lets someone deciding whether to install the app see it at work, without a key or a sign-in: a copy of the compose file whose API, with `INDIJOBHUNTER_DEMO=true`, opens every route without a session and writes synthetic data again at its start and every hour ([deployment](deployment.md#a-demo-instance)).
 
 - **No run, no key**: it refuses to start with any key or session, so a visitor spends nothing and reaches no account, and refuses a database holding data it did not write, so no install loses its data to a demo switched on by mistake; and the app keeps one user ([one user](#one-user-one-compose-file)): no account, limit or `user_id`. Demo accounts that run on the owner's key, with limits, would bring accounts into the core and show the app on the few sources a cheap run reads.
 - **The data in the package, written through the app's own stores** (`api/demo_data.py`; `PostgresParameterStore`, `PostgresResultsSink.emit`, `PostgresInbox`), rather than an SQL dump or a script beside the image: built from the models, a change of their shape fails the checks before it reaches a demo, and a test writes it to the test database on every pull request. Dated from the moment it is written, so the inbox looks fresh after every reset.
 - **The reset in the API**, a background task as offer retention is, and at its start: no cron to install on a server, and each deployment begins clean.
 - **Following `main`**: it holds no one's data, so it may be deployed at every merge rather than at each release, and shows the project as it is.
-- **Shared, not one per visitor**: visitors see one another's changes until the next reset, the price of having no accounts ([security](security.md#accepted-limits)).
+- **Shared, not one per visitor**: visitors see one another's changes until the next reset, the price of having no accounts ([security](security.md#accepted-limits)). The reset comes every hour (2026-12-11), rather than once a day: a profile rewritten or a note typed by one visitor, which another may find offensive, stays an hour at most, and an hourly reset costs a demo nothing.
 - **Refused by the API, not only explained**: what a demo does not offer and a direct call could still do, deleting its shared data or switching the daily run on, answers `403` ([deployment](deployment.md#a-demo-instance)), so one visitor cannot empty the demo for the others until its reset; what a visitor edits (the profile, a decision, a note) stays allowed, as trying the app.
 
 ### The whole app starts with `./start.sh`

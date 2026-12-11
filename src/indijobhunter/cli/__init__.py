@@ -444,7 +444,7 @@ def serve_api_command(
     the environment; when set, INDIJOBHUNTER_LANGSMITH_PROJECT_URL (the offers' links to their
     traces), RESEND_API_KEY with INDIJOBHUNTER_REPORT_SENDER and INDIJOBHUNTER_REPORT_RECIPIENT
     (the morning report), and INDIJOBHUNTER_DEMO (a demo instance, open to anyone on synthetic
-    data written again every day); see docs/deployment.md.
+    data written again every hour); see docs/deployment.md.
     """
     import uvicorn  # imported here: the other commands do not need the web stack
 
@@ -569,7 +569,7 @@ def serve_api_command(
         else None,
     )
     if demo:
-        typer.echo("Demo: open to anyone, its synthetic data written again at start and every day")
+        typer.echo("Demo: open to anyone, its synthetic data written again at start and every hour")
     typer.echo(f"API on http://{host}:{port}")
     app_ = create_app(services, REQUESTS_PER_MINUTE)
     uvicorn.run(app_, host=host, port=port, timeout_graceful_shutdown=REQUEST_DRAIN_SECONDS)
