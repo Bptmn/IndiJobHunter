@@ -8,7 +8,7 @@ How to estimate:
 - When the price pays only for a part of the work the offer delimits (a first milestone, a phase it describes), count that part only.
 
 Answer null for both days when the work cannot be counted:
-- the offer is too vague to list what is delivered ("help with our AI project", "ongoing support");
+- the offer is too vague to list what is delivered ("help with our project", "ongoing support");
 - the price pays for a part of the work the offer does not delimit (a trial task, a first milestone left undescribed);
 - the work is ongoing or open-ended, paid per period or per task rather than for a whole.
 

@@ -17,6 +17,8 @@ paths:
 - An output schema's field descriptions, its class docstring and that of every model nested in
   it are part of its prompt: write them for the model, keep the notes for the code in comments,
   and change them with the prompt's text, never one without the other.
+- A prompt names no profile, trade or tool, in a rule or an example: what one user wants comes
+  from the profile it reads, and an example of how offers are written describes the market.
 - Eliminatory decisions are code (`AGENTS.md`, "Architecture rules"); the LLM extracts facts,
   counts a fixed price's days of work and rates criteria.
 - LangSmith holds real runs only: no trace from the tests, the benchmark, keyword generation or
