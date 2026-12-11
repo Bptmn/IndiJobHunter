@@ -71,7 +71,7 @@ does not make it free.
   parameters measured in `docs/sources.md`, a conformance case on recorded answers.
 - It is merged as one commit once CI passes and the review is done.
 
-## License
+## Licence
 
 By contributing, you agree that your contribution is licensed under the project's
-[MIT license](LICENSE).
+[MIT licence](LICENSE).
