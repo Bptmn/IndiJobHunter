@@ -93,6 +93,9 @@ def test_prompt_guides_toward_short_precise_mission_titles_first(
     assert "generic beyond the field" in system
     assert "searches by meaning" in system  # LinkedIn reads short or common words loosely
     assert "also means something common outside the field" in system
+    assert "even when the person's own words use it" in system
+    # A prompt for every user: no example from one user's field (2026-12-11).
+    assert "agent IA" not in system and "AI automation" not in system
     # Mission titles, not the tools a profile cites: a search on a tool the person only uses
     # (a scheduling or form app) finds offers of every trade, or none (2026-12-11).
     assert "Each keyword names a mission" in system
