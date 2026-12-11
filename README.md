@@ -93,7 +93,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`, then import your LinkedIn profile or fill it in. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
 
 > [!TIP]
-> No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a datacenter's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
+> No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a data centre's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
 
 ## 🔒 Security
 

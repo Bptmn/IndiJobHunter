@@ -36,7 +36,7 @@ export const en = {
       keywordGeneration: "The AI proposes keywords from your profile. In the demo, change the keywords by hand, or install the app to get keywords suggested for you.",
       deleteOffers: "Everyone shares the demo's offers, so deleting them is off here. Any change to them is reset every hour.",
       startAgain: "Everyone shares the demo, so starting again from zero is off here. Any change is reset every hour.",
-      dailyRun: "The daily run searches for new offers every day at the time you choose. The demo doesn't run one: install the app to have your search run every day.",
+      dailyRun: "The daily run searches for new offers every day at the time you choose. The demo does not run one: install the app to have your search run every day.",
       offerLink: "The demo's offers are invented, so their links lead nowhere. In your own install, this opens the offer on the site that lists it.",
     },
   },

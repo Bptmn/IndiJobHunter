@@ -162,7 +162,7 @@ Each source turns its site into a common format (`SourceFacts`) from the same `S
 
 *2026-11-25, last changed 2026-11-30.*
 
-A site may refuse a server's datacenter address where a residential one passes, as Cloudflare does for Upwork ([how it works](sources.md#the-contract)).
+A site may refuse a server's data centre address where a residential one passes, as Cloudflare does for Upwork ([how it works](sources.md#the-contract)).
 
 - **One variable for any standard proxy**, `HTTP_PROXY` (the operator's own, its address in `.env`), rather than a proxy configured per source: the shared client reads it for every source but LinkedIn's signed-in search, whose session cookie never goes through a third party's address (a refusal there hands over to the guest search; 2026-11-26).
 - **The proxy only after a refusal, by one rule for every source**: at once for a block (Cloudflare's check, HTTP 401 or 403), which no wait gets past; at the third refusal for now in a row (HTTP 429, a site's own status, a sign-in wall), after two waits, as a site that slows a reader down a few times a run serves it again a moment later, while a lasting limit on the address no longer fails the request; never for a 5xx, a failure no address avoids. So an install whose address is served pays no proxy traffic.

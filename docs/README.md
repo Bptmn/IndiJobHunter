@@ -154,7 +154,7 @@ Each is kept with its reasons, and the alternatives set aside, in [decisions](de
 | Step | What happens | Zones it calls |
 |---|---|---|
 | `summarize_triage` | A model sums up the offers the user kept or dismissed in the last two weeks, a hint for scoring; reused from memory while the triage is the same; none in a CLI run. | [Models and costs](#models-and-costs), [Memory](#memory) |
-| `plan_collection` | Reads in memory where each source restarts: its cursor, or 24 hours back on a first run, or after a change of the profile or the keywords. | [Memory](#memory) |
+| `plan_collection` | Reads in memory where each source picks up: its cursor, or 24 hours back on a first run, or after a change of the profile or the keywords. | [Memory](#memory) |
 | `collect_offers` | Searches every site at once, one branch per source; a source that fails becomes an event, and the others carry on. | [Sources](#sources) |
 | `pre_filter_offers` | Skips the offers already seen, merges duplicates, and excludes in code what the profile rules out on what the sites state. | [Memory](#memory), [Parameters](#parameters) |
 | `analyse_offer` | Sends each new offer its own way through the three steps below, one branch per offer, without waiting for the others; a qualified offer reaches the inbox at once. | [Outputs](#outputs) |
@@ -600,7 +600,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 
 **How it works**
 
-- **What a machine needs**: Docker with Compose 2.24 or later, Git and an OpenRouter key; on a server, a domain, a reverse proxy with HTTPS and, advised, a residential proxy (`HTTP_PROXY`), as some sites refuse a datacenter's address.
+- **What a machine needs**: Docker with Compose 2.24 or later, Git and an OpenRouter key; on a server, a domain, a reverse proxy with HTTPS and, advised, a residential proxy (`HTTP_PROXY`), as some sites refuse a data centre's address.
 - **One compose file** (`docker-compose.yml`), the same on a laptop and on a server, with three services:
   - `db`: Postgres, its data in a Docker volume outside the clone's folder, shared by every copy on the machine unless it names a project of its own ([where the data lives](deployment.md#where-the-data-lives));
   - `api`: built from `Dockerfile` at the root (Python, a two-stage uv build, an unprivileged user);
