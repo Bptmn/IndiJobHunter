@@ -76,7 +76,7 @@ def test_prompt_carries_what_the_profile_looks_for_and_its_skills_but_not_scorin
     assert str(MAX_PROPOSED_KEYWORDS) in content + str(system.content)
 
 
-def test_prompt_guides_toward_short_precise_terms_first(
+def test_prompt_guides_toward_short_precise_mission_titles_first(
     profile: Profile,
 ) -> None:
     llm = _llm(["RAG"])
@@ -86,13 +86,24 @@ def test_prompt_guides_toward_short_precise_terms_first(
     assert "one or two words" in system  # 3+ word phrases need every word, so they find nothing
     assert "three or more words" in system
     assert "order of priority" in system  # the interface keeps ten of twenty
-    assert "Put first the precise terms" in system  # generic first flooded the runs (2026-11-08)
+    assert "Put first the precise titles" in system  # generic first flooded the runs (2026-11-08)
     assert "at most two" in system  # broad terms of the field, last
     assert "French and English" in system
     assert "derived from the profile" in system  # nothing hard-coded for a user
     assert "generic beyond the field" in system
     assert "searches by meaning" in system  # LinkedIn reads short or common words loosely
     assert "also means something common outside the field" in system
+    assert "even when the person's own words use it" in system
+    # A prompt for every user: no example from one user's field (2026-12-11).
+    assert "agent IA" not in system and "AI automation" not in system
+    # Mission titles, not the tools a profile cites: a search on a tool the person only uses
+    # (a scheduling or form app) finds offers of every trade, or none (2026-12-11).
+    assert "Each keyword names a mission" in system
+    assert "the market hires people for that tool" in system
+    assert "offers are titled after it" in system
+    assert "uses inside a wider mission" in system
+    assert "When in doubt, leave the tool out" in system
+    assert "the tools, frameworks, protocols and products it cites" not in system
     # No list of an example field's broad terms to copy: the model copied the last one verbatim.
     assert "intelligence artificielle" not in system and "IA générative" not in system
 

@@ -34,6 +34,11 @@ def test_templates_are_profile_agnostic() -> None:
         text = file.read_text("utf-8")
         for forbidden in ("Alex", "Baptiste", "Lyon", "example-"):
             assert forbidden not in text, f"{file.name} contains {forbidden!r}"
+        # No hint or example tuned to one profile's trade either: a user's own search goes
+        # through the profile's text fields (2026-12-11). These are the ones the prompts had.
+        tuned_examples = ("For an AI", "agent IA", '"MCP"', '"Make"', "LangGraph", "AI stack")
+        for tuned in (*tuned_examples, "Automation Engineer", "GoHighLevel"):
+            assert tuned not in text, f"{file.name} carries an example of one trade: {tuned!r}"
 
 
 def test_profile_block_contains_the_profile(profile: Profile) -> None:

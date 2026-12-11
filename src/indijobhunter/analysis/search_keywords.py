@@ -34,7 +34,10 @@ MAX_PROPOSED_TITLE_EXCLUSIONS = 10
 
 
 class SearchKeywordsOutput(BaseModel):
-    keywords: list[str] = Field(min_length=1, description="The keywords, the most useful first.")
+    keywords: list[str] = Field(
+        min_length=1,
+        description="Mission titles and kinds of mission to search for, the most useful first.",
+    )
     title_exclusions: list[str] = Field(
         description="Words that set an offer aside when its title holds them; "
         f"{MIN_PROPOSED_TITLE_EXCLUSIONS} to {MAX_PROPOSED_TITLE_EXCLUSIONS}, those the "
