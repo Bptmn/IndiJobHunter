@@ -567,10 +567,17 @@ section[id] {
   gap: 14px;
 }
 
+/* The eight boards need more than the container's width on one line: kept to two even lines of
+   four rather than seven and one left alone. */
 .source-strip ul {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  max-width: 700px;
+}
+
+.source-strip .not-affiliated {
+  font-size: 13px;
 }
 
 .source-chip {

@@ -46,7 +46,7 @@ Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; 
 | <img src="src/indijobhunter/sources/logos/himalayas.png" width="20" alt=""> | Himalayas | Remote jobs from companies worldwide |
 | <img src="src/indijobhunter/sources/logos/codeur.png" width="20" alt=""> | Codeur.com | Small projects posted by French clients |
 
-Each can be switched off or tuned on the Sources page; a new one is a module of its own ([add a source](docs/sources.md#add-a-source)).
+Each can be switched off or tuned on the Sources page; a new one is a module of its own ([add a source](docs/sources.md#add-a-source)). IndiJobHunter is not affiliated with any of them.
 
 ## 🧭 How it works
 
