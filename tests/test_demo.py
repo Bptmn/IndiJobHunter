@@ -27,7 +27,7 @@ from indijobhunter.api.demo_data import (
     demo_runs,
 )
 from indijobhunter.config.parameter_store import FileParameterStore
-from indijobhunter.domain.output import OfferStatus
+from indijobhunter.domain.output import OfferStatus, QualifiedOffer
 
 ROOT = Path(__file__).parent.parent
 # The example profile and settings, only read.
@@ -111,6 +111,48 @@ def test_the_latest_run_of_a_reset_just_after_midnight_still_ended_today() -> No
     assert latest.finished_at >= midnight
     later = demo_runs(midnight + timedelta(hours=9))[-1].summary
     assert later.finished_at == midnight + timedelta(hours=9, minutes=-15)
+
+
+def test_the_demo_s_runs_differ_in_length_cost_and_time_of_day() -> None:
+    summaries = [run.summary for run in demo_runs(datetime.now(UTC))]
+    lengths = {summary.finished_at - summary.started_at for summary in summaries}
+    costs = {summary.total_cost_usd for summary in summaries}
+    times_of_day = {
+        summary.started_at.time().replace(second=0, microsecond=0) for summary in summaries
+    }
+    assert len(lengths) == len(costs) == len(times_of_day) == len(summaries)
+    for summary in summaries:
+        # Within a real run's range (docs/README.md, "A run in numbers").
+        assert (
+            timedelta(minutes=5)
+            <= summary.finished_at - summary.started_at
+            <= timedelta(minutes=15)
+        )
+        assert 0.05 <= summary.total_cost_usd <= 0.09
+
+
+def test_english_offers_lead_the_offers_to_review() -> None:
+    """An international visitor meets English first: the inbox lists the best score first."""
+    decided = {decision.native_id for decision in DEMO_DECISIONS}
+    to_review = sorted(
+        (
+            o
+            for run in demo_runs(datetime.now(UTC))
+            for o in run.offers
+            if o.candidate.native_id not in decided
+        ),
+        key=lambda offer: -_score(offer),
+    )
+    leading = [offer.candidate.facts.language for offer in to_review[:4]]
+    assert leading == ["en"] * 4
+    assert _score(to_review[3]) > _score(to_review[4]), (
+        "no tie with the first offer in another language"
+    )
+
+
+def _score(offer: QualifiedOffer) -> int:
+    assert offer.score is not None
+    return offer.score.score
 
 
 def test_the_demo_s_person_is_the_example_profile_s() -> None:

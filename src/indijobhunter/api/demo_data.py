@@ -93,9 +93,6 @@ DEMO_KEYWORDS = [
     "n8n",
 ]
 
-# What the demo's runs report as the models' bill per step, in dollars: in the range a real run
-# of this profile costs (docs/models-and-costs.md), so History reads as it would.
-_COST_BY_STEP = {"triage_summary": 0.002, "relevance": 0.031, "extract": 0.019, "score": 0.013}
 # A placeholder in place of a model's name: an offer's costs are never shown, and a real name would
 # date as models change.
 _DEMO_MODEL = "demo/model"
@@ -619,22 +616,22 @@ _YESTERDAY_RUN = [
 
 _LATEST_RUN = [
     DemoOffer(
-        source="free_work",
-        native_id="fw-21265",
-        title="Freelance - Agents IA pour l'analyse de rapports de maintenance",
+        source="linkedin",
+        native_id="li-4111093",
+        title="Freelance AI Agents Engineer - maintenance report analysis",
         client="Corvane Industries",
-        text="Groupe industriel, nous voulons des agents qui lisent les rapports de maintenance "
-        "de nos lignes de production, détectent les pannes récurrentes et proposent des actions "
-        "aux responsables de site. Vous concevez l'architecture avec LangGraph, branchez nos "
-        "bases SQL et évaluez la qualité des propositions. Télétravail complet, déplacement "
-        "ponctuel possible.",
-        language="fr",
+        text="Corvane Industries runs production lines in four countries. We want agents that "
+        "read our maintenance reports, spot recurring failures and suggest actions to site "
+        "managers. You design the architecture with LangGraph, connect our SQL databases and "
+        "evaluate the quality of the suggestions. Fully remote, with an occasional visit to a "
+        "site.",
+        language="en",
         keywords=["AI agents", "LangGraph"],
         published_hours_before=6,
         country="FR",
         daily_rate=(650, 720),
         duration_months=6,
-        duration_text="6 mois",
+        duration_text="6 months",
         stack=["Python", "LangGraph", "SQL"],
         relevance=(9, "Agents in LangGraph over industrial data."),
         ratings=_ratings(
@@ -703,18 +700,19 @@ _LATEST_RUN = [
         stack=["Python", "RAG", "PostgreSQL"],
         relevance=(9, "A sourced RAG assistant, close to your experience."),
         ratings=_ratings(
-            9,
             8,
+            7,
             8,
-            8,
+            7,
             [
                 "A RAG assistant with sourced answers is work you look for.",
-                "Python, RAG and PostgreSQL match your skills.",
+                "Python, RAG and PostgreSQL match; certified health-data hosting is new to you.",
                 "A builder role suited to your experience.",
-                "The product, work and hosting constraints are stated.",
+                "The product and work are stated; the hosting provider is not named.",
             ],
         ),
-        justification="A strong fit in a regulated sector, fully remote.",
+        justification="A good fit in a regulated sector, fully remote; ask about the health-data "
+        "hosting.",
     ),
     DemoOffer(
         source="welcome_to_the_jungle",
@@ -788,10 +786,19 @@ _LATEST_RUN = [
 
 @dataclass(frozen=True)
 class DemoRun:
-    """One run of the demo: when it went, what it collected per source, where the offers it did
-    not keep stopped, and the offers it qualified."""
+    """One run of the demo: when it went, how long it took and what it cost, what it collected
+    per source, where the offers it did not keep stopped, and the offers it qualified. Each run's
+    figures differ, within the range a real run of this profile reaches (docs/README.md, "A run
+    in numbers"), so History reads as it would."""
 
     days_ago: int
+    # How many minutes earlier in its day than the latest run it ended, as a run started by hand
+    # goes at another time each day.
+    ended_minutes_earlier: int
+    # How long each step took, in seconds, and the run's whole length, a little over their sum.
+    step_seconds: dict[str, int]
+    # The models' bill per step, in dollars; no triage summary while too few offers were triaged.
+    cost_by_step: dict[str, float]
     items_by_source: dict[str, int]
     stopped_by_step: dict[str, dict[str, int]]
     merged: int
@@ -801,6 +808,16 @@ class DemoRun:
 DEMO_RUNS = (
     DemoRun(
         days_ago=2,
+        ended_minutes_earlier=-97,
+        step_seconds={
+            "summarize_triage": 1,
+            "collect_offers": 301,
+            "pre_filter_offers": 1,
+            "rate_relevance": 118,
+            "fetch_offer_details": 236,
+            "qualify_offer": 171,
+        },
+        cost_by_step={"relevance": 0.033, "extract": 0.013, "score": 0.037},
         items_by_source={
             "linkedin": 142,
             "free_work": 96,
@@ -830,6 +847,21 @@ DEMO_RUNS = (
     ),
     DemoRun(
         days_ago=1,
+        ended_minutes_earlier=142,
+        step_seconds={
+            "summarize_triage": 4,
+            "collect_offers": 162,
+            "pre_filter_offers": 1,
+            "rate_relevance": 71,
+            "fetch_offer_details": 118,
+            "qualify_offer": 129,
+        },
+        cost_by_step={
+            "triage_summary": 0.002,
+            "relevance": 0.022,
+            "extract": 0.009,
+            "score": 0.025,
+        },
         items_by_source={
             "linkedin": 131,
             "free_work": 88,
@@ -860,6 +892,21 @@ DEMO_RUNS = (
     ),
     DemoRun(
         days_ago=0,
+        ended_minutes_earlier=0,
+        step_seconds={
+            "summarize_triage": 5,
+            "collect_offers": 248,
+            "pre_filter_offers": 1,
+            "rate_relevance": 96,
+            "fetch_offer_details": 140,
+            "qualify_offer": 152,
+        },
+        cost_by_step={
+            "triage_summary": 0.002,
+            "relevance": 0.028,
+            "extract": 0.010,
+            "score": 0.031,
+        },
         items_by_source={
             "linkedin": 128,
             "free_work": 91,
@@ -888,19 +935,11 @@ DEMO_RUNS = (
         offers=_LATEST_RUN,
     ),
 )
-# How long a demo run lasted, and how long before the reset the latest one ended, but never
-# before midnight UTC, the demo's day: its offers are new today whenever the reset happens.
-_RUN_MINUTES = 11
+# How long before the reset the latest run ended, but never before midnight UTC, the demo's day:
+# its offers are new today whenever the reset happens.
 _LATEST_RUN_ENDED_MINUTES_AGO = 15
-# How long each step of a demo run took, in seconds, as History shows it.
-_STEP_SECONDS = {
-    "summarize_triage": 5,
-    "collect_offers": 248,
-    "pre_filter_offers": 1,
-    "rate_relevance": 96,
-    "fetch_offer_details": 140,
-    "qualify_offer": 152,
-}
+# What a run spends beyond its steps' seconds: planning, writing its results.
+_RUN_OVERHEAD_SECONDS = 9
 
 
 @dataclass(frozen=True)
@@ -932,8 +971,10 @@ def demo_runs(now: datetime) -> list[WrittenRun]:
 
 
 def _written(run: DemoRun, latest_ended_at: datetime) -> WrittenRun:
-    finished_at = latest_ended_at - timedelta(days=run.days_ago)
-    started_at = finished_at - timedelta(minutes=_RUN_MINUTES)
+    finished_at = latest_ended_at - timedelta(days=run.days_ago, minutes=run.ended_minutes_earlier)
+    started_at = finished_at - timedelta(
+        seconds=sum(run.step_seconds.values()) + _RUN_OVERHEAD_SECONDS
+    )
     run_id = str(uuid7())
     offers = [demo.offer(run_id, started_at) for demo in run.offers]
     excluded = sum(sum(reasons.values()) for reasons in run.stopped_by_step.values())
@@ -959,12 +1000,12 @@ def _written(run: DemoRun, latest_ended_at: datetime) -> WrittenRun:
         already_seen_count=collected - run.merged - len(offers) - excluded,
         stopped_by_step={step: dict(reasons) for step, reasons in run.stopped_by_step.items()},
         failed_sources=[],
-        cost_by_step=_COST_BY_STEP,
-        total_cost_usd=round(sum(_COST_BY_STEP.values()), 4),
+        cost_by_step=run.cost_by_step,
+        total_cost_usd=round(sum(run.cost_by_step.values()), 4),
         triage_learning=TriageLearning(outcome="too_few", decisions=0, patterns=0)
         if run.days_ago == 2
         else TriageLearning(outcome="learned", decisions=5, patterns=3),
-        step_seconds=_STEP_SECONDS,
+        step_seconds=run.step_seconds,
     )
     return WrittenRun(summary=summary, offers=offers)
 
