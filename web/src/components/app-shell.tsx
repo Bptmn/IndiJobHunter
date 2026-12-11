@@ -24,7 +24,9 @@ export function AppShell() {
       <DemoUnavailableProvider>
         <SidebarProvider>
           <AppSidebar />
-          <SidebarInset className="bg-background">
+          {/* `min-w-0`: beside the menu, a page's widest table scrolls in its own box rather than
+              widening the page past the window. */}
+          <SidebarInset className="min-w-0 bg-background">
             <div className="flex items-center gap-2 px-3 pt-3 md:hidden">
               <SidebarTrigger aria-label={messages.nav.openMenu} className="size-11 rounded-full [&_svg]:size-5" />
               <span className="flex items-center gap-2.5 font-bold tracking-tight">

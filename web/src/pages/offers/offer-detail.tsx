@@ -126,11 +126,12 @@ export function OfferDetail({
           <ArrowLeft aria-hidden />
           {text.back}
         </Button>
-        {/* The sources' logos on the right, centred on the whole banner. */}
-        <div className="flex items-center gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-5">
+        {/* The sources' logos on the right of the title, so the statuses below have the banner's
+            whole width and stay on one line on a laptop. */}
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center gap-4">
             {/* On a phone the title has the banner's width beside a smaller score, the logos and the status under it. */}
-            <div className="flex items-start gap-3.5 md:items-center md:gap-4">
+            <div className="flex min-w-0 flex-1 items-start gap-3.5 md:items-center md:gap-4">
               {offer.score && <ScoreBadge score={offer.score.score} size="lg" className="max-md:size-11 max-md:text-base" />}
               <div className="flex min-w-0 flex-col gap-1.5 md:gap-0.5">
                 <h2
@@ -160,66 +161,66 @@ export function OfferDetail({
                 )}
               </div>
             </div>
-            {!phone && <TrackingStatusControl value={tracking.status} onChange={decide} className="self-start" />}
-            {choosingReason && !phone ? (
-              <div role="group" aria-labelledby="dismiss-why" className="flex flex-col gap-2.5">
-                <p id="dismiss-why" className="font-semibold">
-                  {text.dismissWhy}
-                </p>
-                {reasons}
+            {!phone && (
+              <div className="flex shrink-0 flex-col gap-2">
+                <OfferSourceLogos sources={offer.sources} urls={offer.urls_by_source} size="md" />
               </div>
-            ) : phone && tracking.status === "dismissed" ? (
-              // The bar gives Dismissed's place to To review: the reason changes from here, in the same sheet.
-              <Button variant="outline" className="h-10 self-start px-4 text-sm" onClick={() => setChoosingReasonFor({ offerId, changing: true })}>
-                <CircleX aria-hidden />
-                {tracking.reason ? (
-                  <>
-                    <span className="sr-only">
-                      {labels.dismissalReason}
-                      {messages.ui.colon}
-                    </span>{" "}
-                    {messages.dismissalReason[tracking.reason]}
-                    <span className="sr-only">{text.changeReason}</span>
-                  </>
-                ) : (
-                  text.addReason
-                )}
-                <Pencil aria-hidden />
-              </Button>
-            ) : (
-              tracking.reason && (
-                <Fact icon={CircleX} label={labels.dismissalReason}>
-                  {messages.dismissalReason[tracking.reason]}
-                </Fact>
-              )
-            )}
-            {(archived || tracking.status === "applied") && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {archived && (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
-                    <Archive aria-hidden className="size-4" />
-                    {text.archived}
-                  </span>
-                )}
-                {tracking.status === "applied" && (
-                  <Button variant="outline" className="h-10 px-4 text-sm" disabled={saveArchived.isPending} onClick={toggleArchived}>
-                    {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                    {archived ? text.unarchive : text.archive}
-                  </Button>
-                )}
-              </div>
-            )}
-            {/* On a phone the triage bar says it. */}
-            {saveFailed && !phone && (
-              <p role="alert" className="text-sm text-destructive">
-                {text.saveFailed}
-              </p>
             )}
           </div>
-          {!phone && (
-            <div className="flex shrink-0 flex-col gap-2">
-              <OfferSourceLogos sources={offer.sources} urls={offer.urls_by_source} size="md" />
+          {!phone && <TrackingStatusControl value={tracking.status} onChange={decide} className="self-start" />}
+          {choosingReason && !phone ? (
+            <div role="group" aria-labelledby="dismiss-why" className="flex flex-col gap-2.5">
+              <p id="dismiss-why" className="font-semibold">
+                {text.dismissWhy}
+              </p>
+              {reasons}
             </div>
+          ) : phone && tracking.status === "dismissed" ? (
+            // The bar gives Dismissed's place to To review: the reason changes from here, in the same sheet.
+            <Button variant="outline" className="h-10 self-start px-4 text-sm" onClick={() => setChoosingReasonFor({ offerId, changing: true })}>
+              <CircleX aria-hidden />
+              {tracking.reason ? (
+                <>
+                  <span className="sr-only">
+                    {labels.dismissalReason}
+                    {messages.ui.colon}
+                  </span>{" "}
+                  {messages.dismissalReason[tracking.reason]}
+                  <span className="sr-only">{text.changeReason}</span>
+                </>
+              ) : (
+                text.addReason
+              )}
+              <Pencil aria-hidden />
+            </Button>
+          ) : (
+            tracking.reason && (
+              <Fact icon={CircleX} label={labels.dismissalReason}>
+                {messages.dismissalReason[tracking.reason]}
+              </Fact>
+            )
+          )}
+          {(archived || tracking.status === "applied") && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {archived && (
+                <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                  <Archive aria-hidden className="size-4" />
+                  {text.archived}
+                </span>
+              )}
+              {tracking.status === "applied" && (
+                <Button variant="outline" className="h-10 px-4 text-sm" disabled={saveArchived.isPending} onClick={toggleArchived}>
+                  {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+                  {archived ? text.unarchive : text.archive}
+                </Button>
+              )}
+            </div>
+          )}
+          {/* On a phone the triage bar says it. */}
+          {saveFailed && !phone && (
+            <p role="alert" className="text-sm text-destructive">
+              {text.saveFailed}
+            </p>
           )}
         </div>
       </div>
@@ -274,7 +275,7 @@ export function OfferDetail({
 
         {/* Open on a demo, where a visitor came to see how an offer is scored; keyed by the offer, so
             each one opens as it should rather than as the last one was left. */}
-        <details key={offerId} open={demo || undefined} className="group border-t border-muted pt-2">
+        <details key={`score-${offerId}`} open={demo || undefined} className="group border-t border-muted pt-2">
           <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 font-semibold text-brand [&::-webkit-details-marker]:hidden">
             {text.scoreDetail}
             <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
