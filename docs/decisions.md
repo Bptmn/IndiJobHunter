@@ -46,7 +46,7 @@ The app runs one way, for the person who installs it, beside the CLI for the dev
 
 ### The project's site, on GitHub Pages
 
-*2026-12-08, last changed 2026-12-10.*
+*2026-12-08, last changed 2026-12-11.*
 
 One page presents the project to a visitor who would not open a README, its first call to action the repository on GitHub, with the demo beside it ([the site](codebase.md#the-projects-site)).
 
@@ -56,6 +56,7 @@ One page presents the project to a visitor who would not open a README, its firs
 - **The README's rules for its text**: the same steps, sources and example of a cost, each figure backed by its page in `docs/`, the steps and the sources checked against the code as the README's are.
 - **The interface's look**: its colours, its typeface and its logo, so the page and the app read as one project.
 - **A card about its author at the end** (2026-12-10), where the README has none: the site is the page shared outside GitHub, and a visitor who liked the project looks there for who built it and how to reach them, while the README's reader often came from the author's own profile. The card follows the closing call to action, its buttons outlined and smaller than the calls to action's, so the repository and the demo stay the page's calls at every width. It shows only the contacts the author chose, and no email address, which a static page without a script hands to the bots that collect them.
+- **How the project is built, under its stack** (2026-12-11): a visitor sees the agents at the repository's first glance, its `claude/…` branches and its `AGENTS.md` and `CLAUDE.md`, so the site says it before they wonder, with what frames them: written rules, CI on every change, tests and a model benchmark, each card a fact the repository holds. The README keeps none of it, its reader often coming from the author's own profile, where such a block reads as a CV (`docs/agents.md` says the rest).
 
 ## The core
 
@@ -143,18 +144,18 @@ The CLI serves the developers and the agents who work on the project: a run on p
 
 ### Sources as standalone modules
 
-*2026-10-22, last changed 2026-11-10.*
+*2026-10-22, last changed 2026-12-11.*
 
-Each source turns its site into a common format (`SourceFacts`) from the same `SearchRequest`, so the core holds no site knowledge, and declares its name and logo, so a new one changes neither the core nor the interface. `fetch_offers` reads result pages; `fetch_offer_details` reads a detail page only for new offers that passed the relevance filter, as reading every detail page spent a run's budget on offers already seen or off-topic. A site is analysed before its module is written, every parameter checked, since a guessed parameter fails silently. Offer text is kept as Markdown, links reduced to their text and markup dropped, so no markup of a site reaches the models or the browser. Neither `robots.txt` nor a site's terms limit what a source reads: the project is a personal, non-commercial showcase, and reading what a site shows its visitors is the industry's practice.
+Each source turns its site into a common format (`SourceFacts`) from the same `SearchRequest`, so the core holds no site knowledge, and declares its name and logo, so a new one changes neither the core nor the interface. `fetch_offers` reads result pages; `fetch_offer_details` reads a detail page only for new offers that passed the relevance filter, as reading every detail page spent a run's budget on offers already seen or off-topic. A site is analysed before its module is written, every parameter checked, since a guessed parameter fails silently. Offer text is kept as Markdown, links reduced to their text and markup dropped, so no markup of a site reaches the models or the browser. A source reads what a site shows its visitors, its `robots.txt` and terms left to whoever runs the app to weigh: the project is a personal, non-commercial tool that resells nothing, every source can be switched off, and reading what a site shows its visitors is the industry's practice.
 
 ### Which sites, and how they are read
 
-*2026-10-21, last changed 2026-11-28.*
+*2026-10-21, last changed 2026-12-11.*
 
 - **Sites that list missions without an account first** ([the sites](sources.md), [those left out](sources.md#platforms-not-covered)). A Gmail alerts source was dropped: it needed a Google Cloud OAuth client with restricted scopes, too heavy for another user to set up.
 - **A site without a search is read in full.** When visitors get no search, as on Codeur.com's feed, the source keeps every new offer rather than matching the keywords itself: a site's clients may write a need in their own words, which whole-word matching misses, where job boards use the market's terms the keywords are chosen from ([measured](sources.md#codeurcom)). The title filter and the light relevance step choose among a few dozen offers a day.
-- **A site's bot protection may be got past**, by the project's own code (a browser's TLS and HTTP fingerprints imitated, a stealth browser, residential proxies) or a paid scraping service: scraping as the industry practises it is part of what the showcase shows, the project resells nothing, and the risk falls on the user. Code that imitates a browser lives only in its source's own module, with a client of its own, so the shared client, the source contract and the conformance kit stay the same for every source. All of it ships in the public repository: what it reads is shown to any visitor.
-- **LinkedIn read whatever its terms**, which forbid automated collection: large companies scrape and resell its data, while this tool resells nothing. A signed-in account doing automated reads can be restricted, a risk the user takes for their own account; LinkedIn stays on by default, as it supplies most offers, with a disclaimer in the README, as other scrapers do.
+- **A site that refuses other clients is read as a browser**, by the project's own code (a browser's TLS and HTTP fingerprints imitated, a stealth browser, residential proxies) or a paid scraping service: reading the web as the industry does is part of what the project shows, it resells nothing, and whoever runs it answers for its use. Code that imitates a browser lives only in its source's own module, with a client of its own, so the shared client, the source contract and the conformance kit stay the same for every source. All of it ships in the public repository: what it reads is shown to any visitor.
+- **LinkedIn read though its terms forbid automated collection**: it supplies most offers, and the tool reads them for one person's own search and resells nothing, where large companies collect and resell its data. A signed-in account doing automated reads can be restricted, a risk the user takes for their own account; LinkedIn stays on by default, with a disclaimer in the README.
 - **Upwork through its public listings, signed out**, rather than Upwork's API or MCP server, whose terms bind the user's freelancer account (no continuous monitoring, no agent ranking postings) and need an OAuth grant kept fresh for the runs. Every job is stated full remote, as the marketplace is remote work and its search states no work mode: the rare gig that wants days on site is the price of not checking each one, and a country limit the text states ("US only") is still filtered on.
 
 ### HTTP_PROXY fallback for Cloudflare-blocked sources

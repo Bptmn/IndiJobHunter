@@ -453,14 +453,14 @@ work_mode: {accepted: [full_remote], countries: [FR, "150"], residence_country: 
 - **A polite client**: every request goes through `PoliteHttpClient` (`sources/http.py`), which spaces requests, retries refusals, server errors and timeouts, honours `Retry-After`, and carries an honest user agent (except LinkedIn's signed-in search). Shared readers turn a site's values into the common format (`sources/values.py`, `amounts.py`, `html.py`).
 - **The proxy**: when `HTTP_PROXY` names the operator's own proxy, which they pay for, the same rule holds for every source:
   - a request a site blocks (Cloudflare's check, HTTP 401 or 403) goes through it at once, one it refuses for now (HTTP 429, a site's own status, a sign-in wall) at its third refusal in a row, and the source then stays on it for the run;
-  - LinkedIn's signed-in search never does; Upwork's own client imitates a browser's fingerprint to pass its site's bot protection, and reads the same proxy.
+  - LinkedIn's signed-in search never does; Upwork's own client imitates a browser's fingerprint, as its site refuses other clients, and reads the same proxy.
 - **LinkedIn** is read through its guest search, or signed in when the user gives a session: its cards then state each offer's work mode, so the filter acts before any model call. A profile that refuses full remote is searched around its home city, within its radius (`distance`). A signed-in failure hands over to the guest search.
 - **Each site was analysed before its module was written** (its API, network requests, JavaScript), every parameter measured and recorded in [sources](sources.md); a conformance kit (`tests/test_source_conformance.py`) runs every source on recorded answers, answers of the wrong shape included. A site can still change without notice and break its source.
 
 **Key choices**
 
-- Sources as standalone modules, and a site's terms or `robots.txt` do not limit what they read ([standalone](decisions.md#sources-as-standalone-modules)).
-- A site's bot protection may be got past, by the project's own code (a browser imitated, a proxy) or through a paid scraping service's API ([which sites](decisions.md#which-sites-and-how-they-are-read)).
+- Sources as standalone modules, which read what a site shows its visitors; whoever runs the app weighs each site's terms and can switch its source off ([standalone](decisions.md#sources-as-standalone-modules)).
+- A site that refuses other clients read as a browser, by the project's own code (a browser imitated, a proxy) or through a paid scraping service's API ([which sites](decisions.md#which-sites-and-how-they-are-read)).
 - A refused request retried through the operator's proxy, so Upwork is one source wherever the app runs ([proxy](decisions.md#http_proxy-fallback-for-cloudflare-blocked-sources)).
 - LinkedIn signed in whenever the user gives a session ([LinkedIn signed in](decisions.md#linkedin-signed-in-whenever-the-user-gives-a-session)).
 - The collection window ([window](decisions.md#the-collection-window)).
@@ -600,7 +600,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 
 **How it works**
 
-- **What a machine needs**: Docker with Compose 2.24 or later, Git and an OpenRouter key; on a server, a domain and a reverse proxy with HTTPS.
+- **What a machine needs**: Docker with Compose 2.24 or later, Git and an OpenRouter key; on a server, a domain, a reverse proxy with HTTPS and, advised, a residential proxy (`HTTP_PROXY`), as some sites refuse a datacenter's address.
 - **One compose file** (`docker-compose.yml`), the same on a laptop and on a server, with three services:
   - `db`: Postgres, its data in a Docker volume outside the clone's folder, shared by every copy on the machine unless it names a project of its own ([where the data lives](deployment.md#where-the-data-lives));
   - `api`: built from `Dockerfile` at the root (Python, a two-stage uv build, an unprivileged user);

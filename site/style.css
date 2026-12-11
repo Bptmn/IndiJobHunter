@@ -926,6 +926,41 @@ section[id] {
   color: var(--muted);
 }
 
+/* How the project is built: a line, four cards of what frames the agents, a link to the page. */
+.built-with {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.built-with .grid-4 {
+  align-self: stretch;
+}
+
+.built-with-lead {
+  color: var(--muted);
+}
+
+.built-with code {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.guardrail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 24px;
+  border-radius: 24px;
+}
+
+.guardrail h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
 /* The closing call to action */
 
 .closing {
@@ -1020,6 +1055,13 @@ section[id] {
 }
 
 /* Phones and narrow windows */
+
+/* Two cards a row, as four would wrap a card's title and line over four lines. */
+@media (max-width: 1100px) {
+  .built-with .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 /* The header's links leave room for its two buttons. */
 @media (max-width: 1000px) {
@@ -1132,6 +1174,11 @@ section[id] {
 @media (max-width: 559px) {
   .source {
     padding: 20px;
+  }
+
+  /* One card a row, as two would wrap each title and line over four lines. */
+  .built-with .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .site-header {

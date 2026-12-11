@@ -341,8 +341,21 @@
           <tr><th scope="row">API</th><td>FastAPI, Postgres (psycopg, LangGraph's Postgres checkpointer and store)</td></tr>
           <tr><th scope="row">Interface</th><td>React, TypeScript, Vite, TanStack Query, Tailwind CSS, shadcn/ui</td></tr>
           <tr><th scope="row">CLI</th><td>Typer</td></tr>
+          <tr><th scope="row">Quality</th><td>uv, ruff, mypy, pytest, ESLint, Vitest, Dependabot</td></tr>
         </tbody>
       </table>
+    </div>
+    <!-- How the project is built: each card a fact of the repository, kept true as it grows
+         (docs/agents.md; "Over 2,000" is the tests' floor, not their count). -->
+    <div class="built-with">
+      <p class="built-with-lead">Built with Claude Code, used as a team of coding agents (hence the <code>claude/…</code> branches and <code>AGENTS.md</code> / <code>CLAUDE.md</code> at the root), framed by:</p>
+      <ul class="grid-4">
+        <li class="card guardrail"><h3>Written rules</h3><p class="small muted"><a class="text-link" target="_blank" rel="noopener" href="https://github.com/Bptmn/IndiJobHunter/blob/main/AGENTS.md">AGENTS.md</a>, and a rule per part</p></li>
+        <li class="card guardrail"><h3>CI on every change</h3><p class="small muted">Lint, types, tests, the app started</p></li>
+        <li class="card guardrail"><h3>Over 2,000 tests</h3><p class="small muted">Offline, and on a real Postgres</p></li>
+        <li class="card guardrail"><h3>A model benchmark</h3><p class="small muted"><a class="text-link" target="_blank" rel="noopener" href="https://github.com/Bptmn/IndiJobHunter/blob/main/docs/models-and-costs.md#model-benchmark">The offer steps' models</a>, against a reference</p></li>
+      </ul>
+      <a class="text-link" target="_blank" rel="noopener" href="https://github.com/Bptmn/IndiJobHunter/blob/main/docs/agents.md">How it is built with agents<svg class="icon icon-small" aria-hidden="true"><use href="#external"/></svg></a>
     </div>
   </section>
 
