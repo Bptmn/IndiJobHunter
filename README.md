@@ -24,9 +24,9 @@ A self-hosted agent that reads job boards, drops the offers you would never take
 Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; unlike an LLM's web search, it queries each source directly, for every keyword, and remembers what you saw.
 
 - 💸 **A few cents a day**: only the offers that pass free code filters and a light model reach the scoring model. For example, about 10 keywords in up to 5 locations for a full-remote mission: $0.07 a day on average ([costs](docs/models-and-costs.md#costs)).
-- 🔎 **Every keyword, on every source**: each keyword is searched on its own on every [source](#-current-sources) that takes keywords, from where the last run stopped ([why](docs/sources.md#linkedin)).
+- 🔎 **Every keyword, on every source**: each keyword is searched on its own on every [source](#-current-sources) that takes keywords, picking up where the last run left off ([why](docs/sources.md#linkedin)).
 - 🎯 **Relevant to you**: your profile imported from LinkedIn, your criteria in your own words, each offer scored out of 100 with a reason per criterion.
-- 🤝 **Code and AI, each on its share**: code collects, deduplicates and applies your rules to what the sources state; AI rates relevance, reads the facts only the text gives and rates each criterion; code applies your rules to those and weights the score.
+- 🤝 **Code and AI, each doing what it does best**: code collects, deduplicates and applies your rules to what the sources state; AI rates relevance, reads the facts only the offer's text says and rates each criterion; code applies your rules to those and weights the score.
 - 🧠 **Learns from your triage**: what you kept and dismissed guides the next scores.
 - 📥 **An inbox to triage**: interested, applied, dismissed with a reason.
 - 📡 **Runs followed live**, with each run's history and cost.
@@ -37,10 +37,10 @@ Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; 
 
 | | Source | What it offers |
 |---|---|---|
-| <img src="src/indijobhunter/sources/logos/linkedin.svg" width="20" alt=""> | LinkedIn | The largest job board, every trade |
+| <img src="src/indijobhunter/sources/logos/linkedin.svg" width="20" alt=""> | LinkedIn | The largest job board, across every trade |
 | <img src="src/indijobhunter/sources/logos/upwork.png" width="20" alt=""> | Upwork | The worldwide marketplace of freelance gigs |
-| <img src="src/indijobhunter/sources/logos/welcome_to_the_jungle.svg" width="20" alt=""> | Welcome to the Jungle | A French job board, some freelance offers |
-| <img src="src/indijobhunter/sources/logos/free_work.svg" width="20" alt=""> | Free-Work | The large French board of IT freelance missions |
+| <img src="src/indijobhunter/sources/logos/welcome_to_the_jungle.svg" width="20" alt=""> | Welcome to the Jungle | A French job board, with some freelance offers |
+| <img src="src/indijobhunter/sources/logos/free_work.svg" width="20" alt=""> | Free-Work | France's large board for IT freelance missions |
 | <img src="src/indijobhunter/sources/logos/collective.svg" width="20" alt=""> | Collective.work | French freelance missions, often with their daily rate |
 | <img src="src/indijobhunter/sources/logos/freelancermap.png" width="20" alt=""> | freelancermap | IT contract projects of the German-speaking market |
 | <img src="src/indijobhunter/sources/logos/himalayas.png" width="20" alt=""> | Himalayas | Remote jobs from companies worldwide |
@@ -52,22 +52,22 @@ Each can be switched off or tuned on the Sources page; a new one is a module of 
 
 A run is a [LangGraph](https://github.com/langchain-ai/langgraph) workflow with one node per stage. The models never choose the steps, so each stage's cost is known:
 
-1. **Learn from your triage** (`summarize_triage`): a model sums up what you recently kept and dismissed, a hint for the score.
-2. **Plan** (`plan_collection`): memory gives where each source restarts.
+1. **Learn from your triage** (`summarize_triage`): a model sums up what you recently kept and dismissed, a hint for scoring.
+2. **Plan** (`plan_collection`): memory tells each source where to pick up.
 3. **Collect** (`collect_offers`): every source at once; one that fails does not stop the others.
-4. **Filter for free** (`pre_filter_offers`): offers already seen and duplicates go, then what your rules exclude on what the sources state.
+4. **Filter for free** (`pre_filter_offers`): offers already seen and duplicates are dropped, then those your rules exclude from what the sources state.
 5. **Analyse each offer on its own** (`analyse_offer`), without waiting for the others:
    - **rate its relevance** (`rate_relevance`): a light model drops the off-topic offers;
    - **read the full offer** (`fetch_offer_details`) when the source listed only a summary;
    - **qualify it** (`qualify_offer`): a model extracts the facts, your rules apply to them, and another scores the offer out of 100 on four criteria, each with its reason. A qualified offer shows in the inbox at once.
-6. **Emit** (`emit_and_commit`): the result goes to the outputs, then memory records what was seen.
+6. **Emit** (`emit_and_commit`): the results go to the outputs, then memory records what was seen.
 
 ## 🧱 Architecture
 
 One Docker Compose file runs the app, on a laptop or a server:
 
 - **`web`**: the React interface behind nginx, the only published port.
-- **`api`**: a FastAPI API for one user, behind the app's password; it runs the graph and applies its schema.
+- **`api`**: a FastAPI API for one user, behind the app's password; it runs the graph and sets up its database schema.
 - **`db`**: Postgres: offers, settings, memory and the runs' checkpoints.
 
 A CLI runs the same core on files, for development. Sources, outputs, models and memory are modules plugged in by configuration. The whole system on one diagram: [architecture](docs/architecture.svg).
@@ -93,7 +93,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`, then import your LinkedIn profile or fill it in. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
 
 > [!TIP]
-> No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a datacenter's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
+> No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a data centre's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
 
 ## 🔒 Security
 
@@ -125,11 +125,11 @@ Start with the guide; the other pages are exhaustive on purpose, for the AI agen
 
 ## 📝 Disclaimer
 
-The sources read what job sites show visitors, with pauses between requests, imitating a browser where a site refuses other clients (Upwork). Some sites' terms forbid automated collection, LinkedIn's among them; the sources read them anyway. A personal, non-commercial tool: whoever runs it answers for its use ([sources](docs/sources.md)).
+The sources read what job sites show visitors, with pauses between requests, imitating a browser where a site refuses other clients (Upwork). Some sites' terms forbid automated collection, LinkedIn's among them; the sources read them anyway. A personal, non-commercial tool: whoever runs it is responsible for how it is used ([sources](docs/sources.md)).
 
 ## 👋 Author
 
-**Baptiste Veyrard**, freelance AI engineer: LLM agents and workflows, from the first prototype to production.
+**Baptiste Veyrard**, Freelance Automation & AI Engineer: LLM agents and workflows, from the first prototype to production.
 
 I built IndiJobHunter with [Claude Code](https://claude.com/claude-code) used as a team of coding agents (hence the `claude/…` branches and [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) at the root), framed by written rules, CI on every change, over 2,000 tests and a [model benchmark](docs/models-and-costs.md#model-benchmark) ([how](docs/agents.md)).
 

@@ -57,7 +57,7 @@ paths:
 - Keep the README short, as well-known projects' are: bullets of a line or two, no wall of text,
   the detail left to `docs/` (`tests/test_docs.py` caps it at 1,100 words, the sources' table
   aside).
-- Open the README on a centered header: the logo, the name, a one-line tagline, one sentence and
+- Open the README on a centred header: the logo, the name, a one-line tagline, one sentence and
   a row of links to its sections.
 - Give a README heading's emoji no variation selector nor joiner, so GitHub's anchor is
   `#-<name>` (`tests/test_docs.py` checks it), and present the features as a list, a bold name a
