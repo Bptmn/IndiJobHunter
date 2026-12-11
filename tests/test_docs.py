@@ -13,7 +13,6 @@ import base64
 import json
 import re
 import subprocess
-import unicodedata
 import zlib
 from collections import Counter
 from pathlib import Path
@@ -36,7 +35,7 @@ SITE_PAGE = ROOT / "site" / "index.html"  # the project's site, on GitHub Pages
 SITE_REPOSITORY = "https://github.com/Bptmn/IndiJobHunter"  # where its links point
 SITE_DEMO = "https://demo.indijobhunter.bvelabs.dev/"  # the demo its buttons open beside GitHub
 GUIDE_MAX_WORDS = 12500
-README_MAX_WORDS = 1000  # short, as well-known projects' READMEs are
+README_MAX_WORDS = 1100  # short, as well-known projects' READMEs are, with its author's section
 # A heading named in prose, as comments, docstrings and the agents' rules do: `docs/api.md`,
 # "Restarts". Line breaks are joined first, with the comment marker that opens the next line.
 HEADING_NAMED_IN_PROSE = re.compile(r'(?<![\w./-])((?:[\w.-]+/)*[\w.-]+\.md)`?,\s+"([^"]+)"')
@@ -257,16 +256,14 @@ def test_the_readme_stays_short() -> None:
     assert words <= README_MAX_WORDS, f"the README has {words} words"
 
 
-def test_each_readme_heading_starts_with_an_emoji_github_anchors_as_ours() -> None:
-    """An emoji before each section's name; never one with a variation selector (U+FE0F) or a
-    zero-width joiner (U+200D), which GitHub keeps in the anchor where `_slug` drops them, so a
-    link the tests accept would lead nowhere on GitHub."""
+def test_the_readme_headings_anchor_on_github_as_ours() -> None:
+    """A heading's emoji never carries a variation selector (U+FE0F) or a zero-width joiner
+    (U+200D), which GitHub keeps in the anchor where `_slug` drops them, so a link the tests
+    accept would lead nowhere on GitHub."""
     headings = re.findall(r"^## (.+)$", _without_code_blocks(README.read_text("utf-8")), re.M)
     assert headings
     for heading in headings:
-        emoji, _, name = heading.partition(" ")
-        assert len(emoji) == 1 and unicodedata.category(emoji) == "So" and name, heading
-        assert "️" not in heading and "‍" not in heading, heading
+        assert "\ufe0f" not in heading and "\u200d" not in heading, heading
 
 
 def test_internal_links_and_anchors_resolve() -> None:

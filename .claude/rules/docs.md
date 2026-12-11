@@ -51,17 +51,17 @@ paths:
   written for the agents' sessions, which do better with every detail, and that a person reaches
   them through its links. `docs/index.md` is the agents' map, which `AGENTS.md` sends them to first.
 - Write the README as any open-source project's, never as a CV: what the project is for, why use
-  it, how it works, its architecture and stack, how to run it, its security, then links to `docs/`; nothing on
-  what the project shows of its author (no "What it demonstrates", no "Built with agents"), as a
-  reader reaches it from the author's own profile or message.
+  it, how it works, its architecture and stack, how to run it, its security, then links to `docs/`,
+  and close on a short Author section: who made it, how the project is built with coding agents
+  (each fact one the repository holds, linking `docs/agents.md`), and only the contacts they chose.
 - Keep the README short, as well-known projects' are: bullets of a line or two, no wall of text,
-  the detail left to `docs/` (`tests/test_docs.py` caps it at 1,000 words, the sources' table
+  the detail left to `docs/` (`tests/test_docs.py` caps it at 1,100 words, the sources' table
   aside).
 - Open the README on a centered header: the logo, the name, a one-line tagline, one sentence and
   a row of links to its sections.
-- Give each section heading of the README an emoji, as the features' (one with no variation
-  selector nor joiner, so GitHub's anchor is `#-<name>`; `tests/test_docs.py` checks both), and
-  present the features as a list, one emoji and a bold name a line.
+- Give a README heading's emoji no variation selector nor joiner, so GitHub's anchor is
+  `#-<name>` (`tests/test_docs.py` checks it), and present the features as a list, a bold name a
+  line.
 - List the documentation in the README as a table, one row per page with what it holds.
 - Name no count that grows with the project in the README ("many sources", never their number),
   and list the sources only in its "Current sources" table, each with its logo (`tests/test_docs.py`
