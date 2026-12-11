@@ -447,6 +447,15 @@ The interface lives in `web/`, so the API contract and the interface change in o
 - **The language is a setting**, kept in the database, so it follows the user across devices. It is the interface's only: the AI writes in English ([the prompts](#the-prompts)).
 - **Keywords stay free text in any language**: what matters is the market's words.
 
+### The onboarding kept by the API until it ends
+
+*2026-12-11.*
+
+- **The step the user is on is kept with the profile** (`onboarding_step`, `GET` and `PUT /onboarding`), and every page goes through a gate that opens it until the onboarding ends ([screens](interface.md#screens)). In the address alone (`?onboarding=1`), a reload of the inbox or a click in the menu after the first step left the onboarding for good, the steps that make the profile usable (its keywords, its sources, its first run) never offered again. The browser's storage would lose it with another browser or a cleared cache, where the profile it belongs to is in the database; the settings, which also hold state the code sets, were set aside, as they would show it on the Settings page's model and in the CLI's file.
+- **The browser's back stays a step back**: each step's page keeps the step it shows, so only pages outside the onboarding lead back to it. The only way out is through the steps, the last one's "Later" leaving the first run for the inbox's fresh start; no button skips them, as a profile without keywords or sources cannot run.
+- **The AI's keyword proposal is kept with the profile too, during the onboarding** (`keywords_proposal`), until it ends or a new one replaces it, with what the profile looked for and avoided when it was asked; outside it, a proposal the user asked for on the Keywords page would otherwise stay for good. A reload once showed nothing, and the next generation another list, at the cost of a model call; kept, a reload shows the same suggestions, and the onboarding asks again only once what the user looks for or avoids changed.
+- **Full remote is the new profile's one work mode**: with hybrid also ticked by default, the Search criteria step opened on its home city marked missing before the user had typed anything. During the onboarding, a missing city shows once the user asks for the next step, as a missing "what you look for" does.
+
 ### The inbox's filters, counted by the API
 
 *2026-11-10, last changed 2026-11-23.*

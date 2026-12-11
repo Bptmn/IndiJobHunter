@@ -53,7 +53,8 @@ src/indijobhunter/
   config/     parameter formats (profile, keywords file, settings): Pydantic models, YAML
               loading, field-level errors; parameter_store.py: where parameters come from (files),
               postgres_parameter_store.py (the database); defaults/: the settings' defaults
-              (settings.yaml); own_profile.py: the defaults a new profile is built on
+              (settings.yaml); own_profile.py: the defaults a new profile is built on;
+              onboarding.py: the onboarding's steps, kept with the profile
   domain/     common format (RawItem, OfferCandidate, SourceFacts), results, output events,
               triage.py (the user's recent decisions as a run reads them), places.py (country
               and region codes), cities.py (the home area's cities and an offer's place, read in
