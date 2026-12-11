@@ -91,7 +91,9 @@ web/src/
 web/public/
   page-init.js     theme and page language applied before the first paint
   favicon.svg, apple-touch-icon.png    the page's icon: the app's logo on its green tile
-web/index.html     the page's description, icon and link-preview tags, with no address of its own
+web/index.html     the page's title, description, icon and link-preview tags: the project site's
+                   social preview at its absolute address, which crawlers need and no browser
+                   loads, and no og:url, as every install serves this page
 ```
 
 ## Design
