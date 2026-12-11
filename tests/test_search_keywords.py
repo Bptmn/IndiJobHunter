@@ -99,9 +99,10 @@ def test_prompt_guides_toward_short_precise_mission_titles_first(
     # Mission titles, not the tools a profile cites: a search on a tool the person only uses
     # (a scheduling or form app) finds offers of every trade, or none (2026-12-11).
     assert "Each keyword names a mission" in system
-    assert "only inside such a title" in system
-    assert "names a trade the boards search for" in system
-    assert "only uses to do their work" in system
+    assert "the market hires people for that tool" in system
+    assert "offers are titled after it" in system
+    assert "uses inside a wider mission" in system
+    assert "When in doubt, leave the tool out" in system
     assert "the tools, frameworks, protocols and products it cites" not in system
     # No list of an example field's broad terms to copy: the model copied the last one verbatim.
     assert "intelligence artificielle" not in system and "IA générative" not in system

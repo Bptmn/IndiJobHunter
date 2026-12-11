@@ -257,7 +257,7 @@ An offer its source lists in full, as most sites do, is rated on its full text a
 
 ### What the user looks for and avoids: two texts
 
-*2026-10-30, last changed 2026-11-07.*
+*2026-10-30, last changed 2026-12-11.*
 
 What the user wants is two short texts in their own words, `looking_for` and the optional `avoid`, read by the relevance filter, the score and keyword generation. Lists of targets and exclusions were a chore nobody did on the onboarding, and a model reads a paragraph as well as a list. They are neither the keywords (what the sources search) nor the title words (dropped in code): only they tell the model what work is wanted, which a shared word cannot ("automation", industrial or business). Keyword generation proposes mission titles from them rather than the tools the profile cites (2026-12-11): a search on a tool the person only uses finds offers of every trade, or none.
 

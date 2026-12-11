@@ -99,7 +99,8 @@ storage, assembly, entry points..., with their French equivalents) and the layer
 - **Names say what they do**, everywhere (`fetch_offers`, `send_offers_to_analyse`, not `fetch`,
   `route`, `_summary`).
 - **Keep code and prompts general**: no hint, example or exclusion tuned to one profile, trade
-  or tool; a user's own search goes through the profile's text fields (`looking_for`, `avoid`,
+  or tool, but in a quote of how offers are written ("TJM", "3 mois"), which describes the
+  market; a user's own search goes through the profile's text fields (`looking_for`, `avoid`,
   `title_exclusions`, the identity) ([why](docs/decisions.md#the-prompts)).
 - Match the surrounding code: typed signatures, a module docstring per module, comments that
   explain why, not what.
