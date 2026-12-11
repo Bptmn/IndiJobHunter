@@ -7,23 +7,26 @@
  * typed and not saved yet is still there when the user comes back. At the foot, once the user has
  * gone through the page, it leads to the next step on the right, once the page saved what changed
  * (`onNext`, which stays on the page when a field is wrong); on the last step, it starts the first
- * run, or leaves it for later (`onLater`).
+ * run, or leaves it for later (`onLater`). The banner at the top keeps the step it shows as the one
+ * the user is on, so a reload or another page brings them back to it (`OnboardingGate`).
  */
 import { ArrowLeft, ArrowRight, Play } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/i18n";
 import { MAX_KEYWORDS } from "@/lib/caps";
+import { onboardingStepNow, useKeepOnboardingStep, type OnboardingStep } from "@/lib/queries";
 
 const STEPS = {
-  profile: { number: 1, back: null },
-  criteria: { number: 2, back: "/profile?onboarding=1" },
-  keywords: { number: 3, back: "/criteria?onboarding=1" },
-  sources: { number: 4, back: "/keywords?onboarding=1" },
-  firstRun: { number: 5, back: "/sources?onboarding=1" },
-} as const;
+  profile: { number: 1, back: null, kept: "profile" },
+  criteria: { number: 2, back: "/profile?onboarding=1", kept: "criteria" },
+  keywords: { number: 3, back: "/criteria?onboarding=1", kept: "keywords" },
+  sources: { number: 4, back: "/keywords?onboarding=1", kept: "sources" },
+  firstRun: { number: 5, back: "/sources?onboarding=1", kept: "first_run" },
+} as const satisfies Record<string, { number: number; back: string | null; kept: OnboardingStep }>;
 
 const STEP_COUNT = Object.keys(STEPS).length;
 
@@ -55,6 +58,15 @@ export function OnboardingSteps({
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, []);
+  // The step the user opened is the one they come back to, however they reached it (the banners,
+  // the browser's back or forward). Before the profile exists, the API already says its step;
+  // once the onboarding ended, no step comes back.
+  const queryClient = useQueryClient();
+  const keepStep = useKeepOnboardingStep();
+  useEffect(() => {
+    const current = onboardingStepNow(queryClient);
+    if (position === "top" && current && current !== step.kept) keepStep(step.kept);
+  }, [position, queryClient, keepStep, step.kept]);
   const title = {
     profile: text.profileStep,
     criteria: text.criteriaStep,

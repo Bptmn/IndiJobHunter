@@ -88,9 +88,32 @@ export interface paths {
         put?: never;
         /**
          * Propose Search Keywords
-         * @description Ask the LLM for keywords and title words from the profile (one call). Nothing is saved.
+         * @description Ask the LLM for keywords and title words from the profile (one call). The proposal is kept
+         *     with the profile, in place of the last one, until the onboarding ends
+         *     (`GET /profile/keywords/proposal`); neither the keywords nor the title words are saved.
          */
         post: operations["propose_search_keywords_profile_keywords_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/keywords/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Keywords Proposal
+         * @description The keywords and title words the AI last proposed, as `POST /profile/keywords/generate`
+         *     answered them; null when none is kept.
+         */
+        get: operations["read_keywords_proposal_profile_keywords_proposal_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -167,6 +190,33 @@ export interface paths {
          *     them).
          */
         post: operations["start_from_an_own_profile_onboarding_own_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Onboarding
+         * @description The step the user is on: `profile` until the profile exists, then the step the interface
+         *     last kept, null once the onboarding ended (a profile saved before steps were kept included).
+         */
+        get: operations["read_onboarding_onboarding_get"];
+        /**
+         * Change Onboarding Step
+         * @description Keep the step the user is on (`404` before the profile exists, whose first step the
+         *     interface keeps itself); null ends the onboarding and forgets the keywords the AI proposed
+         *     for it. Refused on a demo, whose visitors share the profile and never go through it.
+         */
+        put: operations["change_onboarding_step_onboarding_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1012,7 +1062,8 @@ export interface components {
         };
         /**
          * KeywordsProposal
-         * @description Keywords and title words proposed by the LLM, not saved: the user keeps those they want.
+         * @description The keywords and title words the AI last proposed for the profile, kept with it until the
+         *     onboarding ends or a new proposal replaces them: the user adds those they want, one by one.
          */
         KeywordsProposal: {
             /** Keywords */
@@ -1022,7 +1073,16 @@ export interface components {
              * @description New words that would set an offer aside by its title, for the profile's `title_exclusions`; none it already has, none that matches a keyword, a skill, the profile's title or what the profile looks for.
              */
             title_exclusions: string[];
-            cost: components["schemas"]["StepCost"];
+            /**
+             * Looking For
+             * @description What the profile looked for when they were proposed: the onboarding asks again only once it changed.
+             */
+            looking_for: string;
+            /**
+             * Avoid
+             * @description What the profile avoided when they were proposed.
+             */
+            avoid: string;
         };
         /**
          * LLMErrorResponse
@@ -1192,6 +1252,17 @@ export interface components {
          * @enum {string}
          */
         OfferStatus: "qualified" | "excluded" | "error";
+        /**
+         * Onboarding
+         * @description Where the onboarding stands.
+         */
+        Onboarding: {
+            /**
+             * Step
+             * @description The step the user is on: `profile` (step 1, also before the profile exists), `criteria`, `keywords`, `sources`, `first_run` (step 5); null once it ended.
+             */
+            step: ("profile" | "criteria" | "keywords" | "sources" | "first_run") | null;
+        };
         /**
          * OwnProfileStart
          * @description Who the user is, where the offers are searched and where the user lives, and what they look
@@ -2331,6 +2402,44 @@ export interface operations {
             };
         };
     };
+    read_keywords_proposal_profile_keywords_proposal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordsProposal"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
     import_identity_from_linkedin_pdf_identity_from_linkedin_pdf_post: {
         parameters: {
             query?: never;
@@ -2486,6 +2595,86 @@ export interface operations {
             };
             /** @description The profile exists already. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    read_onboarding_onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    change_onboarding_step_onboarding_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Onboarding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description A demo does not offer it: visitors share it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

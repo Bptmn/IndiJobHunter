@@ -42,8 +42,9 @@ function renderSteps(address: string, { profileExists = true, accepted = ["full_
     if (path === "/profile") return profile ? json(profile) : json({ detail: "no profile yet" }, 404);
     if (path === "/profile/keywords" && request.method === "PUT") keywords = (await request.json()).keywords;
     if (path === "/profile/keywords") return json({ keywords });
+    if (path === "/profile/keywords/proposal") return json(null);
     if (path === "/profile/keywords/generate")
-      return json({ keywords: ["dbt"], title_exclusions: ["Intern"], cost: { step: "search_keywords", model: "m" } });
+      return json({ keywords: ["dbt"], title_exclusions: ["Intern"], looking_for: "- Data platform missions", avoid: "- Reporting only" });
     if (path === "/me") return json(user());
     return json({ detail: "not here" }, 404);
   });

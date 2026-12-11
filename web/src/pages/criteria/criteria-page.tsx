@@ -75,7 +75,7 @@ function CriteriaForm({ saved }: { saved: Profile }) {
     }
     if (await form.saveTexts()) {
       // The keywords read what the user looks for and avoids: asked again if either changed.
-      proposeKeywordsAhead({ looking_for: form.draft.looking_for, avoid: form.draft.avoid ?? "" });
+      void proposeKeywordsAhead({ looking_for: form.draft.looking_for, avoid: form.draft.avoid ?? "" });
       navigate("/keywords?onboarding=1");
     } else showFirstInvalidField();
   };

@@ -17,6 +17,7 @@ import pytest
 
 from indijobhunter.config import settings as settings_module
 from indijobhunter.config.errors import ConfigError, ConfigIssue
+from indijobhunter.config.keywords import KeywordsProposal
 from indijobhunter.config.parameter_store import ProfileNotFoundError
 from indijobhunter.config.postgres_parameter_store import PostgresParameterStore
 from indijobhunter.config.profile import Profile
@@ -78,6 +79,33 @@ def test_search_keywords_belong_to_the_profile(
         store.save_search_keywords(["RAG", "rag"])
     store.save_profile(profile)  # the profile saved again keeps its keywords
     assert store.load_search_keywords() == ["RAG", "LangGraph"]
+
+
+def test_the_onboarding_step_and_the_keyword_proposal_belong_to_the_profile(
+    store: PostgresParameterStore, profile: Profile, database_url: str
+) -> None:
+    proposal = KeywordsProposal(
+        keywords=["RAG"], title_exclusions=["Stage"], looking_for="- Agents", avoid=""
+    )
+    with pytest.raises(ProfileNotFoundError):
+        store.save_onboarding_step("criteria")
+    with pytest.raises(ProfileNotFoundError):
+        store.save_keywords_proposal(proposal)
+    store.save_profile(profile)
+    # A profile saved without a step finished its onboarding, as one saved before this column.
+    assert store.load_onboarding_step() is None
+    assert store.load_keywords_proposal() is None
+    store.save_onboarding_step("keywords")
+    store.save_keywords_proposal(proposal)
+    store.save_profile(profile)  # saving the profile again keeps both
+    assert store.load_onboarding_step() == "keywords"
+    assert store.load_keywords_proposal() == proposal
+    store.save_onboarding_step(None)
+    store.save_keywords_proposal(None)
+    assert (store.load_onboarding_step(), store.load_keywords_proposal()) == (None, None)
+    # The column takes only the steps' names.
+    with psycopg.connect(database_url) as connection, pytest.raises(psycopg.errors.CheckViolation):
+        connection.execute("update app.profile set onboarding_step = 'inbox'")
 
 
 def test_the_settings_are_the_defaults_until_the_user_changes_them(

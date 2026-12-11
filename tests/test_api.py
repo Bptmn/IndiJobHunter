@@ -334,9 +334,24 @@ def test_generated_keywords_are_proposed_not_saved(
     body = response.json()
     assert body["keywords"] == ["agents IA", "RAG"]
     assert body["title_exclusions"] == ["Télévendeur"]  # never a word of a keyword
-    assert body["cost"]["cost_usd"] == pytest.approx(0.001)
+    profile = store.load_profile()
+    assert (body["looking_for"], body["avoid"]) == (profile.looking_for, profile.avoid)
     # The saved list is unchanged.
     assert store.load_search_keywords()[0] == "intelligence artificielle"
+
+
+def test_the_last_proposal_is_kept_until_the_onboarding_ends(
+    services: ApiServices, store: FileParameterStore
+) -> None:
+    client = _client(services)
+    assert client.get("/profile/keywords/proposal").json() is None
+    services.build_llm = lambda settings: _keywords_llm(["agents IA"])
+    proposed = client.post("/profile/keywords/generate").json()
+    # A reload reads it again, with no new call.
+    services.build_llm = lambda settings: ScriptedLLM({})
+    assert client.get("/profile/keywords/proposal").json() == proposed
+    assert client.put("/onboarding", json={"step": None}).status_code == 200
+    assert client.get("/profile/keywords/proposal").json() is None
 
 
 def test_a_failed_generation_is_a_bad_gateway(services: ApiServices) -> None:
@@ -796,9 +811,11 @@ def test_openapi_documents_every_route(services: ApiServices) -> None:
         "/profile",
         "/profile/keywords",
         "/profile/keywords/generate",
+        "/profile/keywords/proposal",
         "/identity/from-linkedin-pdf",
         "/settings",
         "/onboarding/own-profile",
+        "/onboarding",
         "/runs",
         "/runs/{run_id}/stop",
         "/last-run",

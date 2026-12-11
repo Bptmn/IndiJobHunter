@@ -1,4 +1,4 @@
-"""The onboarding route: the user starts from a profile of their own."""
+"""The onboarding routes: the user starts from a profile of their own, and the step they are on."""
 
 import shutil
 from pathlib import Path
@@ -146,3 +146,46 @@ def test_a_profile_once_saved_is_kept(client: TestClient, store: FileParameterSt
     again = client.post("/onboarding/own-profile", json=other, headers=HEADERS)
     assert again.status_code == 409
     assert store.load_profile().identity.name == "Sam Lee"
+
+
+def _start(client: TestClient) -> None:
+    identity = {"name": "Sam Lee", "skills": ["dbt"], "languages": ["en"]}
+    identity |= {"title": "", "summary": ""}
+    body = {"identity": identity, "countries": ["FR"], "residence_country": "FR"}
+    assert client.post("/onboarding/own-profile", json=body, headers=HEADERS).status_code == 204
+
+
+def test_the_onboarding_keeps_the_step_the_user_is_on_until_it_ends(client: TestClient) -> None:
+    def step() -> object:
+        return client.get("/onboarding", headers=HEADERS).json()["step"]
+
+    assert step() == "profile"  # no profile yet: its first step
+    _start(client)
+    assert step() == "criteria"
+    for next_step in ("keywords", "sources", "criteria", "first_run"):
+        kept = client.put("/onboarding", json={"step": next_step}, headers=HEADERS)
+        assert kept.status_code == 200
+        assert step() == next_step
+    assert client.put("/onboarding", json={"step": None}, headers=HEADERS).status_code == 200
+    assert step() is None
+
+
+def test_a_profile_saved_before_steps_were_kept_has_finished_its_onboarding(
+    client: TestClient, store: FileParameterStore
+) -> None:
+    shutil.copy(ROOT / "profiles" / "example.profile.yaml", store.profile_path)
+    assert client.get("/onboarding", headers=HEADERS).json() == {"step": None}
+
+
+def test_a_step_needs_the_profile_and_a_known_name(client: TestClient) -> None:
+    assert client.put("/onboarding", json={"step": "keywords"}, headers=HEADERS).status_code == 404
+    _start(client)
+    refused = client.put("/onboarding", json={"step": "inbox"}, headers=HEADERS)
+    assert refused.status_code == 422
+
+
+def test_a_demo_keeps_no_step(store: FileParameterStore) -> None:
+    shutil.copy(ROOT / "profiles" / "example.profile.yaml", store.profile_path)
+    client = TestClient(create_app(api_services(store, demo=True)))
+    assert client.put("/onboarding", json={"step": "criteria"}).status_code == 403
+    assert client.get("/onboarding").json() == {"step": None}

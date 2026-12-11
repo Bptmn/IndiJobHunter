@@ -56,6 +56,9 @@ function renderOn(demo: boolean, children: ReactNode, address = "/") {
     if (path === "/me") return json(user({ demo }));
     if (path === "/profile") return json({ identity: { name: "Sam Example" } });
     if (path === "/profile/keywords") return json({ keywords: ["press relations"] });
+    if (path === "/profile/keywords/proposal") return json(null);
+    // Where the first run's step is shown, as an install's onboarding reaches it.
+    if (path === "/onboarding") return json({ step: "first_run" });
     if (path === "/settings") return json(settings);
     if (path === "/models") return json({ models: [], defaults: {} });
     if (path === "/last-run") return json({ run_id: "run-1", state: "completed", started_at: now, finished_at: now, stages: [], summary: null });
@@ -94,7 +97,7 @@ const keywordProposals = () => sentRequests.filter((request) => new URL(request.
 /** What the Search criteria's "Next" asks during the onboarding: the keywords, ahead of their step. */
 function ProposeKeywordsAhead() {
   const proposeAhead = useProposeKeywordsAhead();
-  return <button onClick={() => proposeAhead({ looking_for: "AI agents", avoid: "" })}>Next</button>;
+  return <button onClick={() => void proposeAhead({ looking_for: "AI agents", avoid: "" })}>Next</button>;
 }
 
 describe("what a demo does not offer", () => {

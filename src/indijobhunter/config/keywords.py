@@ -16,6 +16,7 @@ from indijobhunter.config.loader import load_yaml_model
 
 PROFILE_SUFFIX = ".profile.yaml"
 KEYWORDS_SUFFIX = ".keywords.yaml"
+KEYWORDS_PROPOSAL_SUFFIX = ".keywords-proposal.yaml"
 MAX_KEYWORD_CHARS = 40
 # Each keyword is one search per source that takes keywords (and per place on LinkedIn), in every
 # run: the most a file holds and the interface saves, as the searches make most of a run's time
@@ -43,6 +44,23 @@ class SearchKeywordsList(StrictModel):
                 raise ValueError(f"{stripped!r} is listed twice")
             cleaned.append(stripped)
         return cleaned
+
+
+class KeywordsProposal(StrictModel):
+    """The keywords and title words the AI last proposed for the profile, kept with it until the
+    onboarding ends or a new proposal replaces them: the user adds those they want, one by one."""
+
+    keywords: list[str]
+    title_exclusions: list[str] = Field(
+        description="New words that would set an offer aside by its title, for the profile's "
+        "`title_exclusions`; none it already has, none that matches a keyword, a skill, the "
+        "profile's title or what the profile looks for."
+    )
+    looking_for: str = Field(
+        description="What the profile looked for when they were proposed: the onboarding asks "
+        "again only once it changed."
+    )
+    avoid: str = Field(description="What the profile avoided when they were proposed.")
 
 
 def keywords_path_for(profile_path: Path) -> Path:

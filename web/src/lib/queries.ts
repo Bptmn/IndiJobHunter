@@ -23,8 +23,9 @@ const keys = {
   profile: ["profile"] as const,
   keywords: ["keywords"] as const,
   keywordsProposal: ["keywords-proposal"] as const,
-  // What the profile said the user looks for and avoids when the onboarding last asked for keywords.
+  // What the profile said the user looks for and avoids when this tab last asked for keywords ahead.
   keywordsProposalReads: ["keywords-proposal-reads"] as const,
+  onboarding: ["onboarding"] as const,
   runHistory: ["run-history"] as const,
   user: ["user"] as const,
   sources: ["sources"] as const,
@@ -296,14 +297,14 @@ export function useSaveSearchKeywords() {
 }
 
 const PROPOSE_KEYWORDS = ["propose-keywords"] as const;
-// How many times the AI's suggestions were forgotten (the onboarding's end). A proposal keeps the
-// count it was asked under: one asked before the last forget lands too late to be shown.
-let proposalsForgotten = 0;
+// How many times the onboarding ended in this tab. A proposal keeps the count it was asked under:
+// one asked before the end lands too late to be shown.
+let onboardingsEnded = 0;
 
-/** One LLM call that proposes keywords from the profile; nothing is saved. Its suggestions stay
- * in the cache (`useKeywordsProposal`) until the user signs out or the onboarding ends: leaving
- * the page for another step of the onboarding and coming back finds them still there. The page
- * that asked may be gone when they arrive: they reach the cache all the same. */
+/** One LLM call that proposes keywords from the profile. The API keeps the proposal with the
+ * profile until the onboarding ends (`useKeywordsProposal` reads it), so a reload or another step
+ * finds the same suggestions; neither the keywords nor the title words are saved. The page that
+ * asked may be gone when they arrive: they reach the cache all the same. */
 export function useProposeSearchKeywords() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -311,11 +312,9 @@ export function useProposeSearchKeywords() {
     // One after the other: an earlier proposal never lands over a later one.
     scope: { id: "propose-keywords" },
     mutationFn: () => unwrap(api.POST("/profile/keywords/generate")),
-    onMutate: () => proposalsForgotten,
+    onMutate: () => onboardingsEnded,
     onSuccess: (proposal, _variables, askedUnder) => {
-      if (askedUnder !== proposalsForgotten) return; // the onboarding ended meanwhile
-      // No page may observe it yet (asked ahead, during the onboarding): kept all the same.
-      queryClient.setQueryDefaults(keys.keywordsProposal, { gcTime: Infinity });
+      if (askedUnder !== onboardingsEnded) return; // the onboarding ended meanwhile
       queryClient.setQueryData(keys.keywordsProposal, proposal);
     },
   });
@@ -325,14 +324,25 @@ export function useProposeSearchKeywords() {
 export function useLastKeywordsProposal(): { pending: boolean; error: Error | null } {
   const states = useMutationState({ filters: { mutationKey: PROPOSE_KEYWORDS }, select: (mutation) => mutation.state });
   // A proposal asked before the onboarding ended is not this page's (its count is set once it starts).
-  const last = states.filter((state) => state.context === undefined || state.context === proposalsForgotten).at(-1);
+  const last = states.filter((state) => state.context === undefined || state.context === onboardingsEnded).at(-1);
   return { pending: last?.status === "pending", error: last?.status === "error" ? last.error : null };
 }
 
 type ProposalReads = { looking_for: string; avoid: string };
 
+const sameReads = (one: ProposalReads, other: ProposalReads) =>
+  one.looking_for.trim() === other.looking_for.trim() && one.avoid.trim() === other.avoid.trim();
+
+const keywordsProposalQuery = {
+  queryKey: keys.keywordsProposal,
+  queryFn: () => unwrap(api.GET("/profile/keywords/proposal")),
+  // Only this tab changes it, and it puts each new proposal in the cache itself.
+  staleTime: Infinity,
+};
+
 /** During the onboarding, asks for the keywords ahead of their step, in the background: once the
- * profile says what the user looks for, and again when what they look for or avoid changed since,
+ * profile says what the user looks for, and again when what they look for or avoid changed since
+ * the last proposal (the one on its way, else the one the API kept, even from before a reload),
  * so that the keywords step finds its suggestions ready. Never on a demo, which proposes none:
  * its keywords step would open on a failure the user never asked for. */
 export function useProposeKeywordsAhead() {
@@ -340,11 +350,13 @@ export function useProposeKeywordsAhead() {
   const { mutate } = useProposeSearchKeywords();
   const { demo } = useContext(DemoUnavailableContext);
   return useCallback(
-    (reads: ProposalReads) => {
-      if (demo) return;
-      const last = queryClient.getQueryData<ProposalReads>(keys.keywordsProposalReads);
-      const same = last?.looking_for === reads.looking_for && last.avoid === reads.avoid;
-      if (!reads.looking_for.trim() || same) return;
+    async (reads: ProposalReads) => {
+      if (demo || !reads.looking_for.trim()) return;
+      const asked =
+        queryClient.getQueryData<ProposalReads>(keys.keywordsProposalReads) ??
+        (await queryClient.fetchQuery(keywordsProposalQuery).catch(() => null));
+      if (asked && sameReads(asked, reads)) return;
+      // No page observes it: without an endless time, the cache would drop it after a few minutes.
       queryClient.setQueryDefaults(keys.keywordsProposalReads, { gcTime: Infinity });
       queryClient.setQueryData(keys.keywordsProposalReads, reads);
       mutate();
@@ -353,25 +365,61 @@ export function useProposeKeywordsAhead() {
   );
 }
 
-/** The last keywords the AI proposed in this tab, never fetched: `useProposeSearchKeywords`
- * puts them here, and a sign-out or the onboarding's end removes them. */
+/** The last keywords the AI proposed, kept by the API until the onboarding ends; null when none. */
 export function useKeywordsProposal() {
-  return useQuery<Schemas["KeywordsProposal"]>({
-    queryKey: keys.keywordsProposal,
-    queryFn: skipToken,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  return useQuery(keywordsProposalQuery);
 }
 
-/** Forgets the AI's last keyword suggestions (the onboarding's end). */
-export function useForgetKeywordsProposal() {
+/**
+ * Where the onboarding stands: the step the user is on (`profile` until the profile exists), null
+ * once it ended. Read once, then kept up to date by the steps themselves (`useKeepOnboardingStep`),
+ * so the pages follow the step at once.
+ */
+export function useOnboarding() {
+  return useQuery({ queryKey: keys.onboarding, queryFn: () => unwrap(api.GET("/onboarding")), staleTime: Infinity });
+}
+
+export type OnboardingStep = NonNullable<Schemas["Onboarding"]["step"]>;
+
+/** The step the cache holds now, read without waiting for a screen to be told (`OnboardingGate`):
+ * a step changed just before a navigation is already there for the page it leads to. */
+export function onboardingStepNow(queryClient: QueryClient): OnboardingStep | null | undefined {
+  return queryClient.getQueryData<Schemas["Onboarding"]>(keys.onboarding)?.step;
+}
+
+/** Keeps the step the user is on, in the cache at once and in the API behind: a reload or another
+ * page brings the user back to it. A failure only means a reload lands on the step kept before. */
+export function useKeepOnboardingStep() {
   const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    // One after the other, so the last step the user reached is the one the API keeps.
+    scope: { id: "onboarding-step" },
+    mutationFn: (step: OnboardingStep) => unwrap(api.PUT("/onboarding", { body: { step } })),
+  });
+  return useCallback(
+    (step: OnboardingStep) => {
+      queryClient.setQueryData<Schemas["Onboarding"]>(keys.onboarding, { step });
+      mutate(step);
+    },
+    [queryClient, mutate],
+  );
+}
+
+/** Ends the onboarding (its first run started, or left for later): no page leads back to it, and
+ * the API forgets the keywords the AI proposed for it, as this tab does at once. */
+export function useEndOnboarding() {
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    scope: { id: "onboarding-step" },
+    mutationFn: () => unwrap(api.PUT("/onboarding", { body: { step: null } })),
+  });
   return useCallback(() => {
-    proposalsForgotten += 1;
-    queryClient.removeQueries({ queryKey: keys.keywordsProposal });
+    onboardingsEnded += 1;
+    queryClient.setQueryData<Schemas["Onboarding"]>(keys.onboarding, { step: null });
+    queryClient.setQueryData(keys.keywordsProposal, null);
     queryClient.removeQueries({ queryKey: keys.keywordsProposalReads });
-  }, [queryClient]);
+    mutate();
+  }, [queryClient, mutate]);
 }
 
 /** The runs, newest first, with their totals. */
@@ -449,7 +497,11 @@ export function useStartOwnProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (start: Schemas["OwnProfileStart"]) => expectNoContent(api.POST("/onboarding/own-profile", { body: start })),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      // The API kept the next step with the profile: the page it leads to finds it at once.
+      queryClient.setQueryData<Schemas["Onboarding"]>(keys.onboarding, { step: "criteria" });
+      return queryClient.invalidateQueries();
+    },
   });
 }
 

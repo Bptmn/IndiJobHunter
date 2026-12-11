@@ -19,6 +19,7 @@ describe("the app's session", () => {
       }
       if (!signedIn) return json({ detail: "sign-in required" }, 401);
       if (path === "/me") return json(user());
+      if (path === "/onboarding") return json({ step: null });
       return json({ detail: "not found" }, 404);
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });

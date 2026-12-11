@@ -36,7 +36,7 @@ from indijobhunter.api.services import (
     Services,
     refuse_the_daily_run_on_a_demo,
 )
-from indijobhunter.config.keywords import SearchKeywordsList
+from indijobhunter.config.keywords import KeywordsProposal, SearchKeywordsList
 from indijobhunter.config.loader import validate_config_data
 from indijobhunter.config.profile import MAX_LOOKING_FOR_CHARS, Profile
 from indijobhunter.config.settings import Settings
@@ -55,18 +55,6 @@ class SearchKeywords(BaseModel):
     """The profile's search keywords, each searched on every source that searches by keyword."""
 
     keywords: list[str]
-
-
-class KeywordsProposal(BaseModel):
-    """Keywords and title words proposed by the LLM, not saved: the user keeps those they want."""
-
-    keywords: list[str]
-    title_exclusions: list[str] = Field(
-        description="New words that would set an offer aside by its title, for the profile's "
-        "`title_exclusions`; none it already has, none that matches a keyword, a skill, the "
-        "profile's title or what the profile looks for."
-    )
-    cost: StepCost
 
 
 class LinkedinImport(BaseModel):
@@ -142,7 +130,9 @@ def replace_search_keywords(body: SearchKeywordsList, parameters: Parameters) ->
     responses=NOT_FOUND | INVALID | LLM_FAILED,
 )
 def propose_search_keywords(parameters: Parameters, services: Services) -> KeywordsProposal:
-    """Ask the LLM for keywords and title words from the profile (one call). Nothing is saved."""
+    """Ask the LLM for keywords and title words from the profile (one call). The proposal is kept
+    with the profile, in place of the last one, until the onboarding ends
+    (`GET /profile/keywords/proposal`); neither the keywords nor the title words are saved."""
     profile = parameters.load_profile()
     llm = services.build_llm(parameters.load_settings())
     # A failed call answers `502` (api/app.py).
@@ -151,11 +141,25 @@ def propose_search_keywords(parameters: Parameters, services: Services) -> Keywo
         raise HTTPException(
             502, f"no usable keyword was generated (cost ${generated.cost.cost_usd or 0.0:.4f})"
         )
-    return KeywordsProposal(
+    proposal = KeywordsProposal(
         keywords=generated.keywords,
         title_exclusions=generated.title_exclusions,
-        cost=generated.cost,
+        looking_for=profile.looking_for,
+        avoid=profile.avoid,
     )
+    parameters.save_keywords_proposal(proposal)
+    return proposal
+
+
+@router.get(
+    "/profile/keywords/proposal",
+    response_model=KeywordsProposal | None,
+    responses=NOT_FOUND | INVALID,
+)
+def read_keywords_proposal(parameters: Parameters) -> KeywordsProposal | None:
+    """The keywords and title words the AI last proposed, as `POST /profile/keywords/generate`
+    answered them; null when none is kept."""
+    return parameters.load_keywords_proposal()
 
 
 TOO_LARGE = f"the file is larger than {MAX_PDF_BYTES // 1_000_000} MB"

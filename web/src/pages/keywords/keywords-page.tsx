@@ -61,8 +61,8 @@ function KeywordsEditor() {
   const propose = useProposeSearchKeywords();
   // Asked here or by an earlier step of the onboarding.
   const last = useLastKeywordsProposal();
-  // The last suggestions, kept while the user goes to another step and back.
-  const proposal = useKeywordsProposal().data;
+  // The last suggestions, kept by the API through a reload and the other steps.
+  const proposal = useKeywordsProposal().data ?? undefined;
   const onboarding = useIsOnboarding();
   const explainIfDemo = useExplainIfDemo();
   const loaded = saved.data && profile.data;

@@ -2,7 +2,8 @@
 
 `ParameterStore` is the interface both entry points read the parameters through, one profile per
 store: `FileParameterStore` keeps the YAML files of one CLI profile
-(`profiles/<name>.profile.yaml`, the `<name>.keywords.yaml` next to it, and one settings file),
+(`profiles/<name>.profile.yaml`, the `<name>.keywords.yaml` next to it, and one settings file;
+the API on files, in the tests, adds the onboarding's step and the keyword proposal beside them),
 and `PostgresParameterStore` the parameters in the database, for the API (one user, one profile).
 Either keeps of the settings only what differs from the defaults of the code
 (`config/settings.py`).
@@ -16,14 +17,19 @@ from typing import Any, Protocol
 
 import yaml
 
+from indijobhunter.config.base import StrictModel
 from indijobhunter.config.errors import ConfigError, ConfigIssue
 from indijobhunter.config.keywords import (
+    KEYWORDS_PROPOSAL_SUFFIX,
     PROFILE_SUFFIX,
     SAVED_BY_API,
+    KeywordsProposal,
     keywords_path_for,
     load_search_keywords,
     write_search_keywords,
 )
+from indijobhunter.config.loader import load_yaml_model
+from indijobhunter.config.own_profile import OnboardingStep
 from indijobhunter.config.profile import Profile, load_profile
 from indijobhunter.config.settings import (
     Settings,
@@ -101,6 +107,22 @@ class ParameterStore(Protocol):
 
     def save_search_keywords(self, keywords: list[str]) -> None: ...
 
+    def load_onboarding_step(self) -> OnboardingStep | None:
+        """The onboarding's step the user is on, None once it ended."""
+        ...
+
+    def save_onboarding_step(self, step: OnboardingStep | None) -> None:
+        """Keep the step the user is on; None ends the onboarding."""
+        ...
+
+    def load_keywords_proposal(self) -> KeywordsProposal | None:
+        """The AI's last keyword proposal, None when none is kept."""
+        ...
+
+    def save_keywords_proposal(self, proposal: KeywordsProposal | None) -> None:
+        """Keep the AI's last keyword proposal; None forgets it."""
+        ...
+
     def load_settings(self) -> Settings:
         """The settings that apply: the defaults of the code with what the user changed."""
         ...
@@ -116,6 +138,17 @@ class ParameterStore(Protocol):
     def load_run_parameters(self) -> RunParameters:
         """Everything a run of the profile needs."""
         ...
+
+
+# Where the onboarding stands, in a file next to the profile while it goes (the API on files, in
+# the tests); the CLI never writes it.
+ONBOARDING_SUFFIX = ".onboarding.yaml"
+
+
+class OnboardingFile(StrictModel):
+    """The onboarding's file: the step the user is on."""
+
+    step: OnboardingStep
 
 
 def _dump_yaml(data: dict[str, Any]) -> str:
@@ -173,6 +206,40 @@ class FileParameterStore:
         """Write the profile's keywords file; `origin` completes its header (who wrote it)."""
         self._existing_profile_path()
         write_search_keywords(self.keywords_path, keywords, self.profile_key, origin=origin)
+
+    @property
+    def onboarding_path(self) -> Path:
+        return self.profile_path.with_name(self.profile_key + ONBOARDING_SUFFIX)
+
+    @property
+    def keywords_proposal_path(self) -> Path:
+        return self.profile_path.with_name(self.profile_key + KEYWORDS_PROPOSAL_SUFFIX)
+
+    def load_onboarding_step(self) -> OnboardingStep | None:
+        self._existing_profile_path()
+        path = self.onboarding_path
+        return load_yaml_model(path, OnboardingFile).step if path.exists() else None
+
+    def save_onboarding_step(self, step: OnboardingStep | None) -> None:
+        self._existing_profile_path()
+        if step is None:
+            self.onboarding_path.unlink(missing_ok=True)
+        else:
+            self.onboarding_path.write_text(_dump_yaml({"step": step}), encoding="utf-8")
+
+    def load_keywords_proposal(self) -> KeywordsProposal | None:
+        self._existing_profile_path()
+        path = self.keywords_proposal_path
+        return load_yaml_model(path, KeywordsProposal) if path.exists() else None
+
+    def save_keywords_proposal(self, proposal: KeywordsProposal | None) -> None:
+        self._existing_profile_path()
+        if proposal is None:
+            self.keywords_proposal_path.unlink(missing_ok=True)
+        else:
+            self.keywords_proposal_path.write_text(
+                _dump_yaml(proposal.model_dump(mode="json")), encoding="utf-8"
+            )
 
     def load_settings(self) -> Settings:
         return load_settings(self.settings_path)

@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import {
+  useEndOnboarding,
   useImportLinkedinPdf,
-  useForgetKeywordsProposal,
   useInbox,
   useKeywordsProposal,
   useLastKeywordsProposal,
@@ -107,59 +107,61 @@ describe("the queries and actions of the screens", () => {
   });
 
   it("asks for the keywords ahead once the profile says what the user looks for, and again when it changed", async () => {
-    const proposal = { keywords: ["dbt"], title_exclusions: [], cost: { step: "search_keywords", model: "m" } };
-    answerApi(() => json(proposal));
+    const proposal = { keywords: ["dbt"], title_exclusions: [], looking_for: "Data platforms", avoid: "" };
+    answerApi((request) => json(new URL(request.url).pathname === "/profile/keywords/proposal" ? null : proposal));
     const { result } = renderHook(
       () => ({ ahead: useProposeKeywordsAhead(), last: useLastKeywordsProposal(), proposal: useKeywordsProposal().data }),
       { wrapper },
     );
     const generated = () => sentRequests.filter((request) => new URL(request.url).pathname === "/profile/keywords/generate").length;
 
-    act(() => result.current.ahead({ looking_for: "", avoid: "" }));
+    await act(() => result.current.ahead({ looking_for: "", avoid: "" }));
     expect(generated()).toBe(0); // nothing to propose from yet
-    act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
+    await act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
     await waitFor(() => expect(result.current.proposal).toEqual(proposal));
     expect(result.current.last).toEqual({ pending: false, error: null });
-    act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
+    await act(() => result.current.ahead({ looking_for: "Data platforms ", avoid: "" }));
     expect(generated()).toBe(1); // the same texts: the suggestions stand
-    act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "Reporting only" }));
+    await act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "Reporting only" }));
     await waitFor(() => expect(generated()).toBe(2));
   });
 
-  it("keeps the keywords asked ahead however long the next step takes", async () => {
-    const proposal = { keywords: ["dbt"], title_exclusions: [], cost: { step: "search_keywords", model: "m" } };
-    answerApi(() => json(proposal));
-    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-    const { result } = renderHook(() => useProposeKeywordsAhead(), {
-      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
-    });
-    act(() => result.current({ looking_for: "Data platforms", avoid: "" }));
-    await waitFor(() => expect(client.getQueryData(["keywords-proposal"])).toEqual(proposal));
-    // No page observes them yet: without an endless time, the cache drops them after 5 minutes.
-    expect(client.getQueryCache().find({ queryKey: ["keywords-proposal"] })?.gcTime).toBe(Infinity);
-    expect(client.getQueryCache().find({ queryKey: ["keywords-proposal-reads"] })?.gcTime).toBe(Infinity);
+  it("asks nothing ahead when the proposal the API kept, before a reload, read the same texts", async () => {
+    const kept = { keywords: ["dbt"], title_exclusions: [], looking_for: "Data platforms", avoid: "- Reporting only" };
+    answerApi(() => json(kept));
+    const { result } = renderHook(() => ({ ahead: useProposeKeywordsAhead(), proposal: useKeywordsProposal().data }), { wrapper });
+    await act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "- Reporting only" }));
+    await waitFor(() => expect(result.current.proposal).toEqual(kept));
+    expect(sentRequests.map((request) => new URL(request.url).pathname)).not.toContain("/profile/keywords/generate");
   });
 
-  it("drops the keywords asked ahead that land once the onboarding forgot the suggestions", async () => {
-    const late = { keywords: ["late"], title_exclusions: [], cost: { step: "search_keywords", model: "m" } };
+  it("drops the keywords asked ahead that land once the onboarding ended", async () => {
+    const late = { keywords: ["late"], title_exclusions: [], looking_for: "Data platforms", avoid: "" };
     let answerLate: () => void = () => {};
-    answerApi(() => new Promise((resolve) => (answerLate = () => resolve(json(late)))));
+    answerApi((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/profile/keywords/generate") return new Promise((resolve) => (answerLate = () => resolve(json(late))));
+      if (path === "/onboarding") return json({ step: null });
+      return json(null);
+    });
     const { result } = renderHook(
-      () => ({ ahead: useProposeKeywordsAhead(), forget: useForgetKeywordsProposal(), last: useLastKeywordsProposal(), proposal: useKeywordsProposal().data }),
+      () => ({ ahead: useProposeKeywordsAhead(), end: useEndOnboarding(), last: useLastKeywordsProposal(), proposal: useKeywordsProposal().data }),
       { wrapper },
     );
-    act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
+    await act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
     await waitFor(() => expect(result.current.last.pending).toBe(true));
 
-    act(() => result.current.forget()); // the onboarding's last screen
+    act(() => result.current.end()); // the onboarding's last screen
     await act(async () => answerLate());
     await waitFor(() => expect(result.current.last).toEqual({ pending: false, error: null }));
-    expect(result.current.proposal).toBeUndefined();
+    expect(result.current.proposal).toBeNull();
+    const ended = sentRequests.find((request) => request.method === "PUT" && new URL(request.url).pathname === "/onboarding");
+    expect(await ended?.json()).toEqual({ step: null });
 
     // A proposal asked afterwards, on the Keywords page, shows as before.
-    const asked = { keywords: ["dbt"], title_exclusions: [], cost: { step: "search_keywords", model: "m" } };
+    const asked = { keywords: ["dbt"], title_exclusions: [], looking_for: "Data platforms", avoid: "" };
     answerApi(() => json(asked));
-    act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
+    await act(() => result.current.ahead({ looking_for: "Data platforms", avoid: "" }));
     await waitFor(() => expect(result.current.proposal).toEqual(asked));
   });
 
