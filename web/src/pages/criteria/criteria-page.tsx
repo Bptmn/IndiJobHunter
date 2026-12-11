@@ -49,8 +49,9 @@ function CriteriaForm({ saved }: { saved: Profile }) {
   useWarnBeforeLeaving(form.hasUnsavedText);
 
   // A run needs what the user looks for, and the home area for hybrid or onsite work: the
-  // onboarding asks for them before its next step, and a missing city shows at once, as a run
-  // would be refused for it (a saved profile may lack it, or hold one a rebuilt city table lost).
+  // onboarding asks for them before its next step, never before the user had a chance to fill
+  // them in; outside it, a missing city shows at once, as a run would be refused for it (a saved
+  // profile may lack it, or hold one a rebuilt city table lost).
   const [askedForNext, setAskedForNext] = useState(false);
   const lookingForMissing = !form.draft.looking_for?.trim();
   const homeArea = form.draft.work_mode.home_area;
@@ -60,7 +61,7 @@ function CriteriaForm({ saved }: { saved: Profile }) {
   const field = (path: string) => {
     const shown = form.field(path);
     if (askedForNext && path === "looking_for" && lookingForMissing) return { ...shown, errors: [...shown.errors, messages.lookingFor.required] };
-    if (path === "work_mode.home_area" && homeAreaMissing) return { ...shown, errors: [...shown.errors, messages.workMode.homeAreaRequired] };
+    if (path === "work_mode.home_area" && homeAreaMissing && (askedForNext || !onboarding)) return { ...shown, errors: [...shown.errors, messages.workMode.homeAreaRequired] };
     return shown;
   };
   const unplaced = form.issues.filter((issue) => !PLACED_FIELDS.some((path) => isIn(issue.field, path)));

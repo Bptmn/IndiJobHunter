@@ -10,7 +10,7 @@ from sign_in import sign_in_headers
 
 from indijobhunter.api import create_app
 from indijobhunter.config.parameter_store import FileParameterStore
-from indijobhunter.domain.items import ContractType
+from indijobhunter.domain.items import ContractType, RemotePolicy
 
 ROOT = Path(__file__).parent.parent
 HEADERS = sign_in_headers()
@@ -70,6 +70,8 @@ def test_an_own_profile_takes_the_users_identity_and_countries_on_the_defaults(
     assert profile.looking_for == ""  # said next, on the Search criteria page
     assert profile.contract_types == [ContractType.FREELANCE]
     assert profile.title_exclusions == []
+    # Full remote alone: hybrid would ask for the home city before the user chose it.
+    assert profile.work_mode.accepted == [RemotePolicy.FULL_REMOTE]
     assert profile.work_mode.countries == ["BE", "FR"]
     assert profile.work_mode.residence_country == "BE"
     assert store.load_search_keywords() is None

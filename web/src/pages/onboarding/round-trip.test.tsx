@@ -127,10 +127,11 @@ describe("the onboarding's steps, back and forth", () => {
   it("asks for the home area before the next step when the user accepts hybrid work", async () => {
     renderSteps("/criteria?onboarding=1", { accepted: ["full_remote", "hybrid"] });
     await avoidField();
-    // Shown at once, as a run would be refused without it.
-    expect(screen.getByText(messages.workMode.homeAreaRequired)).toBeTruthy();
+    // Not before the user had a chance to choose it.
+    expect(screen.queryByText(messages.workMode.homeAreaRequired)).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: text.next })[0]!);
 
+    expect(await screen.findByText(messages.workMode.homeAreaRequired)).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/criteria"));
   });
 
