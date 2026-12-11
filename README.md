@@ -93,7 +93,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`, then import your LinkedIn profile or fill it in. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
 
 > [!TIP]
-> Without a proxy, it works best on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a datacenter's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
+> No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites, Upwork among them, refuse a datacenter's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).
 
 ## 🔒 Security
 
@@ -125,4 +125,4 @@ Start with the guide; the other pages are exhaustive on purpose, for the AI agen
 
 ## 📝 Disclaimer
 
-The sources read what job sites show their visitors, with pauses between requests, imitating a browser where a site refuses other clients (Upwork). Some sites' terms, LinkedIn's among them, forbid automated collection. A personal, non-commercial tool: whoever runs it answers for its use ([sources](docs/sources.md)).
+The sources read what job sites show visitors, with pauses between requests, imitating a browser where a site refuses other clients (Upwork). Some sites' terms forbid automated collection, LinkedIn's among them; the sources read them anyway. A personal, non-commercial tool: whoever runs it answers for its use ([sources](docs/sources.md)).

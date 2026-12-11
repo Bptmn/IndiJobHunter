@@ -7,7 +7,7 @@ How to run the whole app, the web interface, the API and its Postgres database, 
 - **Docker with Compose 2.24 or later**: Docker Desktop or Colima on a laptop, Docker Engine on a Linux server.
 - **Git and a clone of this repository**, or of a fork when you change the code ([below](#making-it-yours)).
 - **An [OpenRouter](https://openrouter.ai) key**, which pays for the models.
-- **On a server**: a domain pointing at it, and a reverse proxy that serves it with HTTPS ([Dokploy](https://dokploy.com)'s, Caddy, nginx...). A residential proxy is advised there too, as some sites refuse a datacenter's address ([`HTTP_PROXY`](#the-variables)); on a laptop, whose home address the sites serve, the app works best without one.
+- **On a server**: a domain pointing at it, and a reverse proxy that serves it with HTTPS ([Dokploy](https://dokploy.com)'s, Caddy, nginx...). A residential proxy is advised there too, as some sites refuse a datacenter's address ([`HTTP_PROXY`](#the-variables)); on a laptop, whose home address the sites serve, none is needed.
 - Optional: [Resend](https://resend.com) (the morning report), [LangSmith](https://smith.langchain.com) (traces) and a session of your LinkedIn account (the signed-in search).
 
 ## What it runs
