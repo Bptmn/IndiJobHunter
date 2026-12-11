@@ -42,10 +42,11 @@ const detail = {
 const logo = "data:image/svg+xml;base64,PHN2Zy8+";
 const sources = ["codeur", "collective", "free_work"].map((name) => ({ name, display_name: name, logo, logo_on_dark: null }));
 
-function renderWithApi(children: ReactNode, offer: object = detail) {
+function renderWithApi(children: ReactNode, offer: object = detail, demo = false) {
   answerApi(async (request) => {
     const path = new URL(request.url).pathname;
     if (path === "/offers/offer-1") return json(offer);
+    if (path === "/me") return json({ version: "0.0.0", demo });
     if (path === "/sources") return json(sources);
     if (path.endsWith("/tracking")) return json({ ...(await request.json()), updated_at: published });
     if (path.endsWith("/archived")) {
@@ -170,6 +171,22 @@ describe("the duration", () => {
 
     expect(await screen.findByText("1 to 3 months")).toBeTruthy();
     expect(screen.queryByText(messages.offers.durations.intermediate)).toBeNull();
+  });
+});
+
+describe("the score's detail", () => {
+  const scored = { ...detail, offer: { ...detail.offer, score: { score: 72, criteria: [{ criterion_id: "work_fit", weight: 1, rating: 8, explanation: "Work you look for." }] } } };
+
+  it("is folded on an install of one's own", async () => {
+    renderWithApi(<OfferDetail offerId="offer-1" onBack={() => {}} onDecided={() => {}} />, scored);
+    const summaryLine = await screen.findByText(messages.offers.scoreDetail);
+    expect(summaryLine.closest("details")?.open).toBe(false);
+  });
+
+  it("is open on a demo, where a visitor came to see how an offer is scored", async () => {
+    renderWithApi(<OfferDetail offerId="offer-1" onBack={() => {}} onDecided={() => {}} />, scored, true);
+    const summaryLine = await screen.findByText(messages.offers.scoreDetail);
+    await waitFor(() => expect(summaryLine.closest("details")?.open).toBe(true));
   });
 });
 

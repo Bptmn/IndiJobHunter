@@ -28,7 +28,7 @@ import { useMessages } from "@/i18n";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
-import { useOffer, useSaveArchived, useSaveNote, useSaveTracking } from "@/lib/queries";
+import { useOffer, useSaveArchived, useSaveNote, useSaveTracking, useUser } from "@/lib/queries";
 import { DISMISSAL_REASONS, type DismissalReason, type TrackingStatus } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +55,7 @@ export function OfferDetail({
   const saveTracking = useSaveTracking();
   const saveArchived = useSaveArchived();
   const demoLink = useDemoLinkHandlers();
+  const demo = useUser().data?.demo ?? false;
   // The note saves apart, so its failure shows under it only, not as a decision's; the two share
   // one queue (the mutation's scope), so a note then a status still arrive in that order, and a note
   // saved while a decision is on its way keeps that decision's status.
@@ -271,7 +272,9 @@ export function OfferDetail({
           )}
         </div>
 
-        <details className="group border-t border-muted pt-2">
+        {/* Open on a demo, where a visitor came to see how an offer is scored; keyed by the offer, so
+            each one opens as it should rather than as the last one was left. */}
+        <details key={offerId} open={demo || undefined} className="group border-t border-muted pt-2">
           <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 font-semibold text-brand [&::-webkit-details-marker]:hidden">
             {text.scoreDetail}
             <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
