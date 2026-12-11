@@ -87,7 +87,7 @@ src/indijobhunter/
               (requests, sign-in attempts and body sizes), same_origin.py (writes from the
               interface's own page only), data_reset.py (starting again from zero), offer_deletion.py (deleting
               offers with what memory knows of them), trace_links.py, demo.py (a demo instance:
-              its daily reset) and demo_data.py (its synthetic data)
+              its hourly reset) and demo_data.py (its synthetic data)
   evals/      model benchmark only (sample from the sources, comparison with a reference model;
               no labelled dataset, no LangSmith experiment)
   dedup.py    exact keys and similar-title matching

@@ -215,9 +215,14 @@ class InboxOffer(BaseModel):
     monthly_pay_currency: str | None = None
     monthly_pay_per_day_min: float | None = None
     monthly_pay_per_day_max: float | None = None
+    # How long the mission lasts in the site's or the offer's own words, its longest figure in
+    # months, and its bucket, stated by its source or read in its text; None when unknown. The
+    # interface shows the words in the offer's language only (`formatDuration`).
     duration: str | None
-    # How long the mission lasts, stated by its source or read in its text; None when unknown.
+    duration_months: float | None = None
     mission_duration: MissionDuration | None = None
+    # The language the offer is written in (ISO 639-1), read in its text, else its source's.
+    language: str | None = None
     remote_policy: RemotePolicy | None
     # Codes of the countries or regions a remote offer limits candidates to (`domain/places.py`).
     remote_regions: list[str] = Field(default_factory=list)
@@ -268,7 +273,9 @@ class InboxOffer(BaseModel):
             hourly_rate_currency=extracted.hourly_rate_currency if extracted else None,
             **_budget_and_monthly_pay(offer),
             duration=extracted.duration_text if extracted else None,
+            duration_months=extracted.duration_months if extracted else None,
             mission_duration=(extracted.duration if extracted else None) or facts.duration,
+            language=(extracted.language if extracted else None) or facts.language,
             remote_policy=remote_policy,
             remote_regions=work_mode.remote_regions if work_mode else [],
             location=extracted.location_text if extracted else facts.locality,

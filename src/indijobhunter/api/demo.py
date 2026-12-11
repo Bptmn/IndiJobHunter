@@ -1,9 +1,9 @@
-"""The demo mode: the app opened to anyone, on synthetic data written again every day
+"""The demo mode: the app opened to anyone, on synthetic data written again every hour
 (docs/deployment.md, "A demo instance").
 
 With `INDIJOBHUNTER_DEMO=true`, the API serves every route without a session, so a visitor lands
 on a full inbox, and it replaces whatever its database holds with the demo's data
-(api/demo_data.py) at its start, then once a day. Every visitor shares it, so the routes that
+(api/demo_data.py) at its start, then every hour. Every visitor shares it, so the routes that
 would delete it for all refuse on a demo (`refuse_on_a_demo` in api/services.py), as does
 switching the daily run on. A demo holds nothing to protect, so it refuses to start with any key
 or session in its environment: no model key (a run, keyword generation and the LinkedIn import
@@ -14,7 +14,7 @@ install switched to a demo by mistake keeps its data.
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 import psycopg
 
@@ -26,7 +26,7 @@ from indijobhunter.api.demo_data import (
     DEMO_PROFILE,
     demo_runs,
 )
-from indijobhunter.api.periodic_check import PeriodicCheck, now_utc
+from indijobhunter.api.periodic_check import PeriodicCheck
 from indijobhunter.config.postgres_parameter_store import PROFILE_KEY, PostgresParameterStore
 from indijobhunter.memory import Memory
 from indijobhunter.memory_backends import open_postgres_store
@@ -46,7 +46,9 @@ SECRETS_A_DEMO_REFUSES = (
     "RESEND_API_KEY",
     "LANGSMITH_API_KEY",
 )
-CHECK_INTERVAL_SECONDS = 3600.0
+# Every visitor shares a demo, so what one of them writes (a profile renamed, a note) stays for the
+# others only until the next reset.
+RESET_INTERVAL_SECONDS = 3600.0
 # Where a demo marks the database as its own, in the memory store beside the profile's memory,
 # which no other part reads: written first at each reset, so a reset cut short still leaves it.
 DEMO_MARK = (("demo",), "written")
@@ -124,37 +126,27 @@ def reset_demo(database_url: str) -> None:
 
 
 class DemoReset(PeriodicCheck):
-    """Writes the demo's data again at the API's start, then once a day: what visitors changed
+    """Writes the demo's data again at the API's start, then every hour: what visitors changed
     goes, and the offers look fresh again."""
 
     thread_name = "demo-reset"
 
     def __init__(
-        self,
-        reset: Callable[[], None],
-        # The day it last reset, in UTC: a demo has no user whose day it would follow.
-        today: Callable[[], date] = lambda: now_utc().date(),
-        check_interval: float = CHECK_INTERVAL_SECONDS,
+        self, reset: Callable[[], None], reset_interval: float = RESET_INTERVAL_SECONDS
     ) -> None:
         self._reset = reset
-        self._today = today
-        self._done_on: date | None = None
-        super().__init__(check_interval)
+        super().__init__(reset_interval)
 
     def check(self) -> bool:
-        return self.reset_if_due()
+        return self.write_demo_data_again()
 
-    def reset_if_due(self) -> bool:
-        """Reset if not done today; a failed reset is tried again at the next check. True when it
-        reset."""
-        today = self._today()
-        if self._done_on == today:
-            return False
+    def write_demo_data_again(self) -> bool:
+        """Reset; a failed reset is logged and tried again at the next check, an hour later. True
+        when it reset."""
         try:
             self._reset()
         except Exception:
             logger.exception("the demo's data could not be written again")
             return False
-        self._done_on = today
         logger.info("the demo's data was written again")
         return True

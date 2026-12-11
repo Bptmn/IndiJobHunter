@@ -1,9 +1,9 @@
-"""The demo mode (docs/deployment.md, "A demo instance"): when it is on, what it refuses, its daily
+"""The demo mode (docs/deployment.md, "A demo instance"): when it is on, what it refuses, its hourly
 reset, its synthetic data and the routes it opens without a session (the data written to the
 database is checked in test_demo_database)."""
 
 import shutil
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -27,7 +27,7 @@ from indijobhunter.api.demo_data import (
     demo_runs,
 )
 from indijobhunter.config.parameter_store import FileParameterStore
-from indijobhunter.domain.output import OfferStatus
+from indijobhunter.domain.output import OfferStatus, QualifiedOffer
 
 ROOT = Path(__file__).parent.parent
 # The example profile and settings, only read.
@@ -56,15 +56,13 @@ def test_a_demo_names_every_key_or_session_its_environment_holds() -> None:
     assert secrets_set({"INDIJOBHUNTER_APP_PASSWORD": "a-password-of-the-app"}) == []
 
 
-def test_the_demo_is_written_again_once_a_day() -> None:
-    resets: list[date] = []
-    today = date(2026, 12, 9)
-    reset = DemoReset(lambda: resets.append(today), today=lambda: today)
-    assert reset.reset_if_due() is True
-    assert reset.reset_if_due() is False  # done for today
-    today = date(2026, 12, 10)
-    assert reset.reset_if_due() is True
-    assert resets == [date(2026, 12, 9), date(2026, 12, 10)]
+def test_the_demo_is_written_again_at_every_check_an_hour_apart() -> None:
+    resets: list[int] = []
+    reset = DemoReset(lambda: resets.append(1))
+    assert reset._check_interval == 3600
+    assert reset.check() is True
+    assert reset.check() is True
+    assert len(resets) == 2
 
 
 def test_a_failed_reset_is_tried_again_at_the_next_check_and_never_stops_the_thread() -> None:
@@ -75,10 +73,10 @@ def test_a_failed_reset_is_tried_again_at_the_next_check_and_never_stops_the_thr
         if len(calls) == 1:
             raise ConnectionError("database down")
 
-    demo = DemoReset(reset, today=lambda: date(2026, 12, 9))
+    demo = DemoReset(reset)
     demo._stopped.set()  # one pass of the thread's loop, then it returns
     demo._check_until_stopped()  # the error is logged, not raised
-    assert demo.reset_if_due() is True
+    assert demo.check() is True
     assert len(calls) == 2
 
 
@@ -113,6 +111,54 @@ def test_the_latest_run_of_a_reset_just_after_midnight_still_ended_today() -> No
     assert latest.finished_at >= midnight
     later = demo_runs(midnight + timedelta(hours=9))[-1].summary
     assert later.finished_at == midnight + timedelta(hours=9, minutes=-15)
+
+
+def test_the_demo_s_runs_differ_in_length_cost_and_time_of_day() -> None:
+    summaries = [run.summary for run in demo_runs(datetime.now(UTC))]
+    lengths = {summary.finished_at - summary.started_at for summary in summaries}
+    costs = {summary.total_cost_usd for summary in summaries}
+    assert len(lengths) == len(costs) == len(summaries)
+    # The latest run's time follows the reset's; the older ones each keep their own.
+    assert summaries[0].finished_at.time() != summaries[1].finished_at.time()
+    for summary in summaries:
+        # Within a real run's range (docs/README.md, "A run in numbers").
+        length = summary.finished_at - summary.started_at
+        assert timedelta(minutes=5) <= length <= timedelta(minutes=15)
+        assert 0.05 <= summary.total_cost_usd <= 0.09
+
+
+@pytest.mark.parametrize(("hour", "minute"), [(0, 5), (1, 0), (12, 0), (23, 30)])
+def test_the_demo_s_runs_end_one_a_day_over_the_last_three_days(hour: int, minute: int) -> None:
+    """Whatever the hour of the reset, History shows a run two days ago, one yesterday and one
+    today."""
+    today = datetime.now(UTC).date()
+    now = datetime.combine(today, time(hour, minute), tzinfo=UTC)
+    days = [run.summary.finished_at.date() for run in demo_runs(now)]
+    assert days == [today - timedelta(days=2), today - timedelta(days=1), today]
+
+
+def test_english_offers_lead_the_offers_to_review() -> None:
+    """An international visitor meets English first: the inbox lists the best score first."""
+    decided = {decision.native_id for decision in DEMO_DECISIONS}
+    to_review = sorted(
+        (
+            o
+            for run in demo_runs(datetime.now(UTC))
+            for o in run.offers
+            if o.candidate.native_id not in decided
+        ),
+        key=lambda offer: -_score(offer),
+    )
+    leading = [offer.candidate.facts.language for offer in to_review[:4]]
+    assert leading == ["en"] * 4
+    assert _score(to_review[3]) > _score(to_review[4]), (
+        "no tie with the first offer in another language"
+    )
+
+
+def _score(offer: QualifiedOffer) -> int:
+    assert offer.score is not None
+    return offer.score.score
 
 
 def test_the_demo_s_person_is_the_example_profile_s() -> None:

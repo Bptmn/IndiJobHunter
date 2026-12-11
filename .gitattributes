@@ -1,2 +1,5 @@
 # Shell scripts keep Unix line ends, also in a clone made on Windows and run through WSL.
 *.sh text eol=lf
+
+# GitHub counts security-headers.inc, an nginx include, as BitBake without this.
+*.inc linguist-language=Nginx

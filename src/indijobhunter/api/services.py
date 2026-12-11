@@ -58,7 +58,7 @@ class ApiServices:
     leave out the optional ones they do not exercise.
 
     `demo` opens every route without a session, for a demo instance (api/demo.py), whose
-    `demo_reset` writes its synthetic data again at start and every day.
+    `demo_reset` writes its synthetic data again at start and every hour.
     """
 
     password: AppPassword
@@ -116,7 +116,7 @@ DEMO_REFUSAL_TEXT = (
 async def refuse_on_a_demo(services: Services) -> None:
     """Refuses, on a demo, a route that would delete what every visitor shares: its offers, or
     everything it holds. The interface explains instead of calling it; this keeps a direct call
-    from emptying the demo for everyone until its daily reset (api/demo.py)."""
+    from emptying the demo for everyone until its hourly reset (api/demo.py)."""
     if services.demo:
         raise HTTPException(403, DEMO_REFUSAL_TEXT)
 

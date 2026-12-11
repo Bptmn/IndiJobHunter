@@ -1,7 +1,7 @@
 """The FastAPI application: routers, error responses, the session every route but signing in and
 out requires, writes from the interface's own page only, the security headers, and while the
 application is up, its background tasks: the daily-run scheduler, the morning health report,
-the offers' retention and, on a demo, its daily reset. At start, it takes up the runs a restart
+the offers' retention and, on a demo, its hourly reset. At start, it takes up the runs a restart
 cut short; before it stops, it pauses the runs going, for the next process to take them up
 (docs/api.md, "Restarts")."""
 

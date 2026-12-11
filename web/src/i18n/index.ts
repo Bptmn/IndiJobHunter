@@ -81,3 +81,8 @@ export function currentMessages(): Messages {
 export function currentLocale(): string {
   return LOCALES[current];
 }
+
+/** The interface's language, for the helpers called while a component renders. */
+export function currentLanguage(): Language {
+  return current;
+}

@@ -2606,6 +2606,17 @@
             ],
             "title": "Duration"
           },
+          "duration_months": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Months"
+          },
           "mission_duration": {
             "anyOf": [
               {
@@ -2615,6 +2626,17 @@
                 "type": "null"
               }
             ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "remote_policy": {
             "anyOf": [
@@ -4852,7 +4874,7 @@
           "demo": {
             "type": "boolean",
             "title": "Demo",
-            "description": "A demo instance: open to anyone without signing in, on synthetic data written again every day, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.",
+            "description": "A demo instance: open to anyone without signing in, on synthetic data written again every hour, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.",
             "default": false
           }
         },

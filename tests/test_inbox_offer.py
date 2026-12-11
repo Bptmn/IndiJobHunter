@@ -167,3 +167,30 @@ def test_an_offer_stored_before_the_extraction_read_a_budget_shows_its_source_s(
         update={"extracted": offer.extracted.model_copy(update={"budget_max": None})}
     )
     assert InboxOffer.of(stored, "to_review").budget_max == 1500
+
+
+def test_the_duration_s_longest_figure_and_the_offer_s_language_reach_the_inbox() -> None:
+    """The interface shows the duration in the offer's own words only when the offer is in its
+    language, else the longest figure in its own (`formatDuration`)."""
+    offer = _offer(
+        SourceFacts(language="en"),
+        ExtractedOffer(
+            duration_text="6 mois renouvelables",
+            duration_months=6,
+            language="fr",
+            work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN),
+        ),
+    )
+    inbox_offer = InboxOffer.of(offer, "to_review")
+    assert (inbox_offer.duration, inbox_offer.duration_months) == ("6 mois renouvelables", 6)
+    assert inbox_offer.language == "fr"
+
+
+def test_an_offer_without_extraction_takes_its_source_s_language() -> None:
+    offer = _offer(
+        SourceFacts(language="de"),
+        ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN)),
+    ).model_copy(update={"extracted": None})
+    inbox_offer = InboxOffer.of(offer, "to_review")
+    assert inbox_offer.language == "de"
+    assert inbox_offer.duration_months is None

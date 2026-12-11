@@ -13,7 +13,7 @@
 
 A self-hosted agent that reads job boards, drops the offers you would never take and scores the rest against your LinkedIn profile, for a few cents a day.
 
-[Guide →](docs/README.md) · [Website](https://indijobhunter.bvelabs.dev/) · [Live demo](https://demo.indijobhunter.bvelabs.dev/) · [Features](#-features) · [Sources](#-current-sources) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Security](#-security) · [Documentation](#-documentation)
+[Guide →](docs/README.md) · [Website](https://indijobhunter.bvelabs.dev/) · [Live demo](https://demo.indijobhunter.bvelabs.dev/) · [Features](#-features) · [Sources](#-current-sources) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [Security](#-security) · [Documentation](#-documentation) · [Author](#-author)
 
 </div>
 
@@ -46,7 +46,7 @@ Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; 
 | <img src="src/indijobhunter/sources/logos/himalayas.png" width="20" alt=""> | Himalayas | Remote jobs from companies worldwide |
 | <img src="src/indijobhunter/sources/logos/codeur.png" width="20" alt=""> | Codeur.com | Small projects posted by French clients |
 
-Each can be switched off or tuned on the Sources page; a new one is a module of its own ([add a source](docs/sources.md#add-a-source)).
+Each can be switched off or tuned on the Sources page; a new one is a module of its own ([add a source](docs/sources.md#add-a-source)). IndiJobHunter is not affiliated with any of them.
 
 ## 🧭 How it works
 
@@ -126,3 +126,11 @@ Start with the guide; the other pages are exhaustive on purpose, for the AI agen
 ## 📝 Disclaimer
 
 The sources read what job sites show visitors, with pauses between requests, imitating a browser where a site refuses other clients (Upwork). Some sites' terms forbid automated collection, LinkedIn's among them; the sources read them anyway. A personal, non-commercial tool: whoever runs it answers for its use ([sources](docs/sources.md)).
+
+## 👋 Author
+
+**Baptiste Veyrard**, freelance AI engineer: LLM agents and workflows, from the first prototype to production.
+
+I built IndiJobHunter with [Claude Code](https://claude.com/claude-code) used as a team of coding agents (hence the `claude/…` branches and [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) at the root), framed by written rules, CI on every change, over 2,000 tests and a [model benchmark](docs/models-and-costs.md#model-benchmark) ([how](docs/agents.md)).
+
+Available for freelance LLM and automation projects: [contact me on LinkedIn](https://www.linkedin.com/in/baptiste-veyrard-6315a5a0/) · [GitHub](https://github.com/Bptmn)

@@ -968,7 +968,11 @@ export interface components {
             monthly_pay_per_day_max?: number | null;
             /** Duration */
             duration: string | null;
+            /** Duration Months */
+            duration_months?: number | null;
             mission_duration?: components["schemas"]["MissionDuration"] | null;
+            /** Language */
+            language?: string | null;
             remote_policy: components["schemas"]["RemotePolicy"] | null;
             /** Remote Regions */
             remote_regions?: string[];
@@ -1965,7 +1969,7 @@ export interface components {
             version: string;
             /**
              * Demo
-             * @description A demo instance: open to anyone without signing in, on synthetic data written again every day, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.
+             * @description A demo instance: open to anyone without signing in, on synthetic data written again every hour, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.
              * @default false
              */
             demo: boolean;

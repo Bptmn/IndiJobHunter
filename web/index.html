@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>IndiJobHunter</title>
+    <title>IndiJobHunter: freelance missions, sorted for you</title>
     <meta
       name="description"
       content="IndiJobHunter reads freelance-mission boards every day, drops what your profile rules out and scores the rest out of 100, with the reasons."
@@ -18,7 +18,11 @@
       property="og:description"
       content="Reads freelance-mission boards every day, drops what your profile rules out and scores the rest out of 100, with the reasons."
     />
-    <meta name="twitter:card" content="summary" />
+    <!-- The same page for every install, so the shared card's image is the project site's, at an
+         absolute address as crawlers need, and no og:url names one host. -->
+    <meta property="og:image" content="https://indijobhunter.bvelabs.dev/social-preview.png" />
+    <meta property="og:image:alt" content="IndiJobHunter: freelance missions, sorted for you, beside an inbox of scored offers" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script src="/page-init.js"></script>
   </head>
   <body>
