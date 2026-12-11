@@ -111,7 +111,7 @@
       </div>
     </div>
     <div class="source-strip">
-      <p class="small muted"><strong>Every keyword, on every source</strong> that takes keywords, from where the last run stopped</p>
+      <p class="small muted"><strong>Every keyword, on every source</strong> that takes keywords, picking up where the last run left off</p>
       <ul>
         <li class="source-chip"><img src="logos/linkedin.svg" alt="" width="28" height="28">LinkedIn</li>
         <li class="source-chip"><img src="logos/upwork.png" alt="" width="28" height="28">Upwork</li>
@@ -129,7 +129,7 @@
   <section class="showcase" aria-labelledby="interface">
     <div class="showcase-text">
       <p class="eyebrow">The interface</p>
-      <h2 id="interface" class="heading">Open the inbox, the best come first</h2>
+      <h2 id="interface" class="heading">Open the inbox: the best offers come first</h2>
       <ol>
         <li><span class="score score-high" aria-hidden="true">1</span><span><strong>The offers to review</strong>, best score first, with their filters.</span></li>
         <li><span class="score score-high" aria-hidden="true">2</span><span><strong>A score explained</strong>, criterion by criterion, each with its reason.</span></li>
@@ -157,7 +157,7 @@
       <li class="card feature">
         <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
         <h3>Every keyword, on every source</h3>
-        <p class="muted">Each keyword is searched on its own, from where the last run stopped.</p>
+        <p class="muted">Each keyword is searched on its own, picking up where the last run left off.</p>
       </li>
       <li class="card feature">
         <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
@@ -191,8 +191,8 @@
       </li>
       <li class="card feature">
         <span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.5 3.5 2 5 5.5 5.5C14 9 12.5 10.5 12 14c-.5-3.5-2-5-5.5-5.5C10 8 11.5 6.5 12 3Z"/><path d="M19 14c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3Z"/></svg></span>
-        <h3>Code and AI, each on its share</h3>
-        <p class="muted">Code applies your rules; AI reads and rates what only the text tells.</p>
+        <h3>Code and AI, each doing what it does best</h3>
+        <p class="muted">Code applies your rules; AI reads and rates what only the offer's text says.</p>
       </li>
     </ul>
   </section>
@@ -209,14 +209,14 @@
         <span class="step-number" aria-hidden="true">1</span>
         <div class="step-body">
           <p><strong>Learn from your triage</strong> <code class="node">summarize_triage</code></p>
-          <p class="muted">A model sums up what you recently kept and dismissed, a hint for the score.</p>
+          <p class="muted">A model sums up what you recently kept and dismissed, a hint for scoring.</p>
         </div>
       </li>
       <li class="step">
         <span class="step-number" aria-hidden="true">2</span>
         <div class="step-body">
           <p><strong>Plan</strong> <code class="node">plan_collection</code></p>
-          <p class="muted">Memory gives where each source restarts.</p>
+          <p class="muted">Memory tells each source where to pick up.</p>
         </div>
       </li>
       <li class="step">
@@ -230,7 +230,7 @@
         <span class="step-number" aria-hidden="true">4</span>
         <div class="step-body">
           <p><strong>Filter for free</strong> <code class="node">pre_filter_offers</code></p>
-          <p class="muted">Offers already seen and duplicates go, then what your rules exclude on what the sources state.</p>
+          <p class="muted">Offers already seen and duplicates are dropped, then those your rules exclude from what the sources state.</p>
         </div>
       </li>
       <li class="step">
@@ -249,7 +249,7 @@
         <span class="step-number" aria-hidden="true">6</span>
         <div class="step-body">
           <p><strong>Emit</strong> <code class="node">emit_and_commit</code></p>
-          <p class="muted">The result goes to the outputs, then memory records what was seen.</p>
+          <p class="muted">The results go to the outputs, then memory records what was seen.</p>
         </div>
       </li>
     </ol>
@@ -258,7 +258,7 @@
   <section class="section" aria-labelledby="share-title">
     <div class="section-intro">
       <p class="eyebrow">Code and AI</p>
-      <h2 id="share-title" class="heading">Each on its share, each completing the other</h2>
+      <h2 id="share-title" class="heading">Each doing its part, each completing the other</h2>
     </div>
     <div class="grid-2">
       <div class="card share share-code">
@@ -274,7 +274,7 @@
         <h3><span class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.5 3.5 2 5 5.5 5.5C14 9 12.5 10.5 12 14c-.5-3.5-2-5-5.5-5.5C10 8 11.5 6.5 12 3Z"/><path d="M19 14c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3Z"/></svg></span>AI reads</h3>
         <ul>
           <li>Rates whether an offer is the kind of work you look for.</li>
-          <li>Reads the facts only the text gives: work mode, rate, duration.</li>
+          <li>Reads the facts only the offer's text says: work mode, rate, duration.</li>
           <li>Rates each criterion, with its reason.</li>
           <li>Sums up your triage, a hint for the next scores.</li>
         </ul>
@@ -295,10 +295,10 @@
       <p class="lead">Each can be switched off or tuned from the interface; a new one is a module of its own.</p>
     </div>
     <ul class="grid-4">
-      <li class="card source"><img src="logos/linkedin.svg" alt="" width="40" height="40"><h3>LinkedIn</h3><p class="small muted">The largest job board, every trade</p></li>
+      <li class="card source"><img src="logos/linkedin.svg" alt="" width="40" height="40"><h3>LinkedIn</h3><p class="small muted">The largest job board, across every trade</p></li>
       <li class="card source"><img src="logos/upwork.png" alt="" width="40" height="40"><h3>Upwork</h3><p class="small muted">The worldwide marketplace of freelance gigs</p></li>
-      <li class="card source"><img src="logos/welcome_to_the_jungle.svg" alt="" width="40" height="40"><h3>Welcome to the Jungle</h3><p class="small muted">A French job board, some freelance offers</p></li>
-      <li class="card source"><img src="logos/free_work.svg" alt="" width="40" height="40"><h3>Free-Work</h3><p class="small muted">The large French board of IT freelance missions</p></li>
+      <li class="card source"><img src="logos/welcome_to_the_jungle.svg" alt="" width="40" height="40"><h3>Welcome to the Jungle</h3><p class="small muted">A French job board, with some freelance offers</p></li>
+      <li class="card source"><img src="logos/free_work.svg" alt="" width="40" height="40"><h3>Free-Work</h3><p class="small muted">France's large board for IT freelance missions</p></li>
       <li class="card source"><picture><source srcset="logos/collective-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="logos/collective.svg" alt="" width="40" height="40"></picture><h3>Collective.work</h3><p class="small muted">French freelance missions, often with their daily rate</p></li>
       <li class="card source"><img src="logos/freelancermap.png" alt="" width="40" height="40"><h3>freelancermap</h3><p class="small muted">IT contract projects of the German-speaking market</p></li>
       <li class="card source"><img src="logos/himalayas.png" alt="" width="40" height="40"><h3>Himalayas</h3><p class="small muted">Remote jobs from companies worldwide</p></li>
@@ -329,7 +329,7 @@
     <div class="tiers">
       <div class="tier"><code class="node">web</code><h3>The interface</h3><p class="small muted">React behind nginx, the only published port.</p></div>
       <div class="tier-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-      <div class="tier tier-api"><code class="node">api</code><h3>The API and the run</h3><p class="small">FastAPI for one user, behind the app's password; it runs the graph and applies its schema.</p></div>
+      <div class="tier tier-api"><code class="node">api</code><h3>The API and the run</h3><p class="small">FastAPI for one user, behind the app's password; it runs the graph and sets up its database schema.</p></div>
       <div class="tier-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
       <div class="tier"><code class="node">db</code><h3>Postgres</h3><p class="small muted">Offers, settings, memory and the runs' checkpoints.</p></div>
     </div>

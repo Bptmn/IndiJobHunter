@@ -15,7 +15,7 @@ Test fixtures in the repository are synthetic: no real offer, company or person.
 
 ## What leaves your machine
 
-**To OpenRouter's catalog**, nothing of the user's: the API reads its public list of models, at most once a day and without a key, for the Settings page.
+**To OpenRouter's catalogue**, nothing of the user's: the API reads its public list of models, at most once a day and without a key, for the Settings page.
 
 **To OpenRouter, at each `./start.sh`**, the key alone: the script asks OpenRouter whether it takes it, reading the key's own details ([first start](deployment.md#first-start)).
 

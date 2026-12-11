@@ -1,5 +1,5 @@
 /**
- * "Import from LinkedIn": the user drops or picks the PDF LinkedIn saves from their profile, and
+ * "Import from LinkedIn": the user drops or picks the PDF LinkedIn exports from their profile, and
  * the analysis starts at once; the API reads it into the identity's fields, put to the service of
  * what the user looks for, and the form they fill takes them, for the user to check and save. A small
  * window says the analysis is running, since it takes a few seconds, then that it is done, and
