@@ -9,9 +9,8 @@ import { useState, type FormEvent } from "react";
 import { ApiError } from "@/api/client";
 import { AppLogo } from "@/components/app-logo";
 import { fieldClasses } from "@/components/form";
-import { LanguageSwitch } from "@/components/language-switch";
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useSignIn } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +22,6 @@ function problemOf(error: Error): "wrongPassword" | "tooManyAttempts" | "failed"
 }
 
 export function SignInPage() {
-  const messages = useMessages();
   const text = messages.signIn;
   const [password, setPassword] = useState("");
   const signIn = useSignIn();
@@ -36,13 +34,10 @@ export function SignInPage() {
   return (
     <main className="flex min-h-svh items-center justify-center bg-background px-4 py-8">
       <div className="flex w-full max-w-md flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
-            <AppLogo />
-            {messages.appName}
-          </p>
-          <LanguageSwitch />
-        </div>
+        <p className="flex items-center gap-3 text-lg font-bold tracking-tight">
+          <AppLogo />
+          {messages.appName}
+        </p>
         <section className="flex flex-col gap-6 rounded-4xl bg-card p-6 md:p-8">
           <header className="flex flex-col gap-2">
             <h1 className="text-[28px] leading-tight font-bold tracking-[-0.03em]">{text.title}</h1>

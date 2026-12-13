@@ -7,14 +7,14 @@ import type { Schemas } from "@/api/client";
 import { Field, fieldClasses, FormSection, SaveStatus, switchClasses } from "@/components/form";
 import { Switch } from "@/components/ui/switch";
 import type { useAutoSave } from "@/hooks/use-auto-save";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { cn } from "@/lib/utils";
 
 type SettingsForm = ReturnType<typeof useAutoSave<Schemas["Settings"]>>;
 
 export function DailyRunSection({ form, note }: { form: SettingsForm; note?: string }) {
-  const text = useMessages().settings;
+  const text = messages.settings;
   const draft = form.draft;
   const dailyRun = form.field("daily_run_enabled");
   const runTime = draft.daily_run_time.slice(0, 5);

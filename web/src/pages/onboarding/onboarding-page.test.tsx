@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { OnboardingPage } from "@/pages/onboarding/onboarding-page";
 import { user } from "@/test/user";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
@@ -89,8 +89,7 @@ describe("the onboarding's last step, the first run", () => {
     daily_run_enabled: false,
     daily_run_time: "07:00:00",
     time_zone: "Europe/Paris",
-    language: "en",
-    relevance_prefilter: { threshold: 5 },
+      relevance_prefilter: { threshold: 5 },
     models: {},
   };
 

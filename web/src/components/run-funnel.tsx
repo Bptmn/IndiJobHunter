@@ -13,7 +13,7 @@ import { useState } from "react";
 
 import { SourceLogo } from "@/components/source-logo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { formatSeconds, numberFormat } from "@/lib/format";
 import { useSourceName, useSources } from "@/lib/queries";
 import { LEARNING_STEP, type FunnelStep, type LearningStep, type SourceShare } from "@/lib/run-funnel";
@@ -53,7 +53,6 @@ function StepIcon({ state }: { state: FunnelStep["state"] }) {
 
 /** What a step does, on hover or focus of its "i", and on a tap on a touch screen. */
 function StepInfo({ node }: { node: FunnelStep["node"] | typeof LEARNING_STEP }) {
-  const messages = useMessages();
   const [open, setOpen] = useState(false);
   return (
     <Tooltip open={open} onOpenChange={setOpen} delayDuration={100}>
@@ -75,7 +74,6 @@ function StepInfo({ node }: { node: FunnelStep["node"] | typeof LEARNING_STEP })
 }
 
 function FunnelRow({ step, scale, last }: { step: FunnelStep; scale: number; last: boolean }) {
-  const messages = useMessages();
   const text = messages.funnel;
   const waiting = step.state === "waiting";
   const received = step.received ?? 0;
@@ -165,7 +163,6 @@ function SourcesBar({ ended }: { ended: NonNullable<FunnelStep["sourcesEnded"]> 
  * waits for the offers still being rated. A run that stopped keeps the pages a source went through,
  * and says a collection was interrupted. */
 function SourceShareItem({ sourceShare, pages }: { sourceShare: SourceShare; pages: boolean }) {
-  const messages = useMessages();
   const text = messages.funnel.source;
   const sourceName = useSourceName();
   const hasLogo = !!useSources().data?.find((source) => source.name === sourceShare.source)?.logo;
@@ -202,7 +199,6 @@ function SourceShareItem({ sourceShare, pages }: { sourceShare: SourceShare; pag
 
 /** The learning step's row: like a step of the funnel, with what it learned instead of a bar. */
 function LearningRow({ step }: { step: LearningStep }) {
-  const messages = useMessages();
   const text = messages.funnel.learning;
   const learning = step.learning;
   const figure = (n: number) => <strong className="text-[17px] font-bold text-brand tabular-nums">{count(n)}</strong>;

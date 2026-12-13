@@ -21,7 +21,7 @@ import { Page } from "@/components/page";
 import { ProfileLoadFailed } from "@/components/profile-gate";
 import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { DEFAULT_LOOKBACK_DAYS } from "@/lib/caps";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
@@ -49,7 +49,6 @@ const IDENTITY_ID = "who-you-are";
 const DRAFT = ["onboarding-draft"] as const;
 
 export function OnboardingPage() {
-  const messages = useMessages();
   const [params] = useSearchParams();
   const firstRunAsked = params.get("step") === "first-run";
   const profile = useProfile();
@@ -71,7 +70,6 @@ export function OnboardingPage() {
 }
 
 function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile> }) {
-  const messages = useMessages();
   const text = messages.onboarding;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -173,7 +171,6 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
 }
 
 function FirstRunStep() {
-  const messages = useMessages();
   const text = messages.onboarding;
   const navigate = useNavigate();
   const startRun = useStartRun();

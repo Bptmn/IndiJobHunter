@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Schemas } from "@/api/client";
 import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { formatDay, formatTime } from "@/lib/format";
 import { useLastRun, useRefreshAfterRun, useSourceName, useStartRun } from "@/lib/queries";
@@ -17,7 +17,6 @@ import { StopRunButton } from "@/pages/offers/stop-run-button";
 
 /** `canStart` false leaves "Start a run" to the fresh start's panel, which gives the run its days. */
 export function RunBanner({ canStart = true }: { canStart?: boolean }) {
-  const messages = useMessages();
   const text = messages.run;
   const lastRun = useLastRun(); // polled while a run goes
   const startRun = useStartRun();

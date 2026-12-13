@@ -14,7 +14,7 @@ import { CountriesInput } from "@/pages/criteria/countries-input";
 import { HomeAreaInput } from "@/pages/criteria/home-area-input";
 import { Field, FormSection, NumberInput, fieldClasses, type FieldSave } from "@/components/form";
 import { LookingForFields } from "@/pages/criteria/looking-for-fields";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { MAX_COUNTRIES } from "@/lib/caps";
 import { formatUtcOffset, formatWorkMode } from "@/lib/format";
 import { acceptsWorkOnSite } from "@/lib/home-area";
@@ -38,7 +38,6 @@ const ANY = "any";
 const MISSION_DURATIONS: Schemas["MissionDuration"][] = ["short", "intermediate", "long"];
 
 export function MissionsSection({ profile, onChange, field, guessed = false }: SectionProps & { guessed?: boolean }) {
-  const messages = useMessages();
   const text = messages.search;
   const durations = field("durations");
   const accepted = profile.durations ?? MISSION_DURATIONS;
@@ -72,7 +71,6 @@ export function MissionsSection({ profile, onChange, field, guessed = false }: S
 
 /** The rate and budget minimums, which only mean something for freelance work: none otherwise. */
 export function PaySection({ profile, onChange, field }: SectionProps) {
-  const messages = useMessages();
   const text = messages.search;
   // The contract types are not edited here (freelance, the product's positioning).
   if (!profile.contract_types.includes("freelance")) return null;
@@ -105,7 +103,6 @@ export function PaySection({ profile, onChange, field }: SectionProps) {
 }
 
 export function WorkModeSection({ profile, onChange, field }: SectionProps) {
-  const messages = useMessages();
   const text = messages.workMode;
   const workMode = profile.work_mode;
   const accepted = field("work_mode.accepted");
@@ -166,10 +163,8 @@ function RemoteFields({
   residence: ReturnType<SectionProps["field"]>;
   timeZones: ReturnType<SectionProps["field"]>;
 }) {
-  const messages = useMessages();
   const text = messages.workMode;
   const range = workMode.time_zones ?? null;
-  // Named in the interface's language, which the messages follow.
   const countryChoices = countryOptions().map((option) => ({ value: option.code, label: option.name }));
   return (
     <>

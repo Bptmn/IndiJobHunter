@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "rea
 
 import { ApiError, type Schemas } from "@/api/client";
 import { Button } from "@/components/ui/button";
-import { currentMessages, useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useImportLinkedinPdf } from "@/lib/queries";
@@ -29,7 +29,6 @@ type FileProblem = "unreadable" | "tooLarge";
 type OnImported = (imported: Schemas["ImportedProfile"]) => void;
 
 export function LinkedinImport({ lookingFor, onImported }: { lookingFor: string; onImported: OnImported }) {
-  const messages = useMessages();
   const text = messages.linkedinImport;
   const input = useRef<HTMLInputElement>(null);
   const read = useImportLinkedinPdf();
@@ -137,7 +136,6 @@ export function LinkedinImport({ lookingFor, onImported }: { lookingFor: string;
 
 /** The same import behind a button, in a window that closes once the fields are filled. */
 export function LinkedinImportDialog({ lookingFor, onImported }: { lookingFor: string; onImported: OnImported }) {
-  const messages = useMessages();
   const text = messages.linkedinImport;
   const [open, setOpen] = useState(false);
   const explainIfDemo = useExplainIfDemo();
@@ -175,7 +173,7 @@ export function LinkedinImportDialog({ lookingFor, onImported }: { lookingFor: s
 }
 
 function importErrorText(error: Error | null): string {
-  const text = currentMessages().linkedinImport;
+  const text = messages.linkedinImport;
   if (error instanceof ApiError && error.status === 400) return text.unreadable;
   if (error instanceof ApiError && error.status === 413) return text.tooLarge;
   return errorText(error, text.failed);

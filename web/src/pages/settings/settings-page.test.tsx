@@ -3,8 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { setLanguage } from "@/i18n";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { SettingsPage } from "@/pages/settings/settings-page";
 import { answerApi, json, resetFakeApi, sentRequests } from "@/test/fake-api";
 
@@ -19,7 +18,6 @@ const settings = {
   archive_after_days: 15,
   daily_run_enabled: false,
   daily_run_time: "07:00:00",
-  language: "en",
   relevance_prefilter: { threshold: 5 },
   models: { score: { model: "deepseek/deepseek-v4.1-flash", fallback: { model: "mistralai/mistral-large-4-0" } } },
 };
@@ -38,7 +36,6 @@ function renderSettings(saved: object = settings, modelChoices: object | null = 
     if (path === "/models") return modelChoices ? json(modelChoices) : json({ detail: "OpenRouter's list of models could not be read" }, 502);
     if (path === "/settings" && request.method === "PATCH") return json({ ...saved, ...(await request.json()) });
     if (path === "/settings") return json(saved);
-    if (path === "/me/language") return json(await request.json());
     if (path === "/last-run") return json(null);
     return json({ detail: "not found" }, 404);
   });
@@ -147,7 +144,7 @@ describe("the settings page", () => {
     );
     fireEvent.click(dailyRun);
 
-    const problem = `${messages.pages.sources}${messages.ui.colon}${messages.form.issue("Input should be less than or equal to 100")}`;
+    const problem = `${messages.pages.sources}: ${messages.form.issue("Input should be less than or equal to 100")}`;
     expect((await screen.findAllByRole("alert")).map((alert) => alert.textContent)).toContain(problem);
   });
 
@@ -196,18 +193,6 @@ describe("the settings page", () => {
 
     expect(screen.queryByText(text.loadFailed)).toBeNull();
     expect(screen.getByRole("switch", { name: text.dailyRun })).toBeTruthy();
-  });
-
-  it("keeps the language of the interface with the settings", async () => {
-    renderSettings();
-    const languages = await screen.findByRole("group", { name: messages.language.label });
-    fireEvent.click(within(languages).getByRole("button", { name: "Français" }));
-
-    await expect.poll(() => sentRequests.some((request) => request.method === "PUT")).toBe(true);
-    const [write] = sentRequests.filter((request) => request.method === "PUT");
-    expect(new URL(write.url).pathname).toBe("/me/language");
-    expect(await write.json()).toEqual({ language: "fr" });
-    act(() => setLanguage("en"));
   });
 });
 

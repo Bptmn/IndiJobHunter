@@ -8,13 +8,12 @@ import { CostNote } from "@/components/cost-note";
 import { DailyRunSection } from "@/components/daily-run-section";
 import { FormSection, LabelledSlider } from "@/components/form";
 import { useAutoSave } from "@/hooks/use-auto-save";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { MAX_LOOKBACK_DAYS } from "@/lib/caps";
 import { useSaveSettings, useSettings } from "@/lib/queries";
 
 /** How many days back the first run reads, a week at most: that run's own, never a setting. */
 export function FirstRunWindow({ days, onChange }: { days: number; onChange: (days: number) => void }) {
-  const messages = useMessages();
   const text = messages.onboarding;
   return (
     <FormSection title={text.firstRunWindow}>
@@ -44,5 +43,5 @@ export function FirstRunDailyRun() {
 function FirstRunDailyRunForm({ saved }: { saved: Schemas["Settings"] }) {
   const save = useSaveSettings();
   const form = useAutoSave({ saved, save: (_settings, changes) => save.mutateAsync(changes) });
-  return <DailyRunSection form={form} note={useMessages().onboarding.dailyRunNote} />;
+  return <DailyRunSection form={form} note={messages.onboarding.dailyRunNote} />;
 }

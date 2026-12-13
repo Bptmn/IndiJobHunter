@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 // A score (0-100) is drawn on a fixed scale, the same for everyone, so the colour reads like a
 // grade: from HIGH_SCORE the badge is filled; from MID_SCORE it is still worth a look.
@@ -35,7 +35,6 @@ export function ScoreBadge({
   size?: keyof typeof sizeClasses;
   className?: string;
 }) {
-  const messages = useMessages();
   return (
     <span
       role="img"

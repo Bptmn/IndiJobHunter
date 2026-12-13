@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { SourcesPage } from "@/pages/sources/sources-page";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
@@ -15,7 +15,6 @@ const settings = {
   archive_after_days: 15,
   daily_run_enabled: false,
   daily_run_time: "07:00:00",
-  language: "en",
   relevance_prefilter: { threshold: 5 },
   models: { score: { model: "some/model", fallback: { model: "other/model" } } },
 };
@@ -23,7 +22,7 @@ const settings = {
 const linkedin = {
   name: "linkedin",
   display_name: "LinkedIn",
-  description: { en: "The largest job board.", fr: "Le plus grand site." },
+  description: "The largest job board.",
   options: [
     {
       name: "max_detail_requests",
@@ -31,8 +30,8 @@ const linkedin = {
       default: 200,
       minimum: 0,
       maximum: 1000,
-      label: { en: "Offer pages read per pass", fr: "Pages d'offres lues par passage" },
-      hint: { en: "Only for the offers kept.", fr: "Seulement pour les offres retenues." },
+      label: "Offer pages read per pass",
+      hint: "Only for the offers kept.",
     },
   ],
 };
@@ -149,7 +148,7 @@ describe("the onboarding's sources step, on the sources page", () => {
   function renderStep() {
     answerApi(async (request) => {
       const path = new URL(request.url).pathname;
-      if (path === "/sources") return json([linkedin, { ...linkedin, name: "himalayas", display_name: "Himalayas", description: { en: "Remote jobs only.", fr: "Du télétravail." }, remote_only: true }]);
+      if (path === "/sources") return json([linkedin, { ...linkedin, name: "himalayas", display_name: "Himalayas", description: "Remote jobs only.", remote_only: true }]);
       if (path === "/settings" && request.method === "PATCH") return json({ ...settings, ...(await request.json()) });
       return json({ ...settings, sources: { linkedin: { enabled: true }, himalayas: { enabled: false } } });
     });

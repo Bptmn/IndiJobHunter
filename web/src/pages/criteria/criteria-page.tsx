@@ -14,7 +14,7 @@ import { ProfileGate } from "@/components/profile-gate";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useIsOnboarding } from "@/hooks/use-is-onboarding";
 import { useWarnBeforeLeaving } from "@/hooks/use-warn-before-leaving";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { showFirstInvalidField } from "@/lib/first-invalid-field";
 import { criteriaGuessed } from "@/lib/guessed-criteria";
 import { acceptsWorkOnSite } from "@/lib/home-area";
@@ -29,19 +29,16 @@ const TEXT_FIELDS = ["looking_for", "avoid"];
 const PLACED_FIELDS = ["looking_for", "avoid", "durations", "min_daily_rate", "min_project_budget", "work_mode"];
 
 export function CriteriaPage() {
-  const messages = useMessages();
   return <ProfileGate title={messages.pages.criteria}><CriteriaEditor /></ProfileGate>;
 }
 
 function CriteriaEditor() {
-  const messages = useMessages();
   const saved = useProfile();
   // The gate shows it once the profile is loaded.
   return <Page title={messages.pages.criteria}>{saved.data && <CriteriaForm saved={saved.data} />}</Page>;
 }
 
 function CriteriaForm({ saved }: { saved: Profile }) {
-  const messages = useMessages();
   const save = useSaveProfile();
   const onboarding = useIsOnboarding();
   // During the onboarding, a text not saved yet saves however the user leaves the step.

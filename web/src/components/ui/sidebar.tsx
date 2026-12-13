@@ -7,7 +7,7 @@ import { Slot } from "radix-ui"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 // IndiJobHunter: the screen-reader texts come from the messages.
-import { useMessages } from "@/i18n"
+import { messages } from "@/messages"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
@@ -82,7 +82,7 @@ function SidebarProvider({
       }
 
       // IndiJobHunter: shadcn's cookie that kept this state is gone. Nothing read it, and the
-      // browser keeps only the session, the theme and the language (docs/privacy.md).
+      // browser keeps only the session and the theme (docs/privacy.md).
     },
     [setOpenProp, open]
   )
@@ -162,7 +162,6 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
-  const messages = useMessages() // IndiJobHunter
 
   if (collapsible === "none") {
     return (
@@ -259,7 +258,6 @@ function SidebarTrigger({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar } = useSidebar()
-  const messages = useMessages() // IndiJobHunter: its screen-reader text translated
 
   return (
     <Button
@@ -282,7 +280,6 @@ function SidebarTrigger({
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   const { toggleSidebar } = useSidebar()
-  const messages = useMessages() // IndiJobHunter: its label translated
 
   return (
     <button

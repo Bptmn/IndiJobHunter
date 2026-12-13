@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Field, OtherIssues } from "@/components/form";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -26,6 +26,6 @@ describe("the problems outside the page's fields", () => {
   it("say in plain words what is wrong and on which page, without the API's name of the field", () => {
     render(<OtherIssues issues={[{ field: "identity.languages.0", message: "Field required" }]} />);
 
-    expect(screen.getByRole("alert").textContent).toBe(`${messages.pages.profile}${messages.ui.colon}Required.`);
+    expect(screen.getByRole("alert").textContent).toBe(`${messages.pages.profile}: Required.`);
   });
 });

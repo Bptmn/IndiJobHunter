@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/api/client";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { MissionsSection, PaySection, WorkModeSection } from "@/pages/criteria/criteria-sections";
 import { answerApi, json } from "@/test/fake-api";
 

@@ -4,7 +4,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 // IndiJobHunter: the close button's screen-reader text comes from the messages.
-import { useMessages } from "@/i18n"
+import { messages } from "@/messages"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -54,7 +54,6 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
-  const messages = useMessages() // IndiJobHunter
   return (
     <DialogPortal>
       <DialogOverlay />

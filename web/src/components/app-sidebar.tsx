@@ -13,7 +13,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { AppLogo } from "@/components/app-logo";
-import { useMessages, type Messages } from "@/i18n";
+import { messages, type Messages } from "@/messages";
 import { useSignOut, useUser } from "@/lib/queries";
 
 type MenuPage = { path: string; label: keyof Messages["nav"]; icon: LucideIcon };
@@ -33,7 +33,6 @@ const menuButtonClasses =
   "h-11 rounded-full px-3.5 text-[15px] font-medium [&_svg]:size-5 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-3!";
 
 export function AppSidebar() {
-  const messages = useMessages();
   const { pathname } = useLocation();
   // On a phone the sidebar is a drawer: choosing a page closes it.
   const { setOpenMobile } = useSidebar();

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
 import { fieldClasses } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { DEFAULT_RADIUS_KM, RADII_KM } from "@/lib/home-area";
 import { placeName } from "@/lib/places";
 import { useCity, useCitySearch, useFindCities } from "@/lib/queries";
@@ -23,7 +23,6 @@ function cityLabel(city: City) {
 }
 
 export function HomeAreaInput({ id, invalid, value, onChange }: { id: string; invalid?: boolean; value: HomeArea | null | undefined; onChange: (value: HomeArea) => void }) {
-  const messages = useMessages();
   const text = messages.workMode;
   const chosen = useCity(value?.city_id).data;
   // What the user types; null while they are not typing, the chosen city's name showing then.

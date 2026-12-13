@@ -9,12 +9,11 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { REPOSITORY_URL } from "@/components/demo-banner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { DemoUnavailableContext, type DemoUnavailable } from "@/lib/demo-unavailable";
 import { useUser } from "@/lib/queries";
 
 export function DemoUnavailableProvider({ children }: { children: ReactNode }) {
-  const messages = useMessages();
   const text = messages.demo.unavailable;
   const demo = useUser().data?.demo ?? false;
   const [open, setOpen] = useState(false);

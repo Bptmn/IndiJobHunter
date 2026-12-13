@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 /**
  * A page that fails while rendering shows what failed, instead of leaving the whole screen empty;
@@ -23,7 +23,7 @@ export class PageErrorBoundary extends Component<{ children: ReactNode }, { erro
 }
 
 function PageError({ error }: { error: Error }) {
-  const text = useMessages().pageError;
+  const text = messages.pageError;
   return (
     <div role="alert" className="flex max-w-2xl flex-col gap-3 px-4 pt-5 pb-12 md:px-9 md:pt-9">
       <h1 className="text-[28px] leading-tight font-bold tracking-[-0.03em]">{text.title}</h1>

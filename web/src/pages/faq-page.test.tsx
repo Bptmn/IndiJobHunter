@@ -2,8 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { en as messages } from "@/i18n/en";
-import { fr } from "@/i18n/fr";
+import { messages } from "@/messages";
 import { FaqPage } from "@/pages/faq-page";
 
 const text = messages.faq;
@@ -59,11 +58,5 @@ describe("the FAQ", () => {
     if (!practices) throw new Error("no answer as a list");
     fireEvent.click(question(practices.id));
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(practices.answer);
-  });
-
-  it("asks the same questions, in the same order, in French", () => {
-    expect(fr.faq.questions.map((entry) => [entry.id, entry.list, entry.answer.length])).toEqual(
-      text.questions.map((entry) => [entry.id, entry.list, entry.answer.length]),
-    );
   });
 });

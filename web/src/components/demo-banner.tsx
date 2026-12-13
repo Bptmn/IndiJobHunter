@@ -5,14 +5,13 @@
  */
 import { ArrowUpRight, FlaskConical } from "lucide-react";
 
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useUser } from "@/lib/queries";
 
 /** Where the app is installed from: the public repository, which its README starts from. */
 export const REPOSITORY_URL = "https://github.com/Bptmn/IndiJobHunter";
 
 export function DemoBanner() {
-  const messages = useMessages();
   const demo = useUser().data?.demo ?? false;
   if (!demo) return null;
   return (

@@ -574,7 +574,7 @@ export function useSignOut() {
   });
 }
 
-/** The signed-in user, the language they chose and their time zone. */
+/** The signed-in user: their time zone, the app's version, and whether the instance is a demo. */
 export function useUser() {
   return useQuery({
     queryKey: keys.user,
@@ -595,15 +595,4 @@ export function useSaveTimeZone() {
   });
 }
 
-/** Save the language of the interface with the settings, for every device. */
-export function useSaveLanguage() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    // Two quick switches are saved in order, so the last one stays.
-    scope: { id: "language" },
-    mutationFn: (language: Schemas["LanguageChoice"]["language"]) => unwrap(api.PUT("/me/language", { body: { language } })),
-    onSuccess: ({ language }) =>
-      queryClient.setQueryData<Schemas["User"]>(keys.user, (user) => (user ? { ...user, language } : user)),
-  });
-}
 

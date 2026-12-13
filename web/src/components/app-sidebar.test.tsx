@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { useSignedOut } from "@/lib/session";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 import { user } from "@/test/user";
@@ -48,7 +48,7 @@ describe("the menu", () => {
   it("shows the app's version under signing out, the API's", async () => {
     answerApi((request) =>
       new URL(request.url).pathname === "/me"
-        ? Response.json({ language: "en", time_zone: "Europe/Paris", version: "9.8.7" })
+        ? Response.json({ time_zone: "Europe/Paris", version: "9.8.7" })
         : new Response(null, { status: 404 }),
     );
     renderMenu();

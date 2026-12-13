@@ -24,7 +24,7 @@ import { TrackingStatusBar, TrackingStatusControl, TrackingStatusIcon } from "@/
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
@@ -47,7 +47,6 @@ export function OfferDetail({
   /** The offer the user applied to was archived, or put back with the applications. */
   onArchived?: () => void;
 }) {
-  const messages = useMessages();
   const text = messages.offers;
   const labels = messages.facts.labels;
   const detail = useOffer(offerId);
@@ -153,7 +152,7 @@ export function OfferDetail({
                       <TrackingStatusIcon status={tracking.status} className="size-4" />
                       <span className="sr-only">
                         {messages.trackingStatus.label}
-                        {messages.ui.colon}
+                        {": "}
                       </span>
                       {messages.trackingStatus[tracking.status]}
                     </span>
@@ -183,7 +182,7 @@ export function OfferDetail({
                 <>
                   <span className="sr-only">
                     {labels.dismissalReason}
-                    {messages.ui.colon}
+                    {": "}
                   </span>{" "}
                   {messages.dismissalReason[tracking.reason]}
                   <span className="sr-only">{text.changeReason}</span>
@@ -336,7 +335,7 @@ export function OfferDetail({
  * with no fill under it, like every logo; it dims on hover and rings on focus.
  */
 function OfferSourceLogos({ sources, urls, size }: { sources: string[]; urls?: Record<string, string> | null; size: "sm" | "md" }) {
-  const text = useMessages().offers;
+  const text = messages.offers;
   const demoLink = useDemoLinkHandlers();
   return [...new Set(sources)].map((source) => {
     const href = safeHref(urls?.[source]);
@@ -385,7 +384,6 @@ function DismissalReasons({
   chosen: DismissalReason | null | undefined;
   onDismiss: (reason: DismissalReason | null) => void;
 }) {
-  const messages = useMessages();
   return (
     <>
       <DismissalNote initial={initialNote} onChange={onNoteChange} />
@@ -405,7 +403,7 @@ function DismissalReasons({
 
 /** The note, next to the reasons to dismiss: sent with the reason chosen. */
 function DismissalNote({ initial, onChange }: { initial: string; onChange: (note: string) => void }) {
-  const text = useMessages().offers;
+  const text = messages.offers;
   const [note, setNote] = useState(initial);
   return (
     <textarea
@@ -436,7 +434,6 @@ function NoteField({
   onChange: (note: string) => void;
   onSave: (note: string) => Promise<unknown>;
 }) {
-  const messages = useMessages();
   const [note, setNote] = useState(draft ?? initial);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);

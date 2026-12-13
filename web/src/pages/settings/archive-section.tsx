@@ -4,7 +4,7 @@
  * score the inbox shows is set in the inbox itself, beside its filters.
  */
 import { FormSection, LabelledSlider, type SliderField } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 // An offer moves to the archive this many days after a run found it at the latest
 // (`MAX_ARCHIVE_AFTER_DAYS`, src/indijobhunter/config/settings.py).
@@ -16,7 +16,6 @@ export function ArchiveSection({
   /** The days after a run found it that an offer moves to the archive. */
   archiveAfter: SliderField;
 }) {
-  const messages = useMessages();
   const text = messages.archive;
   return (
     <FormSection title={text.title}>

@@ -1,13 +1,16 @@
 /**
- * English texts of the interface, the source of truth: every visible string comes from here, and
- * every other language is typed against this object (`Messages`), so a key missing or added there
- * fails the type check.
+ * The texts of the interface, in English, its one language (docs/decisions.md, "English only"):
+ * every visible string comes from here, read as `messages`; a text that changes with a number is a
+ * function of it.
  */
 
 /** The ids of the criteria every offer is scored on (analysis/criteria.py). */
 export type CriterionId = "work_fit" | "skills_fit" | "role_fit" | "clarity";
 
-export const en = {
+// The locale of dates and numbers: a European English (day before month, 24-hour clock).
+export const LOCALE = "en-GB";
+
+export const messages = {
   appName: "IndiJobHunter",
   appVersion: (version: string) => `Version ${version}`,
   nav: {
@@ -40,10 +43,6 @@ export const en = {
       offerLink: "The demo's offers are invented, so their links lead nowhere. In your own install, this opens the offer on the site that lists it.",
     },
   },
-  language: {
-    label: "Language",
-    description: "The language of the interface. The explanations about the offers stay in English.",
-  },
   theme: {
     label: "Theme",
     hint: "By default the interface follows your system's theme. Kept in this browser.",
@@ -57,8 +56,6 @@ export const en = {
     sidebar: "Menu",
     sidebarDescription: "The pages of the app.",
     toggleSidebar: "Show or hide the menu",
-    // Between a label and its value ("Daily rate: 600 €"); French puts a space before it.
-    colon: ": ",
   },
   signIn: {
     title: "Sign in",
@@ -616,7 +613,7 @@ export const en = {
     button: "Start again from zero",
     confirmTitle: "Delete everything and start again from zero?",
     goes: "Deleted: your profile and keywords, the settings, the offers and your decisions, the history of the runs and what the runs remembered.",
-    stays: "Kept: the app's password and keys (in its .env file or its host's variables), the language of the interface and your time zone.",
+    stays: "Kept: the app's password and keys (in its .env file or its host's variables), and your time zone.",
     final: "This cannot be undone.",
     cancel: "Cancel",
     confirm: "Delete everything",
@@ -842,4 +839,4 @@ export const en = {
   },
 };
 
-export type Messages = typeof en;
+export type Messages = typeof messages;

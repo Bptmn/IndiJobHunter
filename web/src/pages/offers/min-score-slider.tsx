@@ -12,7 +12,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useSaveSettings, useSettings } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,6 @@ const MAX_SCORE = 100;
 const SCORE_STEP = 5;
 
 export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; className?: string }) {
-  const messages = useMessages();
   const text = messages.offers.minScore;
   const settings = useSettings();
   const save = useSaveSettings();
@@ -72,7 +71,7 @@ export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; cl
         >
           <span>
             {text.short}
-            {messages.ui.colon}
+            {": "}
             <span className="tabular-nums">{value}</span>
           </span>
           <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
@@ -129,7 +128,6 @@ export function MinScoreSlider({ onSaved, className }: { onSaved: () => void; cl
  * once the score is saved: `onLowered` puts the focus somewhere that stays.
  */
 export function MinScoreEmptyNote({ onLowered }: { onLowered: () => void }) {
-  const messages = useMessages();
   const text = messages.offers.minScore;
   const settings = useSettings();
   const save = useSaveSettings();

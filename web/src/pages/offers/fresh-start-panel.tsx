@@ -10,13 +10,13 @@ import { useId, useState } from "react";
 import { FirstRunDailyRun, FirstRunWindow } from "@/components/first-run-fields";
 import { StartRunError } from "@/components/start-run-error";
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { DEFAULT_LOOKBACK_DAYS } from "@/lib/caps";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { useStartRun } from "@/lib/queries";
 
 export function FreshStartPanel() {
-  const text = useMessages().freshStart;
+  const text = messages.freshStart;
   const headingId = useId();
   const startRun = useStartRun();
   const explainIfDemo = useExplainIfDemo();

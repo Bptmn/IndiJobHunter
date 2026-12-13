@@ -8,7 +8,7 @@ import { DemoUnavailableProvider } from "@/components/demo-unavailable";
 import { REPOSITORY_URL } from "@/components/demo-banner";
 import { LinkedinImport, LinkedinImportDialog } from "@/components/linkedin-import";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { useProposeKeywordsAhead } from "@/lib/queries";
 import { KeywordsPage } from "@/pages/keywords/keywords-page";
 import { FreshStartPanel } from "@/pages/offers/fresh-start-panel";
@@ -28,7 +28,6 @@ const settings = {
   archive_after_days: 15,
   daily_run_enabled: false,
   daily_run_time: "07:00:00",
-  language: "en",
   relevance_prefilter: { threshold: 5 },
   models: {},
 };

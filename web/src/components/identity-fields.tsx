@@ -5,7 +5,7 @@ import { Languages } from "lucide-react";
 
 import type { Schemas } from "@/api/client";
 import { Field, LinesInput, TermsInput, TextArea, TextInput, type FieldSave } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 type Identity = Schemas["Profile"]["identity"];
 
@@ -20,7 +20,6 @@ export function IdentityFields({
   errors: (field: keyof Identity) => string[];
   save?: (field: keyof Identity) => FieldSave;
 }) {
-  const messages = useMessages();
   const text = messages.profile.identity;
   return (
     <>

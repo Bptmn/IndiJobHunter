@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { CriteriaPage } from "@/pages/criteria/criteria-page";
 import { KeywordsPage } from "@/pages/keywords/keywords-page";
 import { OnboardingPage } from "@/pages/onboarding/onboarding-page";

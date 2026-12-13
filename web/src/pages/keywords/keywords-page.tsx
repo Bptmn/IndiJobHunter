@@ -35,7 +35,7 @@ import { ProfileGate } from "@/components/profile-gate";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useIsOnboarding } from "@/hooks/use-is-onboarding";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { MAX_KEYWORD_CHARS, MAX_KEYWORDS } from "@/lib/caps";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
@@ -49,12 +49,10 @@ function sameKeyword(a: string, b: string) {
 }
 
 export function KeywordsPage() {
-  const messages = useMessages();
   return <ProfileGate title={messages.pages.keywords}><KeywordsEditor /></ProfileGate>;
 }
 
 function KeywordsEditor() {
-  const messages = useMessages();
   const text = messages.keywords;
   const saved = useSearchKeywords();
   const profile = useProfile();
@@ -124,7 +122,6 @@ function KeywordsForm({
   // The button that asks the AI: under the step's banner during the onboarding.
   generate: ReactNode;
 }) {
-  const messages = useMessages();
   const text = messages.keywords;
   const save = useSaveSearchKeywords();
   const saveProfile = useSaveProfile();
@@ -253,7 +250,6 @@ function KeywordsForm({
 
 /** A keyword of the list, moved by its handle: dragged, or picked up with Space or Enter. */
 function SortableKeyword({ keyword, position, onRemove }: { keyword: string; position: number; onRemove: () => void }) {
-  const messages = useMessages();
   const text = messages.keywords;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: keyword,
@@ -297,7 +293,6 @@ function AddKeyword({
   // During the onboarding, a keyword typed and left (for another step) is added, not lost.
   addOnLeave: boolean;
 }) {
-  const messages = useMessages();
   const text = messages.keywords;
   const [typed, setTyped] = useState("");
   const keyword = typed.trim();
@@ -362,10 +357,9 @@ function Suggestions({
   full: boolean;
   onKeep: (word: string) => void;
 }) {
-  const messages = useMessages();
   const text = messages.keywords;
   return (
-    <div role="group" aria-label={`${text.suggestions}${messages.ui.colon}${listName}`} className="flex flex-col gap-2.5">
+    <div role="group" aria-label={`${text.suggestions}: ${listName}`} className="flex flex-col gap-2.5">
       <div className="flex flex-col gap-0.5">
         <h3 className="inline-flex items-center gap-2 font-semibold text-brand">
           <Sparkles aria-hidden className="size-4" />
@@ -381,7 +375,7 @@ function Suggestions({
                 <Check aria-hidden className="size-4" />
                 <span className="sr-only">
                   {text.kept}
-                  {messages.ui.colon}
+                  {": "}
                 </span>
                 {word}
               </span>

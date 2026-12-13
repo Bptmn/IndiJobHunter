@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { DemoBanner, REPOSITORY_URL } from "@/components/demo-banner";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 import { user } from "@/test/user";
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/api/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { RunBanner } from "@/pages/offers/run-banner";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 

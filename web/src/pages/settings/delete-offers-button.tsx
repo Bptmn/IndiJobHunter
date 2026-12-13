@@ -12,14 +12,13 @@ import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useDeleteOffers, useStoredOffers } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab } from "@/lib/tracking-status";
 
 export function DeleteOffersButton({ runGoing, runGoingNoteId }: { runGoing: boolean; runGoingNoteId: string }) {
-  const messages = useMessages();
   const text = messages.deleteOffers;
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<InboxTab>>(new Set());

@@ -11,10 +11,9 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "cn";
 
 import { Page } from "@/components/page";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 export function FaqPage() {
-  const messages = useMessages();
   const text = messages.faq;
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
 

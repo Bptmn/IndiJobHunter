@@ -9,7 +9,7 @@ import type { Schemas } from "@/api/client";
 import { Field, FormSection, NumberInput, SaveStatus, switchClasses, type FieldSave } from "@/components/form";
 import { SourceLogo } from "@/components/source-logo";
 import { Switch } from "@/components/ui/switch";
-import { useLanguage, useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { numberFormat } from "@/lib/format";
 import { useSources } from "@/lib/queries";
 
@@ -33,9 +33,7 @@ export function SourcesSection({
   /** Shows each source's options, on the Sources page outside the onboarding. */
   options?: SourceOptionsControl;
 }) {
-  const messages = useMessages();
   const text = messages.sources;
-  const language = useLanguage();
   const infos = useSources().data;
   const names = Object.keys(sources);
   return (
@@ -51,7 +49,7 @@ export function SourcesSection({
                   <SourceLogo source={source} size="sm" decorative />
                   <span className="flex flex-col">
                     <span className="font-semibold">{info?.display_name ?? source}</span>
-                    {info?.description?.[language] && <span className="text-sm text-muted-foreground">{info.description[language]}</span>}
+                    {info?.description && <span className="text-sm text-muted-foreground">{info.description}</span>}
                     {info?.remote_only && <span className="text-sm text-muted-foreground">{text.remoteOnly}</span>}
                   </span>
                 </label>
@@ -76,7 +74,7 @@ export function SourcesSection({
                       const value = values[option.name];
                       const range = text.between(numberFormat().format(option.minimum), numberFormat().format(option.maximum));
                       return (
-                        <Field key={option.name} id={id} label={option.label[language]} hint={`${option.hint[language]} ${range}`} errors={state.errors} save={state.save}>
+                        <Field key={option.name} id={id} label={option.label} hint={`${option.hint} ${range}`} errors={state.errors} save={state.save}>
                           <NumberInput
                             id={id}
                             hasHint

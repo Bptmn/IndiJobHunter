@@ -3,19 +3,17 @@
  * sources read have a page of their own): the daily run; the time zone, which its time and the
  * offers new today follow; how a run collects (the lowest relevance kept); when the inbox's offers
  * move to the archive (the lowest score it shows is set in the inbox); the model of each step, chosen from OpenRouter's list. Each control saves itself
- * at once, each problem the API finds shown on its field. Then the language of the interface, kept
- * with the settings, and the theme, kept in this browser. Last, starting again from zero.
+ * at once, each problem the API finds shown on its field. Then the theme, kept in this browser.
+ * Last, starting again from zero.
  */
 import type { Schemas } from "@/api/client";
 import { DailyRunSection } from "@/components/daily-run-section";
 import { Field, fieldClasses, FormSection, OtherIssues } from "@/components/form";
-import { LanguageSwitch } from "@/components/language-switch";
 import { Page } from "@/components/page";
 import { ThemeSwitch } from "@/pages/settings/theme-switch";
 import { useAutoSave } from "@/hooks/use-auto-save";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { isIn } from "@/lib/issues";
-import { useChooseLanguage } from "@/lib/language";
 import { useSaveSettings, useSettings } from "@/lib/queries";
 import { timeZoneChoices } from "@/lib/time-zone";
 import { ArchiveSection } from "@/pages/settings/archive-section";
@@ -37,7 +35,6 @@ const PLACED_FIELDS = [
 ];
 
 export function SettingsPage() {
-  const messages = useMessages();
   const saved = useSettings();
   return (
     <Page title={messages.pages.settings}>
@@ -51,10 +48,8 @@ export function SettingsPage() {
 }
 
 function SettingsForm({ saved }: { saved: Settings }) {
-  const messages = useMessages();
   const text = messages.settings;
   const save = useSaveSettings();
-  const chooseLanguage = useChooseLanguage();
   const form = useAutoSave({ saved, save: (_settings, changes) => save.mutateAsync(changes) });
   const draft = form.draft;
   const unplaced = form.issues.filter((issue) => !PLACED_FIELDS.some((path) => isIn(issue.field, path)));
@@ -103,10 +98,6 @@ function SettingsForm({ saved }: { saved: Settings }) {
       />
 
       <ModelsSection models={draft.models} onChange={(path, value) => form.change(path, value)} field={form.field} />
-
-      <FormSection title={messages.language.label} description={messages.language.description}>
-        <LanguageSwitch onChoose={chooseLanguage} />
-      </FormSection>
 
       <FormSection title={messages.theme.label} description={messages.theme.hint}>
         <ThemeSwitch />

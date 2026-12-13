@@ -7,17 +7,14 @@ import { DemoUnavailableProvider } from "@/components/demo-unavailable";
 import { PageErrorBoundary } from "@/components/page-error-boundary";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useMessages } from "@/i18n";
-import { useLanguageSync } from "@/lib/language";
+import { messages } from "@/messages";
 import { useTimeZoneSync } from "@/lib/time-zone";
 
 /** Every page: the sidebar on the left (a drawer on phones) and the page on the right, under the
- * demo's banner on a demo, where what it does not offer opens a window that says so; the interface
- * in the user's language; and the user's time zone saved once, the browser's. */
+ * demo's banner on a demo, where what it does not offer opens a window that says so; and the user's
+ * time zone saved once, the browser's. */
 export function AppShell() {
-  useLanguageSync();
   useTimeZoneSync();
-  const messages = useMessages();
   const { pathname } = useLocation();
   return (
     <TooltipProvider>

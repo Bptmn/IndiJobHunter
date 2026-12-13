@@ -1,30 +1,29 @@
 /**
- * How numbers, dates and offer facts read in the interface's language: rates, budgets, work mode,
- * publication day, amounts in dollars. The words are in the messages (`i18n/`); the formats follow
- * the language's locale. Called while a component renders, so a language switch re-renders them.
+ * How numbers, dates and offer facts read in the interface: rates, budgets, work mode, publication
+ * day, amounts in dollars. The words are in the messages (`messages.ts`); the formats follow its
+ * locale, `LOCALE`.
  */
 import type { Schemas } from "@/api/client";
-import { currentLanguage, currentLocale, currentMessages } from "@/i18n";
-import type { CriterionId } from "@/i18n/en";
+import { LOCALE, messages, type CriterionId } from "@/messages";
 import { placeName, WORLDWIDE } from "@/lib/places";
 
-// One formatter per locale and options: building an `Intl` formatter costs more than using it.
+// One formatter per options: building an `Intl` formatter costs more than using it.
 const numberFormats = new Map<string, Intl.NumberFormat>();
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** A number formatter of the current locale. */
+/** A number formatter of the interface's locale. */
 export function numberFormat(options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
-  const key = `${currentLocale()} ${JSON.stringify(options)}`;
+  const key = JSON.stringify(options);
   let format = numberFormats.get(key);
-  if (!format) numberFormats.set(key, (format = new Intl.NumberFormat(currentLocale(), options)));
+  if (!format) numberFormats.set(key, (format = new Intl.NumberFormat(LOCALE, options)));
   return format;
 }
 
-/** A date formatter of the current locale. */
+/** A date formatter of the interface's locale. */
 export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${currentLocale()} ${JSON.stringify(options)}`;
+  const key = JSON.stringify(options);
   let format = dateFormats.get(key);
-  if (!format) dateFormats.set(key, (format = new Intl.DateTimeFormat(currentLocale(), options)));
+  if (!format) dateFormats.set(key, (format = new Intl.DateTimeFormat(LOCALE, options)));
   return format;
 }
 
@@ -43,7 +42,6 @@ const whole = (amount: number) => numberFormat({ maximumFractionDigits: 0 }).for
 
 /** "500–700", "600" (both bounds equal), or an open range "≥ 450", "≤ 400"; null without any. */
 function range(min: number | null | undefined, max: number | null | undefined): string | null {
-  const messages = currentMessages();
   if (min && max) return min === max ? whole(min) : `${whole(min)}–${whole(max)}`;
   if (min) return messages.facts.atLeast(whole(min));
   if (max) return messages.facts.atMost(whole(max));
@@ -88,7 +86,6 @@ export function formatPay(offer: {
   budget_max?: number | null;
   budget_currency?: string | null;
 }): Pay {
-  const messages = currentMessages();
   const labels = messages.facts.labels;
   const rate = range(offer.daily_rate_min, offer.daily_rate_max);
   if (rate) {
@@ -127,7 +124,7 @@ export function formatEffort(
 ): string | null {
   const counts = [effort?.effort_days_min, effort?.effort_days_max].filter((count): count is number => !!count);
   if (counts.length === 0) return null;
-  const facts = currentMessages().facts;
+  const facts = messages.facts;
   const fewest = Math.min(...counts);
   const most = Math.max(...counts);
   const day = (count: number) => numberFormat({ maximumFractionDigits: 1 }).format(count);
@@ -138,7 +135,6 @@ export function formatEffort(
 
 /** The work mode, with the regions a remote offer limits candidates to ("Full remote from: Spain"). */
 export function formatWorkMode(policy: Schemas["RemotePolicy"] | null | undefined, remoteRegions: string[] = []): string | null {
-  const messages = currentMessages();
   switch (policy) {
     case "full_remote": {
       // The world is no limit to show.
@@ -165,7 +161,7 @@ export function formatUtcOffset(offset: number): string {
 /** The working hours an offer requires ("UTC−8 to UTC−5 hours", "4 h overlap with UTC−5"), or null. */
 export function formatTimeZone(requirement: Schemas["TimeZoneRequirement"] | null | undefined): string | null {
   if (!requirement) return null;
-  const texts = currentMessages().facts;
+  const texts = messages.facts;
   const low = formatUtcOffset(requirement.utc_offset_min);
   const zones = requirement.utc_offset_max === requirement.utc_offset_min ? low : texts.zoneRange(low, formatUtcOffset(requirement.utc_offset_max));
   const overlap = requirement.overlap_hours;
@@ -175,20 +171,20 @@ export function formatTimeZone(requirement: Schemas["TimeZoneRequirement"] | nul
 /** The requirements of the profile an offer does not state ("Not stated: contract and duration"), or null. */
 export function formatUnconfirmed(requirements: Schemas["InboxOffer"]["unconfirmed_requirements"] = []): string | null {
   if (requirements.length === 0) return null;
-  const texts = currentMessages().facts.unconfirmed;
-  return texts.notStated(new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(requirements.map((requirement) => texts.names[requirement])));
+  const texts = messages.facts.unconfirmed;
+  return texts.notStated(new Intl.ListFormat(LOCALE, { type: "conjunction" }).format(requirements.map((requirement) => texts.names[requirement])));
 }
 
 /** How long a mission lasts: in the site's or the offer's own words ("1 to 3 months") when the
- * offer is written in the interface's language, else its longest figure in that language ("6
- * months" for "6 mois", "3 weeks" under a month, "3 days" under a week), else its bucket ("2 to 6 months"), or null. The
- * bucket is what the filters use. */
+ * offer is written in English, else its longest figure ("6 months" for "6 mois", "3 weeks" under a
+ * month, "3 days" under a week), else its bucket ("2 to 6 months"), or null. The bucket is what the
+ * filters use. */
 export function formatDuration(
   offer: Pick<Schemas["InboxOffer"], "duration" | "duration_months" | "mission_duration" | "language">,
 ): string | null {
   const stated = offer.duration?.trim();
-  const sameLanguage = !offer.language || offer.language.toLowerCase() === currentLanguage();
-  if (stated && sameLanguage) return stated;
+  const inEnglish = !offer.language || offer.language.toLowerCase() === "en";
+  if (stated && inEnglish) return stated;
   const months = offer.duration_months;
   if (months != null && months > 0) {
     if (months < 1) {
@@ -200,12 +196,11 @@ export function formatDuration(
     return numberFormat({ style: "unit", unit: "month", unitDisplay: "long", maximumFractionDigits: 1 }).format(months);
   }
   if (stated) return stated;
-  return offer.mission_duration ? currentMessages().offers.durations[offer.mission_duration] : null;
+  return offer.mission_duration ? messages.offers.durations[offer.mission_duration] : null;
 }
 
-/** "today", "yesterday" or "22 Oct" ("aujourd’hui", "hier" or "22 oct." in French). */
+/** "today", "yesterday" or "22 Oct". */
 export function formatDay(iso: string, now: Date = new Date()): string {
-  const messages = currentMessages();
   const date = new Date(iso);
   const days = Math.round(
     (new Date(now.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000,
@@ -221,7 +216,7 @@ export function formatTime(iso: string): string {
 
 /** A scoring criterion's name. */
 export function formatCriterion(id: string): string {
-  return currentMessages().criteria[id as CriterionId];
+  return messages.criteria[id as CriterionId];
 }
 
 /** A duration: "45 s", "3 min 20 s", "12 min", "1 h 05"; the units read the same in both languages. */

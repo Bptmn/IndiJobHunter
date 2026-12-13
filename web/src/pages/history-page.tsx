@@ -12,7 +12,7 @@ import { Page } from "@/components/page";
 import { RunFunnel } from "@/components/run-funnel";
 import { Button } from "@/components/ui/button";
 import { ProfileGate } from "@/components/profile-gate";
-import { currentMessages, useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { dateFormat, formatSeconds, formatUsd, numberFormat } from "@/lib/format";
 import { useRunHistory, useSourceName } from "@/lib/queries";
 import { funnelOfSummary, learningOfSummary } from "@/lib/run-funnel";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 type Run = Schemas["RunHistoryEntry"];
 
-// Formats of the current language, read while rendering.
+// The interface's number formats.
 const count = { format: (n: number) => numberFormat().format(n) };
 const decimal = { format: (n: number) => numberFormat({ maximumFractionDigits: 1 }).format(n) };
 const when = {
@@ -44,18 +44,16 @@ function runDuration(run: Run): string | null {
 
 /** Why a run did not complete, in the interface's words when the reason is a known one. */
 function describeError(run: Run): string {
-  const text = currentMessages().history;
+  const text = messages.history;
   if (run.state === "skipped" && run.error?.includes("already in progress")) return text.skippedBusy;
   return run.state === "failed" ? text.failedBecause(run.error ?? "") : (run.error ?? "");
 }
 
 export function HistoryPage() {
-  const messages = useMessages();
   return <ProfileGate title={messages.pages.history}><History /></ProfileGate>;
 }
 
 function History() {
-  const messages = useMessages();
   const text = messages.history;
   const history = useRunHistory();
   const runs = history.data ?? [];
@@ -118,7 +116,6 @@ function RowFigure({ label, tone, children }: { label: string; tone?: string; ch
 }
 
 function RunRow({ run }: { run: Run }) {
-  const messages = useMessages();
   const text = messages.history;
   const [open, setOpen] = useState(false);
   const summary = run.summary;
@@ -165,7 +162,6 @@ function RunRow({ run }: { run: Run }) {
  * read step by step, and its counts per source and per keyword.
  */
 function RunDetails({ run }: { run: Run }) {
-  const messages = useMessages();
   const text = messages.history;
   const sourceName = useSourceName();
   const summary = run.summary;
@@ -214,7 +210,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 
 /** What each keyword qualified and found on each site that searched with it, keywords in the order searched. */
 function KeywordYields({ summary }: { summary: Schemas["RunSummary"] }) {
-  const text = useMessages().history;
+  const text = messages.history;
   const sourceName = useSourceName();
   const sources = Object.keys(summary.keywords_by_source);
   if (sources.length === 0 || summary.search_keywords.length === 0) return null;
@@ -265,7 +261,7 @@ function KeywordYields({ summary }: { summary: Schemas["RunSummary"] }) {
 
 /** What each source qualified out of what it found, as the keywords' table shows it. */
 function SourceYields({ rows }: { rows: [string, number, number][] }) {
-  const text = useMessages().history;
+  const text = messages.history;
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold text-muted-foreground">{text.bySource}</h3>
