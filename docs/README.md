@@ -295,7 +295,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **Routes**, in `api/routes/`, error bodies and shared responses in `api/models.py`:
   - the parameters (`/profile`, `/profile/keywords`, keyword generation, the LinkedIn PDF import, `/settings`) and the onboarding;
   - the runs (start, stop, the last run), the inbox and history (`/offers`, one offer, its tracking status, the offers stored by tab and their deletion, `/stored-offers`, `/run-history`);
-  - the sources, the models a step can use (`/models`), the language, time zone and version (`/me`), and starting again from zero (`DELETE /data`).
+  - the sources, the models a step can use (`/models`), the time zone and version (`/me`), and starting again from zero (`DELETE /data`).
 - **The inbox is computed here**: `reporting/inbox.py` reads the offers, merges each one's facts (what the extraction read, else what the source stated), applies the filters and the order, and counts what each filter choice would show.
 - **A run's life.** `POST /runs` answers `202` once the graph starts, and `POST /runs/{run_id}/stop` ends a run at its next step:
   - `RunManager` (`api/run_manager.py`) runs it in a background thread, one at a time, and keeps in the process the status of its last 50 runs (`MAX_KEPT_RUNS`), which the banner polls;
@@ -332,16 +332,16 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - the list, 50 at a time, and the selected offer with its score explained;
   - status, filters and offer in the address; on a phone, the list and the offer take the screen in turn.
 - **The other pages**: Profile, Search criteria, Keywords and Sources ([parameters](#parameters)); History, the last 30 runs with their funnel, cost and duration; Settings; then, at the menu's foot, the FAQ (how a run works, what it costs, good practices, where the data goes) and Sign out.
-- **The folders**: `pages/` one per screen, `components/` what several screens share, `hooks/` the screens' behaviour, `lib/` the queries, formatting and session, `i18n/` every visible text.
+- **The folders**: `pages/` one per screen, `components/` what several screens share, `hooks/` the screens' behaviour, `lib/` the queries, formatting and session, `messages.ts` every visible text.
 - **Forms save themselves**: a choice at once, a free text with Save and Cancel once changed (`hooks/use-auto-save.ts`).
-- **Two languages**: every visible text in English (`web/src/i18n/en.ts`, the typed source) and French (`fr.ts`), read with `useMessages()`; the language is a setting, and the texts the AI writes are in English.
+- **English only**: every visible text in one typed module (`web/src/messages.ts`), as are the texts the AI writes; French offers are still read.
 - **The README's [animation](screenshots/demo.gif)** shows the inbox, an offer's score and a run's history, on synthetic offers.
 
 **Key choices**
 
 - A static app behind the API rather than a server-rendered framework, with forms that save themselves ([stack](decisions.md#the-interfaces-stack-and-look)).
 - One green accent, flat and rounded, light and dark ([design](interface.md#design)).
-- English by default ([languages](decisions.md#english-by-default-french-as-an-option)).
+- English only, the offers keeping their language ([English only](decisions.md#english-only)).
 
 **Go deeper**: [interface.md](interface.md), every page, the design rules and the texts.
 
@@ -357,7 +357,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - the eliminatory rules: title words, contract types, accepted work modes, the home area of hybrid and on-site work (a city of the table bundled with the app, `domain/cities.py`, and a radius), the countries searched, the country one lives in, the time zones one can work in, mission durations, the minimum daily rate and budget.
 - **The keywords** (`config/keywords.py`): one search each on the sources that take keywords, edited by the user, or proposed by a model with title words to exclude (`analysis/search_keywords.py`); a proposal's words reach the profile only once the user keeps them, the proposal itself kept until the onboarding ends.
 - **A profile of one's own** (`config/own_profile.py`): the defaults the onboarding builds the user's profile on.
-- **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the daily run and its time, the lowest score shown, the archive's delay, the language; for the CLI, its outputs. The interface's Sources page sets the sources, the inbox the lowest score shown, its Settings page the rest, and the onboarding's last step offers the daily run.
+- **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the daily run and its time, the lowest score shown, the archive's delay, the time zone; for the CLI, its outputs. The interface's Sources page sets the sources, the inbox the lowest score shown, its Settings page the rest, and the onboarding's last step offers the daily run.
 - **Defaults in the code, changes stored**, so a new default reaches every install that kept it:
   - every setting has one default (`config/defaults/settings.yaml`, each source's module, the fields of `Settings`);
   - only what differs is stored (`overrides_of`), read laid over the defaults (`settings_from`): in `settings.yaml` for the CLI, in `app.settings` for the API; secrets stay in `.env`.

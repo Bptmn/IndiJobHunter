@@ -117,7 +117,7 @@ Start with the guide; the other pages are exhaustive on purpose, for the AI agen
 | [`docs/run-graph.md`](docs/run-graph.md) | The run's steps · the filters · relevance, extraction and score |
 | [`docs/sources.md`](docs/sources.md) | How each site is read · adding a source |
 | [`docs/models-and-costs.md`](docs/models-and-costs.md) | Models · prompts · costs · traces · how the models were chosen |
-| [`docs/interface.md`](docs/interface.md) | The pages · design rules · English and French |
+| [`docs/interface.md`](docs/interface.md) | The pages · design rules · texts |
 | [`docs/deployment.md`](docs/deployment.md) | The compose file · its variables · updates and backups · a server |
 | [`docs/cli.md`](docs/cli.md) | The commands, for development |
 | [`docs/decisions.md`](docs/decisions.md) | Each lasting choice and its reason |

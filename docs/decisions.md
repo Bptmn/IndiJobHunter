@@ -120,7 +120,7 @@ A [glossary](codebase.md#glossary) gives every part one name, used in code, docs
 
 *2026-11-07, last changed 2026-11-26.*
 
-The settings are one object, `Settings`: the models, the sources, the thresholds, the daily run, the inbox, the language. The app has one user, so settings of an operator beside preferences of a user, each with its store, would split one person's choices in two.
+The settings are one object, `Settings`: the models, the sources, the thresholds, the daily run, the inbox, the time zone. The app has one user, so settings of an operator beside preferences of a user, each with its store, would split one person's choices in two.
 
 - **Defaults in the code, only the changes stored**, laid over the defaults: a default improved in the code (a better model, a source's volume) reaches every install that kept it, where a full copy of the settings would freeze each install at the day it was written.
 - **The API's in its database, set in the interface**, so an instance is tuned without a commit, a fork or a rebuild; the CLI keeps the same changes in a short `settings.yaml`.

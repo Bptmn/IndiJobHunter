@@ -10,9 +10,8 @@ paths:
   `/api/`, never to files, the store or the database: it signs in with the app's password, and
   the browser sends the session's cookie by itself. Its types come from the API's OpenAPI schema
   (`npm run api:types`).
-- Every visible text exists in English (the default, `web/src/i18n/en.ts`) and in French
-  (`fr.ts`, typed against it), read with `useMessages()`; the language is one of the settings;
-  the AI's explanations stay in English. In French, settings are "Paramètres", never "Réglages".
+- The interface is in English only: every visible text lives in `web/src/messages.ts`, imported
+  as `messages`, never written in a component; the AI's explanations are in English too.
 - Tell what a feature does for the user, never how: no text says what runs in code or with AI,
   nor an AI action's cost or model, except the Settings page's Models section, where the user
   picks each step's model from OpenRouter's list with its prices; an error the user must mend
@@ -43,5 +42,3 @@ paths:
 - Test a query's data before its error: TanStack Query keeps the data of a failed refetch, and a
   screen that tests the error first replaces a filled form with an error during a redeployment.
 - A button with a visible text takes no `aria-label` that leaves that text out.
-- Join a label to its value with `messages.ui.colon`, never a literal `": "`: French puts a space
-  before the colon.

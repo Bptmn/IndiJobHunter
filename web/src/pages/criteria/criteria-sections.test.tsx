@@ -162,7 +162,7 @@ describe("the home area", () => {
 });
 
 describe("the country the user lives in", () => {
-  it("is one country among the world's, named in the interface's language, never a region", () => {
+  it("is one country among the world's, by its name, never a region", () => {
     const profile = { work_mode: { accepted: ["full_remote"], countries: ["FR", "150"], residence_country: "FR" } } as unknown as Schemas["Profile"];
     const onChange = vi.fn();
     render(
