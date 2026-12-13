@@ -289,7 +289,7 @@ What the user wants is two short texts in their own words, `looking_for` and the
 - **Third-party text inside tags**, with a rule never to follow it: offer text is untrusted.
 - **The model reasons, then rates**: it writes its structured answer in the schema's order, so the reason comes before the rating it justifies. A guide per rating band, temperature 0.
 - **Each prompt reads only what it rates on**, as a model uses whatever its prompt holds: told a rule meant for the offer's text, the extraction applied it to the source's location too ([above](#what-a-source-states-prevails-over-the-text)).
-- **English everywhere the models write**, whatever the interface's language: a trace reads the same whatever the interface's language and a prompt is checked in one language.
+- **English everywhere the models write**, whatever the language of the offer or of the profile they read (the LinkedIn import's guesses of the missions wanted and to avoid included): the app is in English only ([English only](#english-only)), a trace reads the same and a prompt is checked in one language.
 - **The explanations speak to the user** ("you"), never of "the candidate": they are read by the person they rate.
 
 ## Models, traces and evaluation
@@ -438,14 +438,13 @@ Once a day, the API emails the user that it is up and that the database answers;
 
 The interface lives in `web/`, so the API contract and the interface change in one pull request. React with Vite as a static single-page app served by nginx, rather than a server-rendered framework such as Next.js: every page is behind a sign-in, so server rendering would serve no search engine, and static files keep a strict Content-Security-Policy and a second server out of the stack. TanStack Query holds the server's state; shadcn/ui gives accessible components whose code the project owns. The look, a neutral work tool, was settled over design rounds ([design](interface.md#design)). Each settings page saves one thing (Profile, Search criteria, Keywords, Sources, Settings), in the order the AI reads them, which is also the onboarding's for the first four. A control that is not free text saves at once; a free text shows Save and Cancel once changed, as a half-typed text must not be saved nor refused at each key.
 
-### English by default, French as an option
+### English only
 
-*2026-11-04.*
+*2026-11-04, last changed 2026-12-13.*
 
-- **English by default**: a public repository reaches more visitors in English, and the default does not follow the browser, so the app shown to someone else is predictable.
-- **English messages are the typed source** (`en.ts`), `fr.ts` typed against them, rather than an i18n library that would turn typed messages and plural functions into string keys.
-- **The language is a setting**, kept in the database, so it follows the user across devices. It is the interface's only: the AI writes in English ([the prompts](#the-prompts)).
-- **Keywords stay free text in any language**: what matters is the market's words.
+- **One language, English**: the interface, the settings, every text the models write, the outputs and the docs. A public repository reaches more visitors in English, and a second language doubled every text, its tests and the review of each change, for a user who reads English. French was an option of the interface until 2026-12-13, when a draft the AI wrote in the profile's language came out French in an English app.
+- **The texts in one typed module** (`web/src/messages.ts`), rather than strings spread across the components or an i18n library: one place to read and review the wording, and a text that changes with a number is a function of it.
+- **The offers keep their language**: French offers are still collected and read, the language filter sets aside those written in a language the user does not work in, and keywords and title words stay free text in any language, as the market words them: a French board finds nothing with an English word its offers do not use.
 
 ### The onboarding kept by the API until it ends
 

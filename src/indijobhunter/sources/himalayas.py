@@ -281,23 +281,14 @@ register_source(
         url_key=offer_url_key,
         display_name="Himalayas",
         logo=LOGO_FOLDER / "himalayas.png",
-        description={
-            "en": (
-                "Remote jobs only, from companies worldwide, many of them contracts open to Europe."
-            ),
-            "fr": (
-                "Uniquement des postes en télétravail, d'entreprises du monde entier, dont "
-                "beaucoup de contrats ouverts à l'Europe."
-            ),
-        },
+        description=(
+            "Remote jobs only, from companies worldwide, many of them contracts open to Europe."
+        ),
         remote_only=True,
         options_text={
             "max_pages_per_search": OptionText(
-                label={"en": "Pages per search", "fr": "Pages par recherche"},
-                hint={
-                    "en": "20 jobs a page, one search per keyword and country.",
-                    "fr": "20 offres par page, une recherche par mot-clé et par pays.",
-                },
+                label="Pages per search",
+                hint="20 jobs a page, one search per keyword and country.",
             ),
         },
     )

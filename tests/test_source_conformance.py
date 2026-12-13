@@ -327,9 +327,8 @@ def test_every_option_is_a_bounded_number_the_interface_names(name: str) -> None
     for option in options:
         assert option.minimum <= option.default <= option.maximum, option
         text = spec.options_text[option.name]
-        assert set(text.label) == set(text.hint) == {"en", "fr"}
-        assert all(0 < len(label) <= 50 for label in text.label.values()), text.label
-        assert all(0 < len(hint) <= 160 for hint in text.hint.values()), text.hint
+        assert 0 < len(text.label) <= 50, text.label
+        assert 0 < len(text.hint) <= 160, text.hint
 
 
 @pytest.mark.parametrize("name", SOURCES)
@@ -338,9 +337,8 @@ def test_the_source_says_how_the_interface_shows_it(name: str) -> None:
     spec = SOURCE_REGISTRY[name]
     assert spec.display_name
     assert spec.logo is not None
-    # A short sentence for the user choosing their sources, in each language of the interface.
-    assert set(spec.description) == {"en", "fr"}
-    assert all(0 < len(text) <= 160 for text in spec.description.values()), spec.description
+    # A short sentence for the user choosing their sources.
+    assert 0 < len(spec.description) <= 160, spec.description
     for logo in [spec.logo, *([spec.logo_on_dark] if spec.logo_on_dark else [])]:
         assert logo.is_file(), logo
         assert logo.suffix in {".svg", ".png"}

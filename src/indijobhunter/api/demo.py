@@ -92,15 +92,14 @@ def write_demo_data(database_url: str, now: datetime) -> None:
     """Write the demo's mark, then its profile, keywords, runs and offers through the app's own
     stores, as the interface and the runs write them, with the offers dated back from `now`, and
     where each source would start again, as after a run (without it, the inbox would offer a
-    first run). The interface's language and time zone are cleared: each visitor's browser keeps
-    its own language, and the demo keeps to UTC."""
+    first run). The time zone is cleared: the demo keeps to UTC."""
     with open_postgres_store(database_url) as store:
         namespace, key = DEMO_MARK
         store.put(namespace, key, {"at": now.isoformat()}, index=False)
     parameters = PostgresParameterStore(database_url)
     parameters.save_profile(DEMO_PROFILE)
     parameters.save_search_keywords(DEMO_KEYWORDS)
-    parameters.change_settings({"language": None, "time_zone": None})
+    parameters.change_settings({"time_zone": None})
     native_ids: dict[str, str] = {}
     runs = demo_runs(now)
     for run in runs:

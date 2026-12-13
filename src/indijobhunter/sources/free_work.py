@@ -293,26 +293,14 @@ register_source(
         url_key=offer_url_key,
         display_name="Free-Work",
         logo=LOGO_FOLDER / "free_work.svg",
-        description={
-            "en": (
-                "The large French board of IT freelance missions, with their daily rate, work mode"
-                " and duration."
-            ),
-            "fr": (
-                "Le grand site français des missions freelance en informatique, avec leur TJM, "
-                "leur mode de travail et leur durée."
-            ),
-        },
+        description=(
+            "The large French board of IT freelance missions, with their daily rate, work mode"
+            " and duration."
+        ),
         options_text={
             "max_pages": OptionText(
-                label={"en": "Pages per keyword", "fr": "Pages par mot-clé"},
-                hint={
-                    "en": "100 missions a page; more pages reach further back on a first run.",
-                    "fr": (
-                        "100 missions par page ; plus de pages remontent plus loin au premier "
-                        "passage."
-                    ),
-                },
+                label="Pages per keyword",
+                hint="100 missions a page; more pages reach further back on a first run.",
             ),
         },
     )

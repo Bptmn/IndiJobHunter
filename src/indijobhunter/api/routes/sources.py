@@ -22,13 +22,6 @@ router = APIRouter(tags=["sources"])
 _IMAGE_TYPES = {".svg": "image/svg+xml", ".png": "image/png"}
 
 
-class Translations(BaseModel):
-    """A short text in each language of the interface."""
-
-    en: str
-    fr: str
-
-
 class SourceOption(BaseModel):
     """One option of a source, set on the Sources page: a number between its bounds, under
     `sources.<source>.<name>` of the settings."""
@@ -37,8 +30,8 @@ class SourceOption(BaseModel):
     default: float
     minimum: float
     maximum: float
-    label: Translations
-    hint: Translations = Field(description="What the option changes for the user.")
+    label: str
+    hint: str = Field(description="What the option changes for the user.")
 
 
 class SourceInfo(BaseModel):
@@ -50,7 +43,7 @@ class SourceInfo(BaseModel):
     logo_on_dark: str | None = Field(
         default=None, description="A variant of the icon for the dark theme, as a data URL."
     )
-    description: Translations = Field(
+    description: str = Field(
         description="What the site offers, for the user choosing their sources."
     )
     options: list[SourceOption] = Field(description="Its options but its switch, in order.")
@@ -76,8 +69,8 @@ def _options_of(spec: SourceSpec) -> list[SourceOption]:
                 default=option.default,
                 minimum=option.minimum,
                 maximum=option.maximum,
-                label=Translations(en=text.label["en"], fr=text.label["fr"]),
-                hint=Translations(en=text.hint["en"], fr=text.hint["fr"]),
+                label=text.label,
+                hint=text.hint,
             )
         )
     return options
@@ -93,9 +86,7 @@ def list_sources() -> list[SourceInfo]:
             display_name=spec.display_name or spec.name,
             logo=_data_url(spec.logo) if spec.logo else None,
             logo_on_dark=_data_url(spec.logo_on_dark) if spec.logo_on_dark else None,
-            description=Translations(
-                en=spec.description.get("en", ""), fr=spec.description.get("fr", "")
-            ),
+            description=spec.description,
             options=_options_of(spec),
             remote_only=spec.remote_only,
         )

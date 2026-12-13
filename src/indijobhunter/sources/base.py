@@ -22,7 +22,6 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ValidationError
 
-from indijobhunter.config.base import Language
 from indijobhunter.config.errors import ConfigError, ConfigIssue
 from indijobhunter.config.profile import Profile
 from indijobhunter.domain.cities import city_by_id
@@ -224,11 +223,11 @@ def number_options(options_model: type[SourceOptions]) -> list[NumberOption]:
 
 @dataclass(frozen=True)
 class OptionText:
-    """How the interface names one option of a source, in each language of the interface: a short
-    label and a hint that says what it changes for the user."""
+    """How the interface names one option of a source: a short label and a hint that says what it
+    changes for the user."""
 
-    label: dict[Language, str]
-    hint: dict[Language, str]
+    label: str
+    hint: str
 
 
 # Where the source modules keep their logos (package data, served to the interface by the API).
@@ -252,9 +251,9 @@ class SourceSpec:
     # when the icon is too dark to read on it.
     logo: Path | None = None
     logo_on_dark: Path | None = None
-    # What the site offers, in a short sentence for the user choosing their sources, in each
-    # language of the interface (`tests/test_source_conformance.py` checks both are there).
-    description: dict[Language, str] = field(default_factory=dict)
+    # What the site offers, in a short sentence for the user choosing their sources
+    # (`tests/test_source_conformance.py` checks it is there).
+    description: str = ""
     # The label and hint of each option but `enabled`, for the Sources page.
     options_text: dict[str, OptionText] = field(default_factory=dict)
     # True for a site of remote work only: a run whose profile refuses full remote leaves it out

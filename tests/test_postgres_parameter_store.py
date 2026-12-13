@@ -133,8 +133,8 @@ def test_only_what_differs_from_the_defaults_is_stored_and_applies_to_the_runs(
     assert parameters.settings.min_score_shown == 60
     assert parameters.settings_source == Path("settings")
     assert parameters.profile == profile
-    store.change_settings({"language": "fr"})
-    assert store.load_settings().language == "fr"
+    store.change_settings({"time_zone": "Europe/Paris"})
+    assert store.load_settings().time_zone == "Europe/Paris"
     assert store.load_settings().min_score_shown == 60  # the rest kept
 
 
@@ -201,12 +201,12 @@ def test_two_changes_at_once_both_apply(store: PostgresParameterStore, database_
         changing.join(timeout=0.5)
         assert changing.is_alive()
         connection.execute(
-            """update app.settings set overrides = overrides || '{"language": "fr"}'"""
+            """update app.settings set overrides = overrides || '{"time_zone": "Europe/Paris"}'"""
         )
     changing.join(timeout=10)
     assert _stored_overrides(database_url) == {
         "min_score_shown": 60,
-        "language": "fr",
+        "time_zone": "Europe/Paris",
         "archive_after_days": 3,
     }
 

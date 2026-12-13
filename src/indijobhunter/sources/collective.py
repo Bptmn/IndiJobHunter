@@ -405,23 +405,14 @@ register_source(
         display_name="Collective.work",
         logo=LOGO_FOLDER / "collective.svg",
         logo_on_dark=LOGO_FOLDER / "collective-on-dark.svg",
-        description={
-            "en": (
-                "A French board of freelance missions, often with their daily rate, posted by "
-                "platforms, consultancies and companies."
-            ),
-            "fr": (
-                "Un site français de missions freelance, souvent avec leur TJM, publiées par des "
-                "plateformes, des ESN et des entreprises."
-            ),
-        },
+        description=(
+            "A French board of freelance missions, often with their daily rate, posted by "
+            "platforms, consultancies and companies."
+        ),
         options_text={
             "max_pages_per_keyword": OptionText(
-                label={"en": "Pages per keyword", "fr": "Pages par mot-clé"},
-                hint={
-                    "en": "30 offers a page, the most relevant first; 50 pages at most.",
-                    "fr": "30 offres par page, les plus pertinentes d'abord ; 50 pages au plus.",
-                },
+                label="Pages per keyword",
+                hint="30 offers a page, the most relevant first; 50 pages at most.",
             ),
         },
     )

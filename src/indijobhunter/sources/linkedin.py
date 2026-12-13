@@ -813,39 +813,20 @@ register_source(
         url_key=offer_url_key,
         display_name="LinkedIn",
         logo=LOGO_FOLDER / "linkedin.svg",
-        description={
-            "en": (
-                "The largest job board: freelance and permanent offers from every country and "
-                "trade."
-            ),
-            "fr": (
-                "Le plus grand site d'offres : missions freelance et CDI de tous les pays et de "
-                "tous les métiers."
-            ),
-        },
+        description=(
+            "The largest job board: freelance and permanent offers from every country and trade."
+        ),
         options_text={
             "max_results_per_keyword": OptionText(
-                label={
-                    "en": "Offers per keyword and place",
-                    "fr": "Offres par mot-clé et par lieu",
-                },
-                hint={
-                    "en": "LinkedIn lists 60 at most for each search.",
-                    "fr": "LinkedIn en liste 60 au plus par recherche.",
-                },
+                label="Offers per keyword and place",
+                hint="LinkedIn lists 60 at most for each search.",
             ),
             "max_detail_requests": OptionText(
-                label={"en": "Offer pages read per run", "fr": "Pages d'offres lues par passage"},
-                hint={
-                    "en": (
-                        "Only for the offers the relevance sorting keeps; beyond, an offer is "
-                        "judged on its card."
-                    ),
-                    "fr": (
-                        "Seulement pour les offres retenues au tri par pertinence ; au-delà, une "
-                        "offre est jugée sur son résumé."
-                    ),
-                },
+                label="Offer pages read per run",
+                hint=(
+                    "Only for the offers the relevance sorting keeps; beyond, an offer is "
+                    "judged on its card."
+                ),
             ),
         },
     )

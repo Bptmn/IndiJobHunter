@@ -174,8 +174,8 @@ def test_the_sources_come_with_their_name_and_logo(client: TestClient) -> None:
     assert sources["codeur"]["logo"].startswith("data:image/png;base64,")
     assert sources["collective"]["logo_on_dark"].startswith("data:image/svg+xml;base64,")
     assert sources["linkedin"]["logo_on_dark"] is None
-    assert sources["himalayas"]["description"]["fr"].startswith("Uniquement des postes")
-    # Each option the Sources page sets, with its bounds and its words in each language.
+    assert sources["himalayas"]["description"].startswith("Remote jobs only")
+    # Each option the Sources page sets, with its bounds and its words.
     linkedin_options = {option["name"]: option for option in sources["linkedin"]["options"]}
     detail_pages = linkedin_options["max_detail_requests"]
     assert (detail_pages["default"], detail_pages["minimum"], detail_pages["maximum"]) == (
@@ -183,7 +183,7 @@ def test_the_sources_come_with_their_name_and_logo(client: TestClient) -> None:
         0,
         1000,
     )
-    assert detail_pages["label"]["fr"] == "Pages d'offres lues par passage"
+    assert detail_pages["label"] == "Offer pages read per run"
     assert sources["freelancermap"]["options"] == []
     # The sites of remote work only, which a profile refusing full remote leaves out.
     assert {name for name, source in sources.items() if source["remote_only"]} == {
@@ -404,7 +404,6 @@ def test_the_settings_are_served_as_they_apply(
     assert served["models"]["score"]["model"] == "deepseek/deepseek-v4.1-flash"
     assert (served["min_score_shown"], served["archive_after_days"]) == (50, 15)
     assert (served["daily_run_enabled"], served["daily_run_time"]) == (False, "07:00:00")
-    assert served["language"] is None
     assert SECRET not in response.text
 
 
@@ -478,16 +477,11 @@ def test_a_step_s_model_chosen_anew_comes_with_its_own_description(
     assert _stored_settings(defaults_store)["models"]["score"]["model"] == "some/model"
 
 
-def test_the_language_of_the_interface_is_kept_with_the_settings(client: TestClient) -> None:
-    assert client.get("/me").json()["language"] is None
-    chosen = client.put("/me/language", json={"language": "fr"})
-    assert chosen.status_code == 200 and chosen.json() == {"language": "fr"}
-    assert client.get("/me").json()["language"] == "fr"
-    # A change of another setting leaves it as it is.
-    assert client.patch("/settings", json={"min_score_shown": 60}).status_code == 200
-    assert client.get("/me").json()["language"] == "fr"
-    assert client.get("/settings").json()["min_score_shown"] == 60
-    assert client.put("/me/language", json={"language": "de"}).status_code == 422
+def test_the_interface_has_no_language_to_choose(client: TestClient) -> None:
+    # English only: neither a setting nor a route keeps a language.
+    assert "language" not in client.get("/me").json()
+    assert client.patch("/settings", json={"language": "fr"}).status_code == 422
+    assert client.put("/me/language", json={"language": "fr"}).status_code in {404, 405}
 
 
 def test_the_time_zone_is_an_iana_name_kept_with_the_settings(client: TestClient) -> None:
@@ -834,7 +828,6 @@ def test_openapi_documents_every_route(services: ApiServices) -> None:
         "/stored-offers",
         "/run-history",
         "/me",
-        "/me/language",
         "/data",
         "/sources",
         "/models",
