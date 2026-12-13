@@ -56,7 +56,8 @@ describe("the onboarding's own profile", () => {
       if (path === "/identity/from-linkedin-pdf")
         return json({ identity, residence_country: imported, looking_for: "- Data platforms", avoid: "- Reporting only", cost: { step: "profile_import", model: "m" } });
       if (path === "/onboarding/own-profile") return new Response(null, { status: 204 });
-      if (path === "/profile/keywords/generate") return json({ keywords: ["dbt"], title_exclusions: [], cost: { step: "search_keywords", model: "m" } });
+      if (path === "/profile/keywords/proposal") return json(null);
+      if (path === "/profile/keywords/generate") return json({ keywords: ["dbt"], title_exclusions: [], looking_for: "- Data platforms", avoid: "- Reporting only" });
       if (path === "/me") return json(user());
       return json({ detail: "no profile yet" }, 404);
     });
@@ -95,12 +96,14 @@ describe("the onboarding's last step, the first run", () => {
 
   function Location() {
     const location = useLocation();
-    return <p data-testid="location">{location.pathname}</p>;
+    return <p data-testid="location">{`${location.pathname}${location.search}`}</p>;
   }
 
-  function renderFirstRunStep() {
+  function renderFirstRunStep(address = "/onboarding?step=first-run", kept: string | null = "first_run") {
     answerApi((request) => {
       const path = new URL(request.url).pathname;
+      if (path === "/onboarding" && request.method === "PUT") return request.json().then((body) => json(body));
+      if (path === "/onboarding") return json({ step: kept });
       if (path === "/runs") return json({ run_id: "019a0000-0000-7000-8000-000000000001", state: "running", started_at: "2026-11-30T08:00:00Z", stages: [] }, 202);
       if (path === "/settings" && request.method === "PATCH") return request.json().then((changes) => json({ ...settings, ...changes }));
       if (path === "/settings") return json(settings);
@@ -109,7 +112,7 @@ describe("the onboarding's last step, the first run", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/onboarding?step=first-run"]}>
+        <MemoryRouter initialEntries={[address]}>
           <Routes>
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="*" element={null} />
@@ -154,11 +157,23 @@ describe("the onboarding's last step, the first run", () => {
     expect(runsStarted()).toHaveLength(0);
   });
 
-  it("can be left for later, starting nothing", async () => {
+  it("can be left for later, starting nothing and ending the onboarding", async () => {
     renderFirstRunStep();
     fireEvent.click((await screen.findAllByRole("button", { name: text.later }))[0]!);
     await waitFor(() => expect(location()).toBe("/offers"));
     expect(runsStarted()).toHaveLength(0);
+    const ended = sentRequests.find((request) => request.method === "PUT" && new URL(request.url).pathname === "/onboarding");
+    expect(await ended?.json()).toEqual({ step: null });
+  });
+
+  it.each([
+    ["/onboarding?step=first-run", null, "/offers"], // the onboarding ended
+    ["/onboarding", "keywords", "/keywords?onboarding=1"], // the step kept, never moved back
+    ["/onboarding", "profile", "/profile?onboarding=1"], // the first step, once the profile exists
+  ])("opens %s, with the step %s kept, as %s", async (address, kept, opened) => {
+    renderFirstRunStep(address, kept);
+    await waitFor(() => expect(location()).toBe(opened));
+    expect(sentRequests.some((request) => request.method === "PUT")).toBe(false);
   });
 
   it("keeps what the onboarding guessed until it ends, so going back a step loses nothing", async () => {

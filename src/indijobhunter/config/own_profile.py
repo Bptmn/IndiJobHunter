@@ -25,7 +25,7 @@ def own_profile(
 ) -> Profile:
     """A profile of one's own: the user's identity, the countries where the offers are searched,
     the country they live in, and what they look for and avoid (the LinkedIn import's guess, or
-    empty), on the defaults (freelance, full remote or hybrid, no title word, no minimum rate or
+    empty), on the defaults (freelance, full remote, no title word, no minimum rate or
     budget), checked whole. The Search criteria page shows it next, for the user to correct."""
     data = {
         "identity": identity.model_dump(),
@@ -33,7 +33,9 @@ def own_profile(
         "avoid": avoid,
         "contract_types": DEFAULT_CONTRACT_TYPES,
         "work_mode": {
-            "accepted": ["full_remote", "hybrid"],
+            # Full remote alone: hybrid would need the home city before the profile is usable,
+            # which the Search criteria page asks for only once the user ticks it.
+            "accepted": ["full_remote"],
             "countries": countries,
             "residence_country": residence_country,
         },

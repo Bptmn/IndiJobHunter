@@ -29,9 +29,11 @@ import { rememberCriteriaGuessed } from "@/lib/guessed-criteria";
 import { withImported } from "@/lib/imported-identity";
 import { showFirstInvalidField } from "@/lib/first-invalid-field";
 import { errorsAt } from "@/lib/issues";
+import { ONBOARDING_STEP_ADDRESSES } from "@/lib/onboarding";
 import { browserCountry, WORLDWIDE } from "@/lib/places";
 import {
-  useForgetKeywordsProposal,
+  useEndOnboarding,
+  useOnboarding,
   useProfile,
   useProposeKeywordsAhead,
   useStartOwnProfile,
@@ -49,20 +51,23 @@ const DRAFT = ["onboarding-draft"] as const;
 export function OnboardingPage() {
   const messages = useMessages();
   const [params] = useSearchParams();
-  const step = params.get("step");
+  const firstRunAsked = params.get("step") === "first-run";
   const profile = useProfile();
+  // Where the onboarding stands: null once it ended (undefined when it could not be read).
+  const kept = useOnboarding().data?.step;
   const startOwn = useStartOwnProfile();
   if (profile.isPending) return <Page title={messages.pages.onboarding}>{null}</Page>;
   // A failed request with nothing loaded is not a missing profile (null).
   if (profile.data === undefined && profile.isError) return <ProfileLoadFailed title={messages.pages.onboarding} onRetry={() => void profile.refetch()} />;
-  // A profile exists: only the last step, the first run, may remain. Not while the profile is being
-  // created here, whose answer leads to the next step itself.
-  const creating = !startOwn.isIdle;
-  // Back to the first step once the profile exists: the Profile page, as a step.
-  if (profile.data && step === "profile" && !creating) return <Navigate to="/profile?onboarding=1" replace />;
-  if (profile.data && step !== "first-run" && !creating) return <Navigate to="/offers" replace />;
-  if (step === "first-run" && profile.data) return <FirstRunStep />;
-  return <OwnProfileForm start={startOwn} />;
+  // A profile exists: the last step, the first run, is here; any other opens the step kept (the
+  // first, the Profile page), never moving it back. Not while the profile is being created here,
+  // whose answer leads to the next step itself. Once the onboarding ended, or when where it stands
+  // could not be read, the inbox.
+  if (!profile.data || !startOwn.isIdle) return <OwnProfileForm start={startOwn} />;
+  if (firstRunAsked && kept !== null) return <FirstRunStep />;
+  if (kept === "profile") return <Navigate to="/profile?onboarding=1" replace />;
+  if (kept) return <Navigate to={ONBOARDING_STEP_ADDRESSES[kept]} replace />;
+  return <Navigate to="/offers" replace />;
 }
 
 function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile> }) {
@@ -107,7 +112,7 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
       { identity: { ...identity, experiences }, countries: [country ?? WORLDWIDE], residence_country: country ?? "FR", ...guessed },
       {
         onSuccess: () => {
-          proposeKeywordsAhead(guessed);
+          void proposeKeywordsAhead(guessed);
           rememberCriteriaGuessed(guessed.looking_for !== "" || guessed.avoid !== "");
           forgetKeptState(queryClient, DRAFT); // saved with the profile now
           navigate("/criteria?onboarding=1");
@@ -175,19 +180,19 @@ function FirstRunStep() {
   // How far back the first run reads: the last day, as every later run reads a site with nothing
   // read yet, unless the user chooses more, a week at most. This run's own: never a setting.
   const [days, setDays] = useState(DEFAULT_LOOKBACK_DAYS);
-  // The onboarding ends once the first run starts, or is left for later: a later visit to the Search
-  // criteria has nothing guessed to point at, and the Keywords page starts without the onboarding's
-  // suggestions. Not before: going back a step keeps them.
-  const forgetKeywordsProposal = useForgetKeywordsProposal();
-  const endOnboarding = () => {
+  // The onboarding ends once the first run starts, or is left for later: no page leads back to it,
+  // a later visit to the Search criteria has nothing guessed to point at, and the Keywords page
+  // starts without the onboarding's suggestions. Not before: going back a step keeps them.
+  const endOnboarding = useEndOnboarding();
+  const leave = () => {
     rememberCriteriaGuessed(false);
-    forgetKeywordsProposal();
+    endOnboarding();
     navigate("/offers");
   };
   const explainIfDemo = useExplainIfDemo();
-  const start = () => explainIfDemo("run") || startRun.mutate({ lookback_days: days }, { onSuccess: endOnboarding });
+  const start = () => explainIfDemo("run") || startRun.mutate({ lookback_days: days }, { onSuccess: leave });
   const steps = (position: "top" | "bottom") =>
-    <OnboardingSteps page="firstRun" position={position} busy={startRun.isPending} onNext={start} onLater={endOnboarding} />;
+    <OnboardingSteps page="firstRun" position={position} busy={startRun.isPending} onNext={start} onLater={leave} />;
   return (
     <Page title={text.readyTitle}>
       <div className="flex max-w-3xl flex-col gap-5">

@@ -72,7 +72,7 @@ The app, from the first sign-in to the daily routine.
    - the keywords, which the AI proposes in the background as soon as the profile says what the user looks for;
    - the sources.
 
-   `POST /onboarding/own-profile` saves it; going back and forth keeps what was typed. A fifth step chooses how far back the first run reads, the last day to a week, beside a note that each day adds to its cost, and offers the daily run and its time.
+   `POST /onboarding/own-profile` saves it; going back and forth keeps what was typed, and the API keeps the step the user is on (`GET`, `PUT /onboarding`), so a reload or another page brings them back to it until the onboarding ends. A fifth step chooses how far back the first run reads, the last day to a week, beside a note that each day adds to its cost, and offers the daily run and its time.
 
 3. **The first run.** That step, or "Run now" later, starts a run in the API's process (`POST /runs`, with the days chosen for the first). The banner polls `GET /last-run` every two seconds: the step running now and, under "See live details", the run's funnel, what each step kept or set aside, with each source's share. Each qualified offer reaches the inbox as soon as its way ends; "Stop the run" ends it at its next step, the offers shown staying.
 
@@ -325,7 +325,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - `useSaveTracking`, for one, sends `PUT /offers/{offer_id}/tracking`, updates the open offer and reads `GET /offers` again in the background.
   - A screen keeps its data when a refresh fails, so a redeployment never empties a page.
 - **During a run**, the banner polls `GET /last-run` every two seconds, and the inbox is read again each time the run qualifies an offer.
-- **The gates.** Any `401` brings back the sign-in page and clears the cached data (`SignedIn` in `web/src/app.tsx`). Without a profile, `ProfileGate` sends the user to the onboarding, four steps saved as they move on or back, then the first run's.
+- **The gates.** Any `401` brings back the sign-in page and clears the cached data (`SignedIn` in `web/src/app.tsx`). Without a profile, `ProfileGate` sends the user to the onboarding, four steps saved as they move on or back, then the first run's; until it ends, `OnboardingGate` opens the step the API keeps in place of any other page.
 - **Offers**, the main screen:
   - run now and the run's live funnel; the statuses with their counts, then Archived;
   - seven filters (period, work mode, country, contract, pay, duration, source), each choice with its count, and the order;
@@ -355,7 +355,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
   - the identity: name, title, summary, skills, experiences, languages;
   - what the user looks for and avoids, in their own words (`looking_for`, `avoid`);
   - the eliminatory rules: title words, contract types, accepted work modes, the home area of hybrid and on-site work (a city of the table bundled with the app, `domain/cities.py`, and a radius), the countries searched, the country one lives in, the time zones one can work in, mission durations, the minimum daily rate and budget.
-- **The keywords** (`config/keywords.py`): one search each on the sources that take keywords, edited by the user, or proposed by a model with title words to exclude (`analysis/search_keywords.py`); a proposal is saved only once the user keeps it.
+- **The keywords** (`config/keywords.py`): one search each on the sources that take keywords, edited by the user, or proposed by a model with title words to exclude (`analysis/search_keywords.py`); a proposal's words reach the profile only once the user keeps them, the proposal itself kept until the onboarding ends.
 - **A profile of one's own** (`config/own_profile.py`): the defaults the onboarding builds the user's profile on.
 - **The settings** (`config/settings.py`, `Settings`): each source's switch and options, a model per LLM step with its fallback, the relevance threshold, the daily run and its time, the lowest score shown, the archive's delay, the language; for the CLI, its outputs. The interface's Sources page sets the sources, the inbox the lowest score shown, its Settings page the rest, and the onboarding's last step offers the daily run.
 - **Defaults in the code, changes stored**, so a new default reaches every install that kept it:

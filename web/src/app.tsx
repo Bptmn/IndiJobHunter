@@ -4,7 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { AppShell } from "@/components/app-shell";
-import { useUser } from "@/lib/queries";
+import { OnboardingGate } from "@/components/onboarding-gate";
+import { useOnboarding, useUser } from "@/lib/queries";
 import { useSignedOut } from "@/lib/session";
 import { CriteriaPage } from "@/pages/criteria/criteria-page";
 import { FaqPage } from "@/pages/faq-page";
@@ -47,25 +48,29 @@ export function SignedIn() {
   return signedOut ? <SignInPage /> : <Pages />;
 }
 
-/** The pages, once the API answered whether the session holds (a refusal shows the sign-in page). */
+/** The pages, once the API answered whether the session holds (a refusal shows the sign-in page)
+ * and where the onboarding stands, which keeps the user on its step until it ends. */
 function Pages() {
   const user = useUser();
-  if (user.isPending) return null;
+  const onboarding = useOnboarding();
+  if (user.isPending || onboarding.isPending) return null;
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/offers" replace />} />
-        <Route path="offers" element={<OffersPage />} />
-        <Route path="history" element={<HistoryPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-        <Route path="keywords" element={<KeywordsPage />} />
-        <Route path="criteria" element={<CriteriaPage />} />
-        <Route path="sources" element={<SourcesPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="faq" element={<FaqPage />} />
-        <Route path="onboarding" element={<OnboardingPage />} />
-        <Route path="*" element={<Navigate to="/offers" replace />} />
-      </Route>
-    </Routes>
+    <OnboardingGate>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<Navigate to="/offers" replace />} />
+          <Route path="offers" element={<OffersPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="keywords" element={<KeywordsPage />} />
+          <Route path="criteria" element={<CriteriaPage />} />
+          <Route path="sources" element={<SourcesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="faq" element={<FaqPage />} />
+          <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="*" element={<Navigate to="/offers" replace />} />
+        </Route>
+      </Routes>
+    </OnboardingGate>
   );
 }

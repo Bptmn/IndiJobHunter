@@ -1,5 +1,6 @@
 """The parameters in Postgres: the profile, its search keywords and the settings, one row each, as
-the app has one user (docs/database.md). Of the settings, only what differs from the defaults of
+the app has one user (docs/database.md); the profile's row also keeps where its onboarding stands
+and the AI's last keyword proposal. Of the settings, only what differs from the defaults of
 the code is stored (`config/settings.py`). JSON columns are validated by their models on the way in
 and on the way out, as the files are.
 """
@@ -13,8 +14,9 @@ from psycopg.rows import class_row
 from psycopg.types.json import Jsonb
 
 from indijobhunter.config.errors import ConfigError, ConfigIssue
-from indijobhunter.config.keywords import SearchKeywordsList
+from indijobhunter.config.keywords import KeywordsProposal, SearchKeywordsList
 from indijobhunter.config.loader import validate_config_data
+from indijobhunter.config.onboarding import OnboardingStep
 from indijobhunter.config.parameter_store import ProfileNotFoundError, RunParameters
 from indijobhunter.config.profile import Profile
 from indijobhunter.config.settings import (
@@ -33,6 +35,7 @@ from indijobhunter.sources.base import option_defaults
 
 PROFILE_SOURCE = Path("profile")
 KEYWORDS_SOURCE = Path("keywords")
+KEYWORDS_PROPOSAL_SOURCE = Path("keywords_proposal")
 SETTINGS_SOURCE = Path("settings")
 # The API adds its own output to each run: the settings' outputs read as none.
 NO_OUTPUTS: dict[str, Any] = {"sinks": []}
@@ -79,15 +82,16 @@ class PostgresParameterStore:
             raise ProfileNotFoundError
         return _profile_of(row[0])
 
-    def save_profile(self, profile: Profile) -> None:
+    def save_profile(self, profile: Profile, onboarding_step: OnboardingStep | None = None) -> None:
         data = profile.model_dump(mode="json", exclude_unset=True)
         with psycopg.connect(self.conninfo) as connection:
+            # One statement: a new profile never exists without the step its onboarding starts on.
             connection.execute(
                 """
-                insert into app.profile (profile) values (%s)
+                insert into app.profile (profile, onboarding_step) values (%s, %s)
                 on conflict (only_row) do update set profile = excluded.profile
                 """,
-                (Jsonb(data),),
+                (Jsonb(data), onboarding_step),
             )
 
     def load_search_keywords(self) -> list[str] | None:
@@ -105,6 +109,38 @@ class PostgresParameterStore:
         )
         if row is None:
             raise ProfileNotFoundError
+
+    def _update_profile_row(self, query: str, value: Any) -> None:
+        """Run an update of the profile's row; `ProfileNotFoundError` before the profile exists."""
+        row = self._fetch_one(query, (value,))
+        if row is None:
+            raise ProfileNotFoundError
+
+    def load_onboarding_step(self) -> OnboardingStep | None:
+        row = self._fetch_one("select onboarding_step from app.profile", ())
+        if row is None:
+            raise ProfileNotFoundError
+        step: OnboardingStep | None = row[0]  # the column's check keeps it to the steps
+        return step
+
+    def save_onboarding_step(self, step: OnboardingStep | None) -> None:
+        self._update_profile_row(
+            "update app.profile set onboarding_step = %s returning only_row", step
+        )
+
+    def load_keywords_proposal(self) -> KeywordsProposal | None:
+        row = self._fetch_one("select keywords_proposal from app.profile", ())
+        if row is None:
+            raise ProfileNotFoundError
+        if row[0] is None:
+            return None
+        return validate_config_data(KEYWORDS_PROPOSAL_SOURCE, KeywordsProposal, row[0])
+
+    def save_keywords_proposal(self, proposal: KeywordsProposal | None) -> None:
+        stored = Jsonb(proposal.model_dump(mode="json")) if proposal is not None else None
+        self._update_profile_row(
+            "update app.profile set keywords_proposal = %s returning only_row", stored
+        )
 
     def load_settings(self) -> Settings:
         return _settings_of(self._fetch_one("select overrides from app.settings", ()))

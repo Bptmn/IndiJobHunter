@@ -48,7 +48,7 @@ work_mode:
   time_zones: {from_utc_offset: -1, to_utc_offset: 3}
 ```
 
-The web interface's onboarding starts from a profile of one's own, on the defaults (`config/own_profile.py`: freelance, full remote or hybrid, no title word, no minimum rate or budget); for the CLI, a file is written by hand from `profiles/example.profile.yaml`. Every profile is scored on the same criteria, written against the profile and `looking_for` only (`work_fit`, `skills_fit`, `role_fit`, `clarity`, in `analysis/criteria.py`), so the profile holds none: what makes a score personal is what the user writes they look for.
+The web interface's onboarding starts from a profile of one's own, on the defaults (`config/own_profile.py`: freelance, full remote, no title word, no minimum rate or budget; hybrid would need a home city before the user chose it); for the CLI, a file is written by hand from `profiles/example.profile.yaml`. Every profile is scored on the same criteria, written against the profile and `looking_for` only (`work_fit`, `skills_fit`, `role_fit`, `clarity`, in `analysis/criteria.py`), so the profile holds none: what makes a score personal is what the user writes they look for.
 
 What each part does, and where it acts:
 

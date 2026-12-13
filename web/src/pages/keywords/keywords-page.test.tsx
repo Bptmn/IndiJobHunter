@@ -43,17 +43,18 @@ function renderKeywords(
   saved: string[],
   proposal: string[] = [],
   titleWords: string[] = [],
-  options: { unavailable?: boolean; generation?: number; address?: string } = {},
+  options: { unavailable?: boolean; generation?: number; address?: string; kept?: string[] } = {},
 ) {
   answerApi(async (request) => {
     const path = new URL(request.url).pathname;
     if (request.method === "PUT") return json(await request.json());
     if (path === "/profile") return json(PROFILE);
-    if (path.endsWith("/generate") && options.generation) return json({ detail: "failed" }, options.generation);
-    if (path.endsWith("/generate")) {
-      const cost = { step: "search_keywords", model: "m" };
-      return json({ keywords: proposal, title_exclusions: titleWords, cost });
+    if (path.endsWith("/proposal")) {
+      // The proposal the API kept from before the page opened, if any.
+      return json(options.kept ? { keywords: options.kept, title_exclusions: [], looking_for: "", avoid: "" } : null);
     }
+    if (path.endsWith("/generate") && options.generation) return json({ detail: "failed" }, options.generation);
+    if (path.endsWith("/generate")) return json({ keywords: proposal, title_exclusions: titleWords, looking_for: "", avoid: "" });
     return options.unavailable ? json({ detail: "unavailable" }, 503) : json({ keywords: saved });
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -68,6 +69,14 @@ function renderKeywords(
 }
 
 describe("the keywords page", () => {
+  it("shows the suggestions the API kept, after a reload, without asking the AI again", async () => {
+    renderKeywords(["press relations"], [], [], { kept: ["social media"] });
+    const keywordList = await screen.findByRole("region", { name: text.count(1, 10) });
+    expect(await within(keywordList).findByRole("button", { name: text.keep("social media") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: text.regenerate })).toBeTruthy();
+    expect(sentRequests.map((request) => new URL(request.url).pathname)).not.toContain("/profile/keywords/generate");
+  });
+
   it("asks the AI from the page's header, its suggestions under each list", async () => {
     renderKeywords(["press relations"], ["social media"], ["Télévendeur"]);
     const generate = await screen.findByRole("button", { name: text.generate });
