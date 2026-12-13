@@ -4,7 +4,7 @@
  * while a run goes, as the API would refuse them.
  */
 import { FormSection } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useLastRun } from "@/lib/queries";
 import { DeleteOffersButton } from "@/pages/settings/delete-offers-button";
 import { StartAgainButton } from "@/pages/settings/start-again-button";
@@ -12,7 +12,7 @@ import { StartAgainButton } from "@/pages/settings/start-again-button";
 const RUN_GOING_NOTE = "data-run-going";
 
 export function DataSection() {
-  const text = useMessages().dataSection;
+  const text = messages.dataSection;
   const runGoing = useLastRun().data?.state === "running";
   return (
     <FormSection title={text.title} description={text.description}>

@@ -156,7 +156,7 @@ class PostgresParameterStore:
             ]
             raise ConfigError(SETTINGS_SOURCE, issues)
         # One transaction on the one row, locked from its read to its write: two changes at once
-        # (the interface's language and a setting) both apply, one after the other.
+        # (the time zone the interface saves and a setting) both apply, one after the other.
         with psycopg.connect(self.conninfo) as connection:
             connection.execute("insert into app.settings default values on conflict do nothing")
             row = connection.execute("select overrides from app.settings for update").fetchone()

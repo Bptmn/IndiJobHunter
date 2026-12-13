@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/api/client";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { errorText } from "@/lib/error-text";
 
 describe("errorText", () => {

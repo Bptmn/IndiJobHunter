@@ -341,23 +341,14 @@ register_source(
         url_key=offer_url_key,
         display_name="Welcome to the Jungle",
         logo=LOGO_FOLDER / "welcome_to_the_jungle.svg",
-        description={
-            "en": (
-                "A French job board, mostly permanent jobs, with freelance offers from companies "
-                "and studios."
-            ),
-            "fr": (
-                "Un site d'offres français, surtout des CDI, avec des missions freelance "
-                "d'entreprises et de studios."
-            ),
-        },
+        description=(
+            "A French job board, mostly permanent jobs, with freelance offers from companies "
+            "and studios."
+        ),
         options_text={
             "max_pages_per_keyword": OptionText(
-                label={"en": "Pages per keyword", "fr": "Pages par mot-clé"},
-                hint={
-                    "en": "10 jobs a page, the closest to the keyword first.",
-                    "fr": "10 offres par page, les plus proches du mot-clé d'abord.",
-                },
+                label="Pages per keyword",
+                hint="10 jobs a page, the closest to the keyword first.",
             ),
         },
     )

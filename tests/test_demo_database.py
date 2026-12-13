@@ -69,7 +69,7 @@ def test_writing_the_demo_again_replaces_what_visitors_changed(database_url: str
     reset_demo(database_url)
     parameters = PostgresParameterStore(database_url)
     parameters.save_search_keywords(["a visitor's keyword"])
-    parameters.change_settings({"language": "fr", "daily_run_enabled": True})
+    parameters.change_settings({"time_zone": "Europe/Paris", "daily_run_enabled": True})
     before = [(offer.title, offer.tracking) for offer in _inbox(database_url)]
     to_review = next(o for o in _inbox(database_url) if o.tracking == "to_review")
     PostgresInbox(database_url).save_tracking(to_review.offer_id, "dismissed", None, "other")
@@ -78,6 +78,6 @@ def test_writing_the_demo_again_replaces_what_visitors_changed(database_url: str
 
     assert parameters.load_search_keywords() == DEMO_KEYWORDS
     settings = parameters.load_settings()
-    assert (settings.language, settings.daily_run_enabled) == (None, False)
+    assert (settings.time_zone, settings.daily_run_enabled) == (None, False)
     assert [(offer.title, offer.tracking) for offer in _inbox(database_url)] == before
     assert len(PostgresInbox(database_url).list_run_history()) == len(DEMO_RUNS)

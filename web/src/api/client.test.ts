@@ -7,7 +7,7 @@ import { answerApi, json, sentRequests } from "@/test/fake-api";
 
 describe("the API client", () => {
   it("calls the API behind the interface's own address, with the session's cookie", async () => {
-    answerApi(() => json({ language: "en" }));
+    answerApi(() => json({ time_zone: null }));
     // The fake API answers only under /api/ (src/test/fake-api.ts).
     await unwrap(api.GET("/me"));
     const [request] = sentRequests;
@@ -16,8 +16,8 @@ describe("the API client", () => {
   });
 
   it("gives the data of an answer", async () => {
-    answerApi(() => json({ language: "fr" }));
-    await expect(unwrap(api.GET("/me"))).resolves.toEqual({ language: "fr" });
+    answerApi(() => json({ time_zone: "Europe/Paris" }));
+    await expect(unwrap(api.GET("/me"))).resolves.toEqual({ time_zone: "Europe/Paris" });
   });
 
   it("turns a refusal into an ApiError with the API's message and the problem of each field", async () => {

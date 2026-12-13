@@ -618,24 +618,12 @@ register_source(
         url_key=offer_url_key,
         display_name="Upwork",
         logo=LOGO_FOLDER / "upwork.png",
-        description={
-            "en": "The worldwide marketplace of freelance gigs, many in AI, automation and data.",
-            "fr": (
-                "La place de marché mondiale des missions freelance, dont beaucoup en IA, "
-                "automatisation et data."
-            ),
-        },
+        description="The worldwide marketplace of freelance gigs, many in AI, automation and data.",
         remote_only=True,
         options_text={
             "max_pages_per_keyword": OptionText(
-                label={"en": "Pages per keyword", "fr": "Pages par mot-clé"},
-                hint={
-                    "en": "50 missions a page, the newest first: 4 pages cover about two days.",
-                    "fr": (
-                        "50 missions par page, les plus récentes d'abord : 4 pages couvrent "
-                        "environ deux jours."
-                    ),
-                },
+                label="Pages per keyword",
+                hint="50 missions a page, the newest first: 4 pages cover about two days.",
             ),
         },
     )

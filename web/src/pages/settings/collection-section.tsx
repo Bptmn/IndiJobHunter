@@ -3,13 +3,12 @@
  * before being read in full. The slider saves once released (or moved with the keyboard).
  */
 import { FormSection, LabelledSlider, type SliderField } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 // The relevance an offer is rated (`RelevanceConfig`, src/indijobhunter/config/settings.py).
 const MAX_RELEVANCE = 10;
 
 export function CollectionSection({ relevance }: { relevance: SliderField }) {
-  const messages = useMessages();
   const text = messages.settings;
   return (
     <FormSection title={text.collection} description={text.collectionHint}>

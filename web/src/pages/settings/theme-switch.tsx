@@ -1,6 +1,6 @@
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { THEME_PREFERENCES, useThemePreference, type ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,7 @@ const themeIcons: Record<ThemePreference, LucideIcon> = {
 
 /** System, light or dark: one button each, an icon and its name; the system's is the default. */
 export function ThemeSwitch() {
-  const text = useMessages().theme;
+  const text = messages.theme;
   const [preference, setPreference] = useThemePreference();
   return (
     <div role="group" aria-label={text.label} className="inline-flex flex-wrap gap-1 self-start rounded-[26px] bg-muted p-1">

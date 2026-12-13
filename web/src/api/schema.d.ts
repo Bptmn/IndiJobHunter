@@ -457,32 +457,11 @@ export interface paths {
         };
         /**
          * Read User
-         * @description The signed-in user's language of the interface and time zone, the app's version, and
-         *     whether the instance is a demo; a refusal says the session ended.
+         * @description The signed-in user's time zone, the app's version, and whether the instance is a demo; a
+         *     refusal says the session ended.
          */
         get: operations["read_user_me_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/language": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Choose Language
-         * @description Keep the language of the user's interface with the settings, so it follows them across
-         *     devices; the texts the models write stay in English.
-         */
-        put: operations["choose_language_me_language_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -503,8 +482,8 @@ export interface paths {
         /**
          * Delete All Data
          * @description Start again from zero: delete everything the app holds about the user, its profile and
-         *     keywords, the settings but the interface's language and the time zone, the offers with their
-         *     decisions, the runs and what they remember. The app's password and keys, in its environment,
+         *     keywords, the settings but the time zone, the offers with their decisions, the runs and what
+         *     they remember. The app's password and keys, in its environment,
          *     stay; the session too. Refused while a run goes (stop it first) and on a demo, whose data
          *     every visitor shares, and unavailable, nothing deleted, while another session of the database
          *     holds a table.
@@ -1095,17 +1074,6 @@ export interface components {
             account_refusal?: components["schemas"]["AccountRefusal"] | null;
         };
         /**
-         * LanguageChoice
-         * @description The language of the interface; the texts the LLM writes stay in English.
-         */
-        LanguageChoice: {
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "en" | "fr";
-        };
-        /**
          * LastRun
          * @description The latest run, for the banner: in progress with its current step, or how it
          *     ended; `interrupted` when a restart of the API cut it short for good.
@@ -1650,11 +1618,6 @@ export interface components {
              */
             daily_run_due_from?: string | null;
             /**
-             * Language
-             * @description The language of the interface; the texts the LLM writes stay in English. None until the user chooses: English then.
-             */
-            language?: ("en" | "fr") | null;
-            /**
              * Time Zone
              * @description The user's time zone, an IANA name (`Europe/Paris`): the daily run's time, the morning report's and the inbox's offers new today follow it. None until the interface saves the browser's: UTC then.
              */
@@ -1744,8 +1707,11 @@ export interface components {
              * @description A variant of the icon for the dark theme, as a data URL.
              */
             logo_on_dark?: string | null;
-            /** @description What the site offers, for the user choosing their sources. */
-            description: components["schemas"]["Translations"];
+            /**
+             * Description
+             * @description What the site offers, for the user choosing their sources.
+             */
+            description: string;
             /**
              * Options
              * @description Its options but its switch, in order.
@@ -1771,9 +1737,13 @@ export interface components {
             minimum: number;
             /** Maximum */
             maximum: number;
-            label: components["schemas"]["Translations"];
-            /** @description What the option changes for the user. */
-            hint: components["schemas"]["Translations"];
+            /** Label */
+            label: string;
+            /**
+             * Hint
+             * @description What the option changes for the user.
+             */
+            hint: string;
         };
         /**
          * SourceStatus
@@ -1991,16 +1961,6 @@ export interface components {
             note?: string | null;
         };
         /**
-         * Translations
-         * @description A short text in each language of the interface.
-         */
-        Translations: {
-            /** En */
-            en: string;
-            /** Fr */
-            fr: string;
-        };
-        /**
          * TriageLearning
          * @description What a run learned from the user's recent triage (`summarize_triage`, docs/run-graph.md):
          *     a new summary (`learned`), the last one again as the triage did not change (`reused`), none
@@ -2019,15 +1979,10 @@ export interface components {
         };
         /**
          * User
-         * @description The signed-in user, for the interface: the language they chose and their time zone, with
-         *     the app's version the menu shows.
+         * @description The signed-in user, for the interface: their time zone, with the app's version the menu
+         *     shows.
          */
         User: {
-            /**
-             * Language
-             * @description The language of the interface the user chose; None until they choose, and the interface then saves the browser's.
-             */
-            language?: ("en" | "fr") | null;
             /**
              * Time Zone
              * @description The user's time zone, an IANA name; None until it is saved, and the interface then saves the browser's (`PATCH /settings`).
@@ -2040,7 +1995,7 @@ export interface components {
             version: string;
             /**
              * Demo
-             * @description A demo instance: open to anyone without signing in, on synthetic data written again every hour, with no model key. The interface says so, keeps the language in each browser and saves no browser's time zone, as every visitor shares the settings.
+             * @description A demo instance: open to anyone without signing in, on synthetic data written again every hour, with no model key. The interface says so and saves no browser's time zone, as every visitor shares the settings.
              * @default false
              */
             demo: boolean;
@@ -3172,39 +3127,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
-                };
-            };
-        };
-    };
-    choose_language_me_language_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LanguageChoice"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LanguageChoice"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConfigErrorResponse"];
                 };
             };
         };

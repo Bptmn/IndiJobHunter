@@ -1,11 +1,11 @@
 /**
- * The countries a user can work in, picked from a list named in the interface's language; `max`
+ * The countries a user can work in, picked from a list of their names; `max`
  * of them at most (`lib/caps.ts`), and `full` says so in their place.
  */
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { matchingPlaces, placeName, placeOptions } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
@@ -26,8 +26,6 @@ export function CountriesInput({
   full: string;
   onChange: (values: string[]) => void;
 }) {
-  // The messages follow the language: a switch renders the field again, the names with it.
-  const messages = useMessages();
   const [typed, setTyped] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);

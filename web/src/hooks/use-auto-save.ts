@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError, type Schemas } from "@/api/client";
 import type { FieldSave } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { errorText } from "@/lib/error-text";
 import { errorsAt, isIn } from "@/lib/issues";
 
@@ -72,7 +72,6 @@ export function useAutoSave<T>({
   /** Saves the free texts not saved yet when the page goes. */
   saveTextsOnLeave?: boolean;
 }) {
-  const messages = useMessages();
   const [draft, setDraft] = useState(saved);
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({});
   // The base each save merges its field into, and the saves waiting their turn.

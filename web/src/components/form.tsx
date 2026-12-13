@@ -11,7 +11,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import type { Schemas } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { pageOfField } from "@/lib/issues";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +81,6 @@ export function Field({
   labelHidden?: boolean;
   children: ReactNode;
 }) {
-  const messages = useMessages();
   const text = messages.form;
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -120,12 +119,11 @@ export function Field({
 /** The problems the API found outside the page's fields, under them, each after the name of the
  * page that holds its field (not the field's path, the API's own name for it). */
 export function OtherIssues({ issues }: { issues: Schemas["ConfigIssue"][] }) {
-  const messages = useMessages();
   return issues.map((issue) => {
     const page = pageOfField(issue.field);
     return (
       <p key={`${issue.field} ${issue.message}`} role="alert" className="px-2 text-sm text-destructive">
-        {page && `${messages.pages[page]}${messages.ui.colon}`}
+        {page && `${messages.pages[page]}: `}
         {messages.form.issue(issue.message)}
       </p>
     );
@@ -134,7 +132,6 @@ export function OtherIssues({ issues }: { issues: Schemas["ConfigIssue"][] }) {
 
 /** A discreet line: saving, saved, or why it was not (the value the user chose stays shown). */
 export function SaveStatus({ save, className }: { save: FieldSave; className?: string }) {
-  const messages = useMessages();
   if (save.failure) {
     return (
       <p role="alert" className={cn("text-sm text-destructive", className)}>
@@ -287,7 +284,6 @@ export function NumberInput({
   onChange,
   unit,
 }: InputProps & { value: number | null | undefined; onChange: (value: number | null) => void; unit?: string }) {
-  const messages = useMessages();
   const [text, setText] = useState(value == null ? "" : String(value));
   const [shown, setShown] = useState(value);
   // A change from outside (the saved value) replaces what is typed.
@@ -348,7 +344,6 @@ export function TermsInput({
   onChange,
   placeholder,
 }: InputProps & { values: string[]; onChange: (values: string[]) => void; placeholder?: string }) {
-  const messages = useMessages();
   const [text, setText] = useState("");
   const add = () => {
     const term = text.trim();
@@ -471,7 +466,6 @@ function LineField({
   onChange: (value: string) => void;
   onRemove: () => void;
 }) {
-  const messages = useMessages();
   const field = useRef<HTMLTextAreaElement>(null);
   const [unfolded, setUnfolded] = useState(false);
   const [long, setLong] = useState(false);

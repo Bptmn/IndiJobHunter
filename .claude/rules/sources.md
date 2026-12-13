@@ -13,8 +13,8 @@ paths:
 - A source is a standalone module, auto-discovered: `fetch_offers(SearchRequest) -> FetchResult`,
   optional `fetch_offer_details(OfferCandidate)`, `close()` releasing its clients once the run
   ends, registered with a `SourceSpec` that declares its
-  display name, logo and a one-sentence description in English and French, and a label and a
-  hint in both languages for each option, so a new one changes neither the core nor the
+  display name, logo and a one-sentence description, and a label and a hint for each option, in
+  English, so a new one changes neither the core nor the
   interface. Every option but `enabled` is a number with `ge` and `le` bounds, its default in the
   options model: the Sources page sets them. It never calls
   an LLM nor touches memory, translates its site's values to `SourceFacts`, reads the site through

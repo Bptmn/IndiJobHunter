@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { LinkedinImportDialog } from "@/components/linkedin-import";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
 const text = messages.linkedinImport;

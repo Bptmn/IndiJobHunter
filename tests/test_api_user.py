@@ -1,5 +1,5 @@
-"""The user route: the signed-in user's language of the interface and time zone, the app's
-version, written once in pyproject.toml, and whether the instance is a demo."""
+"""The user route: the signed-in user's time zone, the app's version, written once in
+pyproject.toml, and whether the instance is a demo."""
 
 import tomllib
 from pathlib import Path
@@ -21,7 +21,6 @@ def test_the_interface_learns_who_is_signed_in_and_nothing_else() -> None:
     )
     me = TestClient(create_app(services)).get("/me", headers=sign_in_headers())
     assert me.json() == {
-        "language": None,
         "time_zone": None,
         "version": __version__,
         "demo": False,

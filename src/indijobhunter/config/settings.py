@@ -1,6 +1,6 @@
 """The settings: the sources and how much each reads, a model per LLM step, the relevance
 threshold, and the user's own choices (the daily run, the lowest score shown, the archive, the
-language, the time zone); for the CLI, where its memory and its outputs go too.
+time zone); for the CLI, where its memory and its outputs go too.
 
 Every setting has one default in the code: `defaults/settings.yaml` for which sources are on and
 the models, each source's options model for its options (`sources/<name>.py`), the fields below
@@ -20,7 +20,7 @@ import yaml
 from pydantic import Field, ValidationError, field_validator
 from pydantic_core import InitErrorDetails
 
-from indijobhunter.config.base import DEFAULT_LANGUAGE, Language, StrictModel
+from indijobhunter.config.base import StrictModel
 from indijobhunter.config.errors import ConfigError, ConfigIssue
 from indijobhunter.config.loader import read_yaml_mapping, validate_config_data
 from indijobhunter.domain.output import MIN_SCORE_KEPT
@@ -117,12 +117,6 @@ class Settings(StrictModel):
         "by the API when the daily run is switched on or its time moved: the next day once that "
         "day's time has passed, so a change never starts a run at once. None: any day.",
     )
-    language: Language | None = Field(
-        default=None,
-        description="The language of the interface; the texts the LLM writes stay in English. "
-        "None until the user chooses: English then.",
-    )
-
     time_zone: str | None = Field(
         default=None,
         max_length=64,
@@ -130,10 +124,6 @@ class Settings(StrictModel):
         "the morning report's and the inbox's offers new today follow it. None until the "
         "interface saves the browser's: UTC then.",
     )
-
-    @property
-    def language_in_force(self) -> Language:
-        return self.language or DEFAULT_LANGUAGE
 
     @property
     def time_zone_in_force(self) -> str:

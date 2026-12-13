@@ -366,7 +366,7 @@ A keyword is searched as written, in whatever language, and each site treats it 
 
 The same pairs were then judged as a run judges them (France and Europe, the code filters, then the relevance filter on the author's profile, $0.21). Counting the offers rated 6 or more, one language of a pair found 64 to 90 % of what the two found together: the English term did better for job titles and for "AI agents" (LinkedIn's drift above), the French one for fields ("IA générative", "Intelligence artificielle", "Automatisation"). The second language of a pair still added a few good offers, partly because each search returns a capped list in its own order.
 
-Almost every offer found, whichever the keyword's language, is written in French: the language of the keyword is not the language of the offers, but the words the market uses. Job titles are often written in English in France ("AI Engineer", "Data Engineer"), fields and activities in French ("automatisation", "intelligence artificielle", "IA générative"). This is why keywords stay free text in any language ([decision](decisions.md#english-by-default-french-as-an-option)).
+Almost every offer found, whichever the keyword's language, is written in French: the language of the keyword is not the language of the offers, but the words the market uses. Job titles are often written in English in France ("AI Engineer", "Data Engineer"), fields and activities in French ("automatisation", "intelligence artificielle", "IA générative"). This is why keywords stay free text in any language, while the app itself is in English ([decision](decisions.md#english-only)).
 
 ## Platforms not covered
 

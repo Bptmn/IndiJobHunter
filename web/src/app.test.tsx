@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { SignedIn } from "@/app";
-import { en } from "@/i18n/en";
+import { messages as en } from "@/messages";
 import { user } from "@/test/user";
 import { answerApi, json } from "@/test/fake-api";
 

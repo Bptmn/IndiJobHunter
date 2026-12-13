@@ -252,15 +252,8 @@ register_source(
         url_key=offer_url_key,
         display_name="freelancermap",
         logo=LOGO_FOLDER / "freelancermap.png",
-        description={
-            "en": (
-                "IT contract projects of the German-speaking market, some fully remote and in "
-                "English."
-            ),
-            "fr": (
-                "Des projets IT en freelance du marché germanophone, certains en full remote et en"
-                " anglais."
-            ),
-        },
+        description=(
+            "IT contract projects of the German-speaking market, some fully remote and in English."
+        ),
     )
 )

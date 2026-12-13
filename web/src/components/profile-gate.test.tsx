@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { ProfileGate } from "@/components/profile-gate";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { answerApi, json } from "@/test/fake-api";
 
 function renderGate(profileAnswer: () => Response) {

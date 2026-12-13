@@ -56,7 +56,7 @@ def test_a_new_install_starts_from_the_defaults_of_the_code() -> None:
     assert defaults.daily_run_time == time(7, 0)
     assert defaults.min_score_shown == MIN_SCORE_KEPT == 50
     assert defaults.archive_after_days == MAX_ARCHIVE_AFTER_DAYS == 15
-    assert defaults.language is None and defaults.language_in_force == "en"
+    assert defaults.time_zone is None and defaults.time_zone_in_force == "UTC"
     assert defaults.relevance_prefilter.threshold == 5
     assert defaults.models["score"].model == "deepseek/deepseek-v4.1-flash"
     assert available_sources(defaults) == DEFAULT_SOURCES  # every source on
@@ -97,10 +97,10 @@ def test_only_what_differs_from_the_defaults_is_stored() -> None:
 
 
 def test_a_value_set_back_to_its_default_is_no_longer_stored() -> None:
-    changed = settings_from({"min_score_shown": 60, "language": "fr"})
-    assert overrides_of(changed) == {"min_score_shown": 60, "language": "fr"}
+    changed = settings_from({"min_score_shown": 60, "time_zone": "Europe/Paris"})
+    assert overrides_of(changed) == {"min_score_shown": 60, "time_zone": "Europe/Paris"}
     back = changed.model_copy(update={"min_score_shown": MIN_SCORE_KEPT})
-    assert overrides_of(back) == {"language": "fr"}  # the default followed again
+    assert overrides_of(back) == {"time_zone": "Europe/Paris"}  # the default followed again
 
 
 def test_a_default_changed_in_the_code_reaches_the_settings_that_kept_it(

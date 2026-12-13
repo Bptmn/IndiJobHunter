@@ -7,7 +7,7 @@
 import { Sparkles } from "lucide-react";
 
 import { Field, TextArea, type FieldSave } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 export function LookingForFields({
   lookingFor,
@@ -22,7 +22,6 @@ export function LookingForFields({
   field: (path: string) => { errors: string[]; save?: FieldSave };
   onChange: (path: "looking_for" | "avoid", value: string) => void;
 }) {
-  const messages = useMessages();
   const text = messages.lookingFor;
   const lookingForField = field("looking_for");
   const avoidField = field("avoid");

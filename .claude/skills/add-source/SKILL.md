@@ -58,7 +58,7 @@ it follows are in `.claude/rules/sources.md`, loaded when you open a file of tha
   table (`domain/cities.py`), the country searched instead with a warning when it differs; a
   radius in another unit is rounded up, never short of the area (LinkedIn's `search_places`).
 - Register it with a `SourceSpec` that declares its display name, logo and a one-sentence
-  description in English and French: the core and the interface do not change. A site of remote
+  description in English: the core and the interface do not change. A site of remote
   work only sets `remote_only`: a profile that refuses full remote leaves it out of the run.
 - Translate the site's values to `SourceFacts`; read the site through `PoliteHttpClient` (or, for a source that imitates a browser, a client of its own inside its module, built as `AGENTS.md`'s proxy rule says: the environment's proxies ignored, `HTTP_PROXY` reached only on purpose, its address never in an error, a log or a test's output); raise
   only `SourceError`; never call an LLM nor touch memory.

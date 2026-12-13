@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { OnboardingGate } from "@/components/onboarding-gate";
 import { OnboardingSteps } from "@/components/onboarding-steps";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { useOnboarding } from "@/lib/queries";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 

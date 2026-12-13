@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { OfferDetail } from "@/pages/offers/offer-detail";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 

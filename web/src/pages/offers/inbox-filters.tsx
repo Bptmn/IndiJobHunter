@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import type { Schemas } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import {
   CONTRACT_CHOICES,
   DURATION_CHOICES,
@@ -44,7 +44,6 @@ export function InboxFiltersButton({
   shown: number;
   onChange: (filters: InboxFilters) => void;
 }) {
-  const messages = useMessages();
   const text = messages.offers;
   const sourceName = useSourceName();
   const [open, setOpen] = useState(false);
@@ -186,7 +185,6 @@ function FilterGroup({ title, children }: { title: string; children: ReactNode }
 }
 
 function ChoicePill({ label, count, chosen, onToggle }: { label: string; count: number; chosen: boolean; onToggle: () => void }) {
-  const messages = useMessages();
   return (
     <button
       type="button"

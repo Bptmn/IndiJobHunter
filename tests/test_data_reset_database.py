@@ -1,5 +1,5 @@
 """Starting again from zero on the test database (docs/database.md; skipped without one): every
-datum of the user's goes, the interface's language and the records of the migrations stay, and a
+datum of the user's goes, the time zone and the records of the migrations stay, and a
 table another session holds leaves everything as it was."""
 
 from datetime import UTC, datetime
@@ -45,9 +45,7 @@ def _fill(database_url: str, profile: Profile) -> None:
     parameters = PostgresParameterStore(database_url)
     parameters.save_profile(profile)
     parameters.save_search_keywords(["data engineer"])
-    parameters.change_settings(
-        {"language": "fr", "time_zone": "Europe/Paris", "daily_run_enabled": True}
-    )
+    parameters.change_settings({"time_zone": "Europe/Paris", "daily_run_enabled": True})
     now = datetime.now(UTC)
     with psycopg.connect(database_url) as connection:
         connection.execute(
@@ -74,7 +72,7 @@ def _fill(database_url: str, profile: Profile) -> None:
         )
 
 
-def test_starting_again_deletes_every_datum_of_the_user_and_keeps_the_language_and_time_zone(
+def test_starting_again_deletes_every_datum_of_the_user_and_keeps_the_time_zone(
     database_url: str, profile: Profile
 ) -> None:
     _fill(database_url, profile)
@@ -88,7 +86,6 @@ def test_starting_again_deletes_every_datum_of_the_user_and_keeps_the_language_a
     parameters = PostgresParameterStore(database_url)
     assert not parameters.has_profile()
     settings = parameters.load_settings()
-    assert settings.language == "fr"
     assert settings.time_zone == "Europe/Paris"  # where the user is, which the onboarding keeps
     assert settings.daily_run_enabled is False  # back to the code's default
     # LangGraph opens its store again on the tables left.
@@ -96,7 +93,7 @@ def test_starting_again_deletes_every_datum_of_the_user_and_keeps_the_language_a
         assert store.search((PROFILE_KEY,)) == []
 
 
-def test_starting_again_before_any_run_or_language(database_url: str) -> None:
+def test_starting_again_before_any_run_or_time_zone(database_url: str) -> None:
     # As on a database no run ever opened: no LangGraph table yet. Their setup creates them again
     # at the next test's first use.
     with psycopg.connect(database_url) as connection:

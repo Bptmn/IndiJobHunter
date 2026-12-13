@@ -7,10 +7,9 @@ import { CircleHelp, TrendingUp } from "lucide-react";
 import { useId } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 
 export function CostNote({ text }: { text: string }) {
-  const messages = useMessages();
   const titleId = useId();
   // The FAQ's answer itself, so the bubble and the FAQ page never tell it two ways.
   const answer = messages.faq.questions.find((entry) => entry.id === "cost")?.answer ?? [];

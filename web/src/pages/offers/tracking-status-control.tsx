@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { TRACKING_STATUSES, TRACKING_STATUS_ICONS as statusIcons, type TrackingStatus } from "@/lib/tracking-status";
 
 /** The icon of a tracking status, as the controls show it. */
@@ -19,7 +19,6 @@ export function TrackingStatusControl({
   onChange: (status: TrackingStatus) => void;
   className?: string;
 }) {
-  const messages = useMessages();
   return (
     <div
       role="group"
@@ -69,7 +68,6 @@ export function TrackingStatusBar({
   onChange: (status: TrackingStatus) => void;
   failure: string | null;
 }) {
-  const messages = useMessages();
   return (
     // The page's colour, not the card's: the bar stands apart from the offer it covers, with no shadow.
     <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 rounded-t-[28px] bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">

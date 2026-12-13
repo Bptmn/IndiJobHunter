@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { HistoryPage } from "@/pages/history-page";
 import { answerApi, json } from "@/test/fake-api";
 

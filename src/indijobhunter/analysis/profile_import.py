@@ -80,12 +80,12 @@ class LinkedinReading(ImportedIdentity):
     wanted_missions: str = Field(
         default="",
         description='The missions the person would want, as 3 to 6 lines starting with "- ", '
-        "in the profile's language.",
+        "written in English whatever the profile's language.",
     )
     missions_to_avoid: str = Field(
         default="",
         description="The missions the person would want to avoid, as 2 to 5 lines starting with "
-        '"- ", in the profile\'s language.',
+        '"- ", written in English whatever the profile\'s language.',
     )
 
 

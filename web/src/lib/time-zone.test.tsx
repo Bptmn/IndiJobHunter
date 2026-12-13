@@ -14,7 +14,7 @@ function wrapper({ children }: { children: ReactNode }) {
 describe("the user's time zone", () => {
   it("saves this browser's when none is saved yet", async () => {
     answerApi(async (request) =>
-      request.method === "PATCH" ? json({ time_zone: (await request.json()).time_zone }) : json({ language: "en", time_zone: null }),
+      request.method === "PATCH" ? json({ time_zone: (await request.json()).time_zone }) : json({ time_zone: null }),
     );
     renderHook(() => useTimeZoneSync(), { wrapper });
     await waitFor(() => expect(sentRequests.some((request) => request.method === "PATCH")).toBe(true));
@@ -24,7 +24,7 @@ describe("the user's time zone", () => {
   });
 
   it("keeps the saved one, whatever the browser's", async () => {
-    answerApi(() => json({ language: "en", time_zone: "Pacific/Auckland" }));
+    answerApi(() => json({ time_zone: "Pacific/Auckland" }));
     const { result } = renderHook(() => useTimeZoneSync(), { wrapper });
     await waitFor(() => expect(sentRequests.length).toBeGreaterThan(0));
     expect(result.current).toBeUndefined();
@@ -32,7 +32,7 @@ describe("the user's time zone", () => {
   });
 
   it("saves none on a demo, whose settings every visitor shares", async () => {
-    answerApi(() => json({ language: null, time_zone: null, demo: true }));
+    answerApi(() => json({ time_zone: null, demo: true }));
     renderHook(() => useTimeZoneSync(), { wrapper });
     await waitFor(() => expect(sentRequests.length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 20));

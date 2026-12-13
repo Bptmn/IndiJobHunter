@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { en } from "@/i18n/en";
+import { messages as en } from "@/messages";
 import { reportSignedOut, useSignedOut } from "@/lib/session";
 import { SignInPage } from "@/pages/sign-in-page";
 import { answerApi, json, sentRequests } from "@/test/fake-api";

@@ -18,7 +18,7 @@ import { ProfileGate } from "@/components/profile-gate";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useIsOnboarding } from "@/hooks/use-is-onboarding";
 import { useWarnBeforeLeaving } from "@/hooks/use-warn-before-leaving";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { withImported } from "@/lib/imported-identity";
 import { showFirstInvalidField } from "@/lib/first-invalid-field";
 import { isIn } from "@/lib/issues";
@@ -36,7 +36,6 @@ function withoutEmptyExperiences(profile: Profile): Profile {
 }
 
 export function ProfilePage() {
-  const messages = useMessages();
   return <ProfileGate title={messages.pages.profile}><ProfileEditor /></ProfileGate>;
 }
 
@@ -48,7 +47,6 @@ function ProfileEditor() {
 }
 
 function IdentityForm({ saved }: { saved: Profile }) {
-  const messages = useMessages();
   const text = messages.profile.identity;
   const save = useSaveProfile();
   const onboarding = useIsOnboarding();

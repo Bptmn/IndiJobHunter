@@ -124,7 +124,7 @@ When the list changes, the sources that search by keyword read the last day agai
 
 ## The settings
 
-One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time, the lowest score the inbox shows, when offers move to its archive, the language and the time zone; for the CLI, also where its memory and its outputs go.
+One object, `Settings` (`config/settings.py`), holds how the app runs and what the user chooses around the runs: the sources and their options, a model per LLM step, the relevance threshold, the daily run and its time, the lowest score the inbox shows, when offers move to its archive and the time zone; for the CLI, also where its memory and its outputs go.
 
 ### Defaults and overrides
 
@@ -141,11 +141,10 @@ Every setting has a default in the code, and one only: [`config/defaults/setting
 | `time_zone` | none: UTC | The user's time zone, an IANA name (`Europe/Paris`), which the time of the daily run, the morning report's and the inbox's offers new today follow; the interface saves the browser's at the first visit, the Settings page changes it. A name the system does not know is refused. A country does not give it (the United States hold six), so it is not taken from the profile. |
 | `min_score_shown` | 50 | The inbox hides the offers left to review scored below it (50 to 100: an offer scored under 50, `MIN_SCORE_KEPT`, is never stored); they stay stored, and one the user decided on always shows. Set in the inbox, beside its filters, by steps of 5. |
 | `archive_after_days` | 15 | The inbox moves an offer found longer ago to its archive, whatever its status but applied (1 to 15, `MAX_ARCHIVE_AFTER_DAYS`). |
-| `language` | none: English | The interface's language, `en` or `fr`; the texts the LLM writes stay in English. |
 | `output_dir` | `output` | Folder of the `json_files` output. |
 | `sinks` | `[json_files, console]` | A CLI run's output modules, in order. May be empty: the run still returns its result. See [outputs](outputs.md). |
 
-The run reads the sources, the models, the threshold and, in the CLI, the outputs; the others act around it: the inbox reads the lowest score shown and when offers move to its archive, the API's scheduler the daily run and the time zone, which the morning report and the inbox's new offers follow too, the interface the language. None of them reaches the LLM steps' texts, always in English.
+The run reads the sources, the models, the threshold and, in the CLI, the outputs; the others act around it: the inbox reads the lowest score shown and when offers move to its archive, the API's scheduler the daily run and the time zone, which the morning report and the inbox's new offers follow too. None of them reaches the LLM steps' texts, always in English.
 
 A setting or a source removed or renamed in the code takes what is stored of it along, in the same change: a migration rewrites the stored overrides of every install, and no reader of the former name is kept ([decision](decisions.md#what-an-update-does-to-an-installs-data)). A source the code does not know is refused, switched off or not, so a typo never leaves a source read.
 
@@ -161,13 +160,12 @@ The API has no settings file: its settings live in its database, the single row 
 
 - `GET /settings` returns the settings that apply: the defaults with what the user changed, every source with its options.
 - `PATCH /settings` takes only the fields that change, laid over the settings in force as these are over the defaults, checks the result's sources as a run would (`check_source_and_sink_options`), and stores only what differs from the defaults ([API](api.md#parameters)). The interface sends each change alone, so a default no field changed keeps following the code, even in a page loaded before a new version.
-- A change reads and writes the row in one transaction that holds it (`change_settings`): two changes at once, the language switched while a switch saves, both apply.
+- A change reads and writes the row in one transaction that holds it (`change_settings`): two changes at once, the time zone the interface saves while a switch saves, both apply.
 - It refuses the CLI's fields, `output_dir` and `sinks`: the API keeps its runs' results in its database and adds its own output to each run, so neither is stored and the settings' outputs read as none (`CLI_ONLY_SETTINGS`, [outputs](outputs.md)).
 - It refuses `daily_run_due_from` too, which the code draws from the daily run's changes (`SET_BY_THE_CODE_SETTINGS`, below).
-- `PUT /me/language` changes the language the same way, for the interface's switch ([API](api.md#user)).
 - The settings name the sources and the models, never a key: the secrets stay in `.env` ([environment](#environment)).
 
-Two pages of the interface set every setting but the CLI's, the onboarding's last step offering the daily run too and the inbox the lowest score it shows: the Sources page, the sources' switches and, folded under each, its options (their labels, hints and bounds from `GET /sources`); the Settings page, the daily run and the relevance threshold, when offers move to the archive, each step's model and its fallback, picked from [OpenRouter's list](models-and-costs.md#openrouters-list), the time zone and the language ([screens](interface.md#screens)). With the API, the profile and its keywords live in the database too ([database](database.md)), and `PostgresParameterStore` also reads the user's decisions of the last two weeks in the inbox for the run's [triage summary](run-graph.md#the-summary-of-the-triage).
+Two pages of the interface set every setting but the CLI's, the onboarding's last step offering the daily run too and the inbox the lowest score it shows: the Sources page, the sources' switches and, folded under each, its options (their labels, hints and bounds from `GET /sources`); the Settings page, the daily run and the relevance threshold, when offers move to the archive, each step's model and its fallback, picked from [OpenRouter's list](models-and-costs.md#openrouters-list), and the time zone ([screens](interface.md#screens)). With the API, the profile and its keywords live in the database too ([database](database.md)), and `PostgresParameterStore` also reads the user's decisions of the last two weeks in the inbox for the run's [triage summary](run-graph.md#the-summary-of-the-triage).
 
 ## Environment
 

@@ -10,7 +10,7 @@ import type { Schemas } from "@/api/client";
 import { fieldClasses } from "@/components/form";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { numberFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +37,7 @@ export function ModelPicker({
   models: CatalogModel[] | undefined;
   onChoose: (model: string) => void;
 }) {
-  const text = useMessages().settings;
+  const text = messages.settings;
   const [open, setOpen] = useState(false);
   const current = models?.find((model) => model.id === value);
   const recommended = models?.find((model) => model.id === defaultModel);
@@ -91,7 +91,7 @@ export function ModelPicker({
 }
 
 function ModelChoice({ model, chosen, onChoose }: { model: CatalogModel; chosen: boolean; onChoose: (model: string) => void }) {
-  const text = useMessages().settings;
+  const text = messages.settings;
   return (
     // Searched by its name and its id.
     <CommandItem value={`${model.name} ${model.id}`} onSelect={() => onChoose(model.id)} className="items-start">

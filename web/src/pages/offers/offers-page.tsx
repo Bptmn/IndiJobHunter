@@ -15,7 +15,7 @@ import { ProfileGate } from "@/components/profile-gate";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { chosenCount, readFilters, writeFilters, type InboxFilters } from "@/lib/inbox-filters";
 import { useInbox, useLastRun, useMarkOpened, useStoredOffers } from "@/lib/queries";
 import { INBOX_TABS, type InboxTab, type TrackingStatus } from "@/lib/tracking-status";
@@ -41,12 +41,10 @@ function offersOf(pages: Schemas["Inbox"][]): Schemas["InboxOffer"][] {
 }
 
 export function OffersPage() {
-  const messages = useMessages();
   return <ProfileGate title={messages.pages.offers}><Inbox /></ProfileGate>;
 }
 
 function Inbox() {
-  const messages = useMessages();
   const text = messages.offers;
   const phone = useIsMobile();
   const sideBySide = useMediaQuery(SIDE_BY_SIDE);

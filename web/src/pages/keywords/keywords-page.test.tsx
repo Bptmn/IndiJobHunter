@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, useLocation } from "react-router";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { KeywordsPage } from "@/pages/keywords/keywords-page";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
@@ -89,13 +89,13 @@ describe("the keywords page", () => {
     expect(await within(keywordList).findByRole("button", { name: text.keep("social media") })).toBeTruthy();
     // The field that adds a keyword comes right under the list, before the suggestions.
     const field = within(keywordList).getByRole("textbox", { name: text.add });
-    const suggestions = within(keywordList).getByRole("group", { name: `${text.suggestions}${messages.ui.colon}${text.count(1, 10)}` });
+    const suggestions = within(keywordList).getByRole("group", { name: `${text.suggestions}: ${text.count(1, 10)}` });
     expect(field.compareDocumentPosition(suggestions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const titleWords = screen.getByRole("region", { name: messages.search.titleExclusions });
     expect(within(titleWords).getByRole("button", { name: text.keep("Télévendeur") })).toBeTruthy();
     expect(within(header).getByRole("button", { name: text.regenerate })).toBeTruthy();
     // Each list's suggestions are named after it, and screen readers hear where they went.
-    expect(screen.getByRole("group", { name: `${text.suggestions}${messages.ui.colon}${messages.search.titleExclusions}` })).toBeTruthy();
+    expect(screen.getByRole("group", { name: `${text.suggestions}: ${messages.search.titleExclusions}` })).toBeTruthy();
     expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain(text.suggestionsReady);
   });
 
@@ -160,10 +160,10 @@ describe("the keywords page", () => {
     fireEvent.click(await screen.findByRole("button", { name: text.generate }));
 
     const keep = await screen.findByRole("button", { name: text.keep("Télévendeur") });
-    const suggestions = screen.getByRole("group", { name: `${text.suggestions}${messages.ui.colon}${messages.search.titleExclusions}` });
+    const suggestions = screen.getByRole("group", { name: `${text.suggestions}: ${messages.search.titleExclusions}` });
     expect(within(suggestions).getByRole("button", { name: text.keep("Télévendeur") })).toBe(keep);
     // A word the profile already has is marked kept.
-    expect(suggestions.textContent).toContain(`${text.kept}${messages.ui.colon}Stage`);
+    expect(suggestions.textContent).toContain(`${text.kept}: Stage`);
     fireEvent.click(keep);
 
     await waitFor(async () => expect((await sentBodies("/profile")).map((body) => body.title_exclusions)).toEqual([["Stage", "Télévendeur"]]));

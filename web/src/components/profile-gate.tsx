@@ -3,7 +3,7 @@ import { Navigate } from "react-router";
 
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useProfile } from "@/lib/queries";
 
 /** A page about the user's profile: its content once the profile is saved, the onboarding before. */
@@ -21,7 +21,6 @@ export function ProfileGate({ title, children }: { title: string; children: Reac
 
 /** The profile could not be loaded, and nothing was before: the page says so, and offers to try again. */
 export function ProfileLoadFailed({ title, onRetry }: { title: string; onRetry: () => void }) {
-  const messages = useMessages();
   return (
     <Page title={title}>
       <p className="text-muted-foreground">{messages.profile.loadFailed}</p>

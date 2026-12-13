@@ -296,23 +296,14 @@ register_source(
         url_key=offer_url_key,
         display_name="Codeur.com",
         logo=LOGO_FOLDER / "codeur.png",
-        description={
-            "en": (
-                "Small projects posted by French clients for freelancers: websites, automation, "
-                "AI, mobile apps."
-            ),
-            "fr": (
-                "Des petits projets publiés par des clients français pour les freelances : sites "
-                "web, automatisation, IA, applis mobiles."
-            ),
-        },
+        description=(
+            "Small projects posted by French clients for freelancers: websites, automation, "
+            "AI, mobile apps."
+        ),
         options_text={
             "max_pages": OptionText(
-                label={"en": "Pages of the feed", "fr": "Pages du fil"},
-                hint={
-                    "en": "35 projects a page: 15 pages cover about three weeks.",
-                    "fr": "35 projets par page : 15 pages couvrent environ trois semaines.",
-                },
+                label="Pages of the feed",
+                hint="35 projects a page: 15 pages cover about three weeks.",
             ),
         },
     )

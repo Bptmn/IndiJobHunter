@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useMessages } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const sizeClasses = {
@@ -29,7 +28,6 @@ export function Fact({
   tone?: "warning";
   children: ReactNode;
 }) {
-  const messages = useMessages();
   return (
     // A short delay, so moving the mouse across a list does not flash every fact's name.
     <Tooltip delayDuration={400}>
@@ -38,7 +36,7 @@ export function Fact({
           <Icon aria-hidden className={cn("shrink-0", tone ? "text-warning" : "text-muted-foreground", sizeClasses[size].icon)} />
           <span className="sr-only">
             {label}
-            {messages.ui.colon}
+            {": "}
           </span>
           {children}
         </span>

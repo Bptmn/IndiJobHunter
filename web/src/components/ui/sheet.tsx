@@ -4,7 +4,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 // IndiJobHunter: the close button's screen-reader text comes from the messages.
-import { useMessages } from "@/i18n"
+import { messages } from "@/messages"
 import { XIcon } from "lucide-react"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -55,7 +55,6 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
-  const messages = useMessages() // IndiJobHunter
   return (
     <SheetPortal>
       <SheetOverlay />

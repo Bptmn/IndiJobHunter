@@ -8,13 +8,12 @@ import { Link } from "react-router";
 
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { errorText } from "@/lib/error-text";
 import { pageOfField } from "@/lib/issues";
 import { cn } from "@/lib/utils";
 
 export function StartRunError({ error, className }: { error: Error | null; className?: string }) {
-  const messages = useMessages();
   const fields = error instanceof ApiError && error.status === 422 ? error.issues : [];
   const pages = [...new Set(fields.map((issue) => pageOfField(issue.field)))].filter((page) => page !== null);
   return (

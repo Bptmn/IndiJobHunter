@@ -15,7 +15,7 @@ import { Page } from "@/components/page";
 import { SourcesSection } from "@/pages/sources/sources-section";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useIsOnboarding } from "@/hooks/use-is-onboarding";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { errorsAt, isIn } from "@/lib/issues";
 import { useSaveSettings, useSettings } from "@/lib/queries";
 
@@ -38,7 +38,6 @@ function together(saves: FieldSave[]): FieldSave {
 }
 
 export function SourcesPage() {
-  const messages = useMessages();
   const saved = useSettings();
   return (
     <Page title={messages.pages.sources}>

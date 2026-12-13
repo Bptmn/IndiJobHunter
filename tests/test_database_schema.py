@@ -328,6 +328,20 @@ def test_the_settings_lose_how_far_back_a_first_run_read(database_url: str) -> N
     assert settings_from(overrides).archive_after_days == 5  # the shape the code reads
 
 
+def test_the_settings_lose_the_language_of_the_interface(database_url: str) -> None:
+    """`0006` removes `language`, a setting no longer as the interface is in English only, from the
+    settings stored, and keeps every other value, which the code then reads. Run twice, it changes
+    nothing."""
+    migration = next(path for path in migrations() if path.name.startswith("0006_"))
+    stored = {"language": "fr", "time_zone": "Europe/Paris", "archive_after_days": 5}
+    _execute(database_url, "insert into app.settings (overrides) values (%s)", Jsonb(stored))
+    for _ in range(2):
+        _execute(database_url, migration.read_text())
+    [(overrides,)] = _execute(database_url, "select overrides from app.settings")
+    assert overrides == {"time_zone": "Europe/Paris", "archive_after_days": 5}
+    assert settings_from(overrides).time_zone == "Europe/Paris"  # the shape the code reads
+
+
 def test_a_migration_that_fails_leaves_the_database_as_it_was(
     database_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

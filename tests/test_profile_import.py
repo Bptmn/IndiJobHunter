@@ -99,6 +99,18 @@ def test_the_profile_text_reaches_the_prompt_as_data_and_the_answer_is_cleaned()
     assert "<looking_for>\nData platform missions\n</looking_for>" in human
 
 
+def test_the_guessed_missions_are_asked_in_english_whatever_the_profile_s_language() -> None:
+    # The app is English only: a French LinkedIn export, or a `looking_for` written in French,
+    # must not make the drafts of what the user wants and avoids French.
+    llm = _reading(SAM)
+    read_profile_from_linkedin_text("Expérience\nDéveloppeur", "Des missions data", llm, {})
+    system = llm.calls_messages[0][0].content
+    assert system.count("written in English whatever the profile's language") == 2
+    assert "restate it as such lines instead, in English" in system
+    for field in ("wanted_missions", "missions_to_avoid"):
+        assert "in English" in (LinkedinReading.model_fields[field].description or "")
+
+
 def test_an_identity_too_long_for_a_profile_is_cut_so_it_can_be_saved() -> None:
     many_languages = [f"{first}{second}" for first in "abc" for second in "abcdefgh"]
     long = SAM.model_copy(

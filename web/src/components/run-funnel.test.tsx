@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { RunFunnel } from "@/components/run-funnel";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import type { FunnelStep, LearningStep, SourceShare } from "@/lib/run-funnel";
 
 const text = messages.funnel.learning;
@@ -75,7 +75,7 @@ describe("the step a run is at", () => {
 /** The funnel, with the deployment's sources known by name and without logos. */
 function renderWithSources(steps: FunnelStep[]) {
   const client = new QueryClient();
-  const named = (name: string, display_name: string) => ({ name, display_name, description: { en: "", fr: "" } });
+  const named = (name: string, display_name: string) => ({ name, display_name, description: "" });
   client.setQueryData(["sources"], [named("free_work", "Free-Work"), named("codeur", "Codeur"), named("linkedin", "LinkedIn")]);
   render(
     <QueryClientProvider client={client}>

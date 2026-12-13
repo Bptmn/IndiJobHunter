@@ -10,13 +10,13 @@ import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useStartAgain } from "@/lib/queries";
 
 export function StartAgainButton({ runGoing, runGoingNoteId }: { runGoing: boolean; runGoingNoteId: string }) {
-  const text = useMessages().startAgain;
+  const text = messages.startAgain;
   const startAgain = useStartAgain();
   const explainIfDemo = useExplainIfDemo();
   const navigate = useNavigate();

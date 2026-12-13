@@ -8,12 +8,12 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { errorText } from "@/lib/error-text";
 import { useStopRun } from "@/lib/queries";
 
 export function StopRunButton({ runId, stopping, size }: { runId: string; stopping: boolean; size?: "lg" }) {
-  const text = useMessages().stopRun;
+  const text = messages.stopRun;
   const stopRun = useStopRun();
   const [confirming, setConfirming] = useState(false);
   const asked = stopping || stopRun.isSuccess;

@@ -1,7 +1,7 @@
-/** The problems a `422` names, found by the dotted path of their field and said in the interface's
- * language. */
+/** The problems a `422` names, found by the dotted path of their field and said in the
+ * interface's words. */
 import type { Schemas } from "@/api/client";
-import { currentMessages, type Messages } from "@/i18n";
+import { messages, type Messages } from "@/messages";
 
 type Issue = Schemas["ConfigIssue"];
 
@@ -23,7 +23,6 @@ const PAGES_OF_FIELDS: Record<string, keyof Messages["pages"]> = {
   min_score_shown: "offers",
   archive_after_days: "settings",
   models: "settings",
-  language: "settings",
   time_zone: "settings",
 };
 
@@ -39,5 +38,5 @@ export function isIn(field: string, path: string) {
 
 /** The messages of the problems at `path` and inside it. */
 export function errorsAt(issues: Issue[], path: string): string[] {
-  return issues.filter((issue) => isIn(issue.field, path)).map((issue) => currentMessages().form.issue(issue.message));
+  return issues.filter((issue) => isIn(issue.field, path)).map((issue) => messages.form.issue(issue.message));
 }

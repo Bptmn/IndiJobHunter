@@ -12,7 +12,7 @@ The three levels use the same names: the [architecture diagram](architecture.exc
 | [architecture.excalidraw](architecture.excalidraw) | The diagram: one zone per part, each linked to its section of the guide. [architecture.svg](architecture.svg) is its export, linked from the README and shown in the guide. | Change a zone or a flow (then follow the diagram's editing rules, and export it again). |
 | [cli.md](cli.md) | The commands: `run`, `validate`, `keywords`, the benchmark's (the developers' tools, on files), `api`, `openapi`. | Run or change a command. |
 | [api.md](api.md) | The FastAPI routes, sign-in, working on the code with the API and the interface from the checkout, the limits, the runs and their restarts, the daily run and the background tasks. | Add or change a route, a limit, the scheduler; run the API and the interface from the checkout. |
-| [interface.md](interface.md) | The web interface: pages, design rules, texts in two languages, how to run it. | Change a screen, a text, the look. |
+| [interface.md](interface.md) | The web interface: pages, design rules, texts, how to run it. | Change a screen, a text, the look. |
 | [parameters.md](parameters.md) | Profile, keywords and settings: formats, the settings' defaults and what is stored over them, validation, where they come from. | Add or change a parameter or a setting. |
 | [run-graph.md](run-graph.md) | The run: the assembly, each node, the filters, the summary of the user's triage, deduplication, relevance, extraction, score. | Change a step of the run or its rules. |
 | [sources.md](sources.md) | The source contract and each site: how it is read, its parameters as measured. | Fix or add a source. |
@@ -107,7 +107,7 @@ profiles/    example profiles and keywords only (real ones are never committed)
 web/         the web interface (React, Vite, shadcn/ui): src/pages/ one folder per page with its
              own pieces, src/components/ what several pages share (ui/ are shadcn files
              adjusted to the design, each local edit marked `IndiJobHunter:`),
-             src/i18n/ holds every visible text (en.ts, the source; fr.ts typed against it),
+             src/messages.ts holds every visible text,
              src/index.css the design tokens; Dockerfile and nginx/ serve it with its
              Content-Security-Policy (no inline script), and the API behind its address
              under /api/

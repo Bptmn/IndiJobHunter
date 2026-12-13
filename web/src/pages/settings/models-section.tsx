@@ -9,7 +9,7 @@ import { TriangleAlert } from "lucide-react";
 
 import type { Schemas } from "@/api/client";
 import { Field, FormSection, type FieldSave } from "@/components/form";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { MODEL_STEPS } from "@/lib/model-steps";
 import { useModelChoices } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ export function ModelsSection({
   onChange: (path: string, value: string) => void;
   field: (path: string) => { errors: string[]; save: FieldSave };
 }) {
-  const text = useMessages().settings;
+  const text = messages.settings;
   const choices = useModelChoices();
   return (
     <FormSection title={text.models} description={text.modelsHint}>

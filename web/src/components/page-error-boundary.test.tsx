@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PageErrorBoundary } from "@/components/page-error-boundary";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 
 function BrokenPage(): never {
   throw new Error("offer.score is undefined");

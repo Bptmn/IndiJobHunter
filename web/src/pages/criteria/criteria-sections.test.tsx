@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/api/client";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { MissionsSection, PaySection, WorkModeSection } from "@/pages/criteria/criteria-sections";
 import { answerApi, json } from "@/test/fake-api";
 
@@ -162,7 +162,7 @@ describe("the home area", () => {
 });
 
 describe("the country the user lives in", () => {
-  it("is one country among the world's, named in the interface's language, never a region", () => {
+  it("is one country among the world's, by its name, never a region", () => {
     const profile = { work_mode: { accepted: ["full_remote"], countries: ["FR", "150"], residence_country: "FR" } } as unknown as Schemas["Profile"];
     const onChange = vi.fn();
     render(

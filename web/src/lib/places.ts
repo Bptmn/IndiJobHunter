@@ -2,10 +2,10 @@
  * Countries and regions as the API stores them: ISO 3166-1 alpha-2 codes ("FR"), and the UN M49
  * codes of Europe ("150") and the world ("001"), each standing for its countries
  * (`src/indijobhunter/domain/places.py`, whose list this one repeats). The countries' names come
- * from the browser, in the interface's language; the two regions' are in the messages, as not every
+ * from the browser, in English; the two regions' are in the messages, as not every
  * browser names them.
  */
-import { currentLocale, currentMessages } from "@/i18n";
+import { LOCALE, messages } from "@/messages";
 
 export const WORLDWIDE = "001";
 const EUROPE = "150";
@@ -25,39 +25,33 @@ const COUNTRY_CODES = [
   "SS", "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA",
   "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "XK", "YE", "YT", "ZA", "ZM", "ZW",] as const;
 
-const displayNames = new Map<string, Intl.DisplayNames>();
-// The places sorted by name, once per locale: sorting some 250 names at each render costs.
-const sortedPlaces = new Map<string, readonly PlaceOption[]>();
+const displayNames = new Intl.DisplayNames([LOCALE], { type: "region", fallback: "code" });
+// The places sorted by name, once: sorting some 250 names at each render costs.
+let sortedPlaces: readonly PlaceOption[] | null = null;
 
-// Lower case without accents, so "eta" finds "États-Unis".
+// Lower case without accents, so "cote" finds "Côte d’Ivoire".
 function foldForSearch(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-/** The name of a place code in the interface's language ("FR" -> "France", "150" -> "Europe"). */
+/** The name of a place code ("FR" -> "France", "150" -> "Europe"). */
 export function placeName(code: string): string {
-  if (code === EUROPE) return currentMessages().places.europe;
-  if (code === WORLDWIDE) return currentMessages().places.world;
-  const locale = currentLocale();
-  let names = displayNames.get(locale);
-  if (!names) displayNames.set(locale, (names = new Intl.DisplayNames([locale], { type: "region", fallback: "code" })));
-  return names.of(code) ?? code;
+  if (code === EUROPE) return messages.places.europe;
+  if (code === WORLDWIDE) return messages.places.world;
+  return displayNames.of(code) ?? code;
 }
 
-/** Every place the user can choose, named in the interface's language: Europe and the world first,
+/** Every place the user can choose, by name: Europe and the world first,
  * then the countries in alphabetical order. */
 export function placeOptions(): readonly PlaceOption[] {
-  const locale = currentLocale();
-  let places = sortedPlaces.get(locale);
-  if (!places) {
-    const countries = COUNTRY_CODES.map((code) => ({ code, name: placeName(code) })).sort((a, b) => a.name.localeCompare(b.name, locale));
-    places = [{ code: EUROPE, name: placeName(EUROPE) }, { code: WORLDWIDE, name: placeName(WORLDWIDE) }, ...countries];
-    sortedPlaces.set(locale, places);
+  if (!sortedPlaces) {
+    const countries = COUNTRY_CODES.map((code) => ({ code, name: placeName(code) })).sort((a, b) => a.name.localeCompare(b.name, LOCALE));
+    sortedPlaces = [{ code: EUROPE, name: placeName(EUROPE) }, { code: WORLDWIDE, name: placeName(WORLDWIDE) }, ...countries];
   }
-  return places;
+  return sortedPlaces;
 }
 
-/** The countries alone, never a region, named in the interface's language in alphabetical order:
+/** The countries alone, never a region, in alphabetical order:
  * where one lives. */
 export function countryOptions(): PlaceOption[] {
   return placeOptions().filter((option) => option.code !== EUROPE && option.code !== WORLDWIDE);

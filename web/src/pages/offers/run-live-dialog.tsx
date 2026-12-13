@@ -7,7 +7,7 @@ import type { Schemas } from "@/api/client";
 import { RunFunnel } from "@/components/run-funnel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useNow } from "@/hooks/use-now";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { formatSeconds, formatTime } from "@/lib/format";
 import { FUNNEL_STEPS, LEARNING_STEP, funnelOfStages, funnelOfSummary, learningOfStages, learningOfSummary, type FunnelNode } from "@/lib/run-funnel";
 import { StopRunButton } from "@/pages/offers/stop-run-button";
@@ -15,7 +15,6 @@ import { StopRunButton } from "@/pages/offers/stop-run-button";
 type Run = Schemas["LastRun"];
 
 export function RunLiveDialog({ run, open, onOpenChange }: { run: Run | null | undefined; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const messages = useMessages();
   const text = messages.funnel;
   const ended = !!run && run.state !== "running";
   // The durations tick every second while the window shows a run going.

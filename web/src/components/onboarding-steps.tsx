@@ -16,7 +16,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { MAX_KEYWORDS } from "@/lib/caps";
 import { onboardingStepNow, useKeepOnboardingStep, type OnboardingStep } from "@/lib/queries";
 
@@ -50,7 +50,6 @@ export function OnboardingSteps({
   /** Saves what the step holds; true once saved (false keeps the user on the step). */
   saveBeforeBack?: () => Promise<boolean>;
 }) {
-  const messages = useMessages();
   const text = messages.onboarding;
   const navigate = useNavigate();
   const step = STEPS[page];

@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { OffersPage } from "@/pages/offers/offers-page";
 import { user } from "@/test/user";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
@@ -179,7 +179,7 @@ describe("the lowest score shown", () => {
     };
   }
   // The button beside the filters, which writes the score; clicked, it opens the slider.
-  const minScoreButton = (score: number) => ({ name: `${messages.offers.minScore.short}${messages.ui.colon}${score}` });
+  const minScoreButton = (score: number) => ({ name: `${messages.offers.minScore.short}: ${score}` });
   async function openSlider(score: number) {
     fireEvent.click(await screen.findByRole("button", minScoreButton(score)));
     return screen.findByRole("slider", { name: messages.offers.minScore.label });

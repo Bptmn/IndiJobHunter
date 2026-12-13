@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CostNote } from "@/components/cost-note";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 
 const costAnswer = messages.faq.questions.find((entry) => entry.id === "cost")?.answer ?? [];
 

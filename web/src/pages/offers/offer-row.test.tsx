@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/api/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { en as messages } from "@/i18n/en";
+import { messages } from "@/messages";
 import { OfferRow } from "@/pages/offers/offer-row";
 
 const offer: Schemas["InboxOffer"] = {
@@ -44,7 +44,7 @@ describe("an offer in the list", () => {
     expect(screen.queryByText(messages.offers.durations.intermediate)).toBeNull();
   });
 
-  it("shows the longest duration in the interface's language when the offer is written in another", () => {
+  it("shows the longest duration in English when the offer is written in another language", () => {
     renderRow({ ...offer, duration: "6 mois renouvelables", duration_months: 6, mission_duration: "long", language: "fr" });
     expect(screen.getByText("6 months")).toBeTruthy();
     expect(screen.queryByText("6 mois renouvelables")).toBeNull();
@@ -65,7 +65,7 @@ describe("an offer in the list", () => {
     expect(screen.getByText("mission longue")).toBeTruthy();
   });
 
-  it("shows the bucket, in the interface's language, when the offer words no duration", () => {
+  it("shows the bucket when the offer words no duration", () => {
     renderRow({ ...offer, duration: null, mission_duration: "long" });
     expect(screen.getByText(messages.offers.durations.long)).toBeTruthy();
   });

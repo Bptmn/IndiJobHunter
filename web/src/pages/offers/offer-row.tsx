@@ -7,7 +7,7 @@ import { CircleHelp, Clock, Coins, Laptop, MapPin } from "lucide-react";
 import type { Schemas } from "@/api/client";
 import { Fact } from "@/pages/offers/fact";
 import { ScoreBadge } from "@/pages/offers/score-badge";
-import { useMessages } from "@/i18n";
+import { messages } from "@/messages";
 import { formatDuration, formatPay, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { TRACKING_STATUS_ICONS } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,6 @@ export function OfferRow({
   stale?: boolean;
   onSelect: () => void;
 }) {
-  const messages = useMessages();
   const labels = messages.facts.labels;
   const pay = formatPay(offer);
   const workMode = formatWorkMode(offer.remote_policy, offer.remote_regions);
