@@ -29,7 +29,7 @@ const displayNames = new Intl.DisplayNames([LOCALE], { type: "region", fallback:
 // The places sorted by name, once: sorting some 250 names at each render costs.
 let sortedPlaces: readonly PlaceOption[] | null = null;
 
-// Lower case without accents, so "eta" finds "États-Unis".
+// Lower case without accents, so "cote" finds "Côte d’Ivoire".
 function foldForSearch(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }

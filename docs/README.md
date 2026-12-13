@@ -334,7 +334,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **The other pages**: Profile, Search criteria, Keywords and Sources ([parameters](#parameters)); History, the last 30 runs with their funnel, cost and duration; Settings; then, at the menu's foot, the FAQ (how a run works, what it costs, good practices, where the data goes) and Sign out.
 - **The folders**: `pages/` one per screen, `components/` what several screens share, `hooks/` the screens' behaviour, `lib/` the queries, formatting and session, `messages.ts` every visible text.
 - **Forms save themselves**: a choice at once, a free text with Save and Cancel once changed (`hooks/use-auto-save.ts`).
-- **English only**: every visible text in one typed module (`web/src/messages.ts`), as are the texts the AI writes; French offers are still read.
+- **English only**: every visible text in English, in one typed module (`web/src/messages.ts`), and so are the texts the AI writes; French offers are still read.
 - **The README's [animation](screenshots/demo.gif)** shows the inbox, an offer's score and a run's history, on synthetic offers.
 
 **Key choices**

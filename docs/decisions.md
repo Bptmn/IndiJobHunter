@@ -282,7 +282,7 @@ What the user wants is two short texts in their own words, `looking_for` and the
 
 ### The prompts
 
-*2026-10-27, last changed 2026-12-11.*
+*2026-10-27, last changed 2026-12-13.*
 
 - **General, never tuned to one profile** (2026-12-11): no prompt and no code holds a hint, an example or an exclusion that serves one profile, trade or tool; what one user wants reaches the models only through the profile's text fields, written for that. The prompts carried examples of one profile's field ("agent IA" to avoid, an automation profile's neighbouring trades, the tools of a sample pattern), which steered every other profile toward it, and keyword generation listed the tools a profile cites as search terms. An example of how offers are written ("TJM", "3 mois") describes the market, not a profile, and stays.
 - **What never changes in a run comes first**: the instructions and the profile in the system part, the offer in the human part, as OpenAI's and DeepSeek's models cache a prompt's shared beginning on their own and bill it at a fraction of the price on the calls after. Anthropic's models cache only behind an explicit mark, which the app does not send, so they cache nothing here.

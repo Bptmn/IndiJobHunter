@@ -219,7 +219,7 @@ export function formatCriterion(id: string): string {
   return messages.criteria[id as CriterionId];
 }
 
-/** A duration: "45 s", "3 min 20 s", "12 min", "1 h 05"; the units read the same in both languages. */
+/** A duration: "45 s", "3 min 20 s", "12 min", "1 h 05". */
 export function formatSeconds(seconds: number): string {
   if (seconds < 60) return `${seconds} s`;
   const minutes = Math.floor(seconds / 60);
