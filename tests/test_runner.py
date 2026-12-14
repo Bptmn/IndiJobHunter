@@ -618,6 +618,23 @@ def test_loaded_parameters_without_keywords_name_their_source(profile: Profile) 
         )
 
 
+def test_a_misspelt_dependency_is_refused_before_anything_is_built(profile: Profile) -> None:
+    """A dependency the run does not know would be ignored, and the real one built from the
+    settings in its place, a model client that calls a paid model included."""
+    source = _top_source()
+    parameters = RunParameters(
+        profile_key="me", profile=profile, settings=load_settings(SETTINGS), search_keywords=["RAG"]
+    )
+    with pytest.raises(TypeError, match="llm_client"):
+        run_watch_pass_with_parameters(
+            parameters,
+            llm_client=realistic_llm(profile),  # type: ignore[call-arg]
+            sources=[source],
+            store=InMemoryStore(),
+        )
+    assert source.fetch_calls == []
+
+
 def test_a_profile_that_does_not_say_what_it_looks_for_does_not_run(profile: Profile) -> None:
     source = _top_source()
     parameters = RunParameters(

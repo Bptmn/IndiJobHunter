@@ -85,22 +85,9 @@ allowed-confusables = ["’", "‘", "´", "–"]
 python_version = "3.12"
 files = ["src"]
 plugins = ["pydantic.mypy"]
-# Every function typed (AGENTS.md, "Conventions"): close to --strict, without warn_return_any
-# and no_implicit_reexport, which the code does not meet yet.
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_untyped_calls = true
-disallow_untyped_decorators = true
-disallow_any_generics = true
-disallow_subclassing_any = true
-check_untyped_defs = true
-strict_equality = true
-extra_checks = true
+# Every function typed (AGENTS.md, "Conventions"): --strict, and code that cannot run reported.
+strict = true
 warn_unreachable = true
-warn_unused_ignores = true
-warn_redundant_casts = true
-warn_unused_configs = true
-no_implicit_optional = true
 
 [[tool.mypy.overrides]]
 # langdetect ships no type information.

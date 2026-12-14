@@ -14,7 +14,7 @@ from indijobhunter.domain.items import (
     WorkMode,
     duration_of,
 )
-from indijobhunter.sources.upwork_site import DURATIONS as UPWORK_DURATIONS
+from indijobhunter.sources.upwork import DURATIONS as UPWORK_DURATIONS
 
 SHORT, INTERMEDIATE, LONG = MissionDuration
 

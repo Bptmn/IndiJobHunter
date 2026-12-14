@@ -63,8 +63,7 @@ src/indijobhunter/
               text.py (case- and accent-insensitive matching, shared by analysis and sources)
   sources/    one standalone module per site, base.py (contract and registry), http.py (shared
               polite client), html.py (HTML to Markdown), amounts.py and values.py (values read
-              from a site's answer), upwork_site.py (what the Upwork source knows of its site),
-              logos/ (each site's icon)
+              from a site's answer), logos/ (each site's icon)
   analysis/   per-offer steps (pipeline.py chains them): the filters (one module each),
               relevance, extraction, score (scoring.py over criteria.py); the summary of the
               triage at a run's start (triage_summary.py); the steps outside a run: keyword
