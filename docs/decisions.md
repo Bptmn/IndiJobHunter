@@ -448,7 +448,7 @@ The interface lives in `web/`, so the API contract and the interface change in o
 
 ### The onboarding kept by the API until it ends
 
-*2026-12-11.*
+*2026-12-11, last changed 2026-12-14.*
 
 - **The step the user is on is kept with the profile** (`onboarding_step`, `GET` and `PUT /onboarding`), and every page goes through a gate that opens it until the onboarding ends ([screens](interface.md#screens)). In the address alone (`?onboarding=1`), a reload of the inbox or a click in the menu after the first step left the onboarding for good, the steps that make the profile usable (its keywords, its sources, its first run) never offered again. The browser's storage would lose it with another browser or a cleared cache, where the profile it belongs to is in the database; the settings, which also hold state the code sets, were set aside, as they would show it on the Settings page's model and in the CLI's file.
 - **The browser's back stays a step back**: each step's page keeps the step it shows, so only pages outside the onboarding lead back to it. The only way out is through the steps, the last one's "Later" leaving the first run for the inbox's fresh start; no button skips them, as a profile without keywords or sources cannot run. Settings and the FAQ lead back to the step as well: the onboarding is the base of everything the app does, so it is required to its end (2026-12-14).
