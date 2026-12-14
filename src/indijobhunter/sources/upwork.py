@@ -187,10 +187,12 @@ class _CurlSite:
         self.cookies = self._session.cookies
 
     def get(self, url: str, *, timeout: float) -> _Answer:
-        return self._session.get(url, timeout=timeout)
+        answer: _Answer = self._session.get(url, timeout=timeout)
+        return answer
 
     def post(self, url: str, *, json: Any, headers: Mapping[str, str], timeout: float) -> _Answer:
-        return self._session.post(url, json=json, headers=headers, timeout=timeout)
+        answer: _Answer = self._session.post(url, json=json, headers=headers, timeout=timeout)
+        return answer
 
     def switch_to_proxy(self, proxy: str) -> None:
         """Replace the current session with a new one routed through `proxy`.

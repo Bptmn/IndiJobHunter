@@ -41,7 +41,7 @@ def detect_offer_language(text: str) -> str | None:
         return None
     if best.prob < MIN_PROBABILITY:
         return None
-    return best.lang.split("-")[0]  # "zh-cn" -> "zh"
+    return str(best.lang).split("-")[0]  # "zh-cn" -> "zh"; langdetect ships no types
 
 
 def unaccepted_language(text: str, accepted: list[str]) -> str | None:

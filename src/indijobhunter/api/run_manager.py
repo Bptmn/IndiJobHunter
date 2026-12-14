@@ -33,15 +33,14 @@ from indijobhunter.api.run_log import RunLog
 from indijobhunter.config.errors import ConfigError
 from indijobhunter.config.parameter_store import RunParameters
 from indijobhunter.domain.output import RunResult, RunSummary
+from indijobhunter.graph.progress import SourceProgress
+from indijobhunter.graph.state import RunPausedError, RunStoppedError
 from indijobhunter.reporting.inbox import StoredRun
 from indijobhunter.runner import (
     RunnerError,
     RunNotResumableError,
     RunOptions,
-    RunPausedError,
-    RunStoppedError,
     SinkError,
-    SourceProgress,
     StageProgress,
     run_watch_pass_with_parameters,
 )
