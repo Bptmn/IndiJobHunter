@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in the app or the CLI does not work as the docs say.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everything below is public. Remove what is yours first: your profile, keys and session cookies, real offers, the app's address. A vulnerability goes through [SECURITY.md](https://github.com/Bptmn/IndiJobHunter/blob/main/SECURITY.md), never an issue.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you checked out (`git describe --tags`), or the commit (`git rev-parse --short HEAD`). On the public demo, write "demo".
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you run it
+      options:
+        - The compose file on my computer (./start.sh)
+        - The compose file on a server
+        - The CLI (uv run indijobhunter)
+        - From the code (uv run indijobhunter api and npm run dev)
+        - The public demo
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The page or the command, and what it showed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest steps that make it happen again.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`docker compose logs api`, or the CLI's output, with what is yours removed."
+      render: text

@@ -119,7 +119,8 @@ stop.sh      the whole app stopped, everything kept, until ./start.sh
 Dockerfile   the API's image, at the repository root (.dockerignore beside it)
 .github/     workflows/ci.yml, the checks of every pull request (Python, the database, the
              interface, the images); workflows/pages.yml, the site's publication on GitHub
-             Pages; Dependabot's monthly updates (dependabot.yml)
+             Pages; Dependabot's monthly updates (dependabot.yml); the forms of an issue
+             (ISSUE_TEMPLATE/) and of a pull request (pull_request_template.md)
 scripts/     backup-database.sh: a server's daily dump of the database, from its crontab;
              check-images.sh: builds the images and starts the whole compose file with throwaway
              values, then checks the database's logins, the API, /api/, the headers and the cookie;

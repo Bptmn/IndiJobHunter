@@ -8,6 +8,9 @@
 # IndiJobHunter
 
 [![CI](https://github.com/Bptmn/IndiJobHunter/actions/workflows/ci.yml/badge.svg)](https://github.com/Bptmn/IndiJobHunter/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Bptmn/IndiJobHunter)](https://github.com/Bptmn/IndiJobHunter/releases/latest)
+[![Licence](https://img.shields.io/github/license/Bptmn/IndiJobHunter)](LICENSE)
+[![Python](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FBptmn%2FIndiJobHunter%2Fmain%2Fpyproject.toml)](pyproject.toml)
 
 **Freelance missions that fit you, found every day across many sources.**
 
