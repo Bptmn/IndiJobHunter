@@ -1,0 +1,26 @@
+name: Feature request
+description: A feature, a new source or a new setting, to agree on before the code is written.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some directions are set on purpose, with their reasons in [docs/decisions.md](https://github.com/Bptmn/IndiJobHunter/blob/main/docs/decisions.md): one user, no accounts; no hosted service; no option nobody needs yet; a run's eliminatory decisions made by code, not by a model. Everything below is public: no real offer, company or person.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The need, in your own use of the app, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: For a new source, the site, and whether its offers can be read without signing in.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried or considered instead

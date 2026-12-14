@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/Bptmn/IndiJobHunter/security/advisories/new
+    about: Privately, as SECURITY.md says, never in a public issue.
+  - name: Read the guide
+    url: https://github.com/Bptmn/IndiJobHunter/blob/main/docs/README.md
+    about: How each part works, and where to start reading the code.

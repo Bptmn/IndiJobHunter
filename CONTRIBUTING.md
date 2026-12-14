@@ -8,7 +8,7 @@ quickest to review. To find your way, start from [the guide](docs/README.md);
 ## Before you start
 
 - **A bug**: open an issue with what you ran (the CLI, the compose file, the commit), what
-  happened, what you expected and the shortest steps that reproduce it. Remove what is yours
+  happened, what you expected and the shortest steps that reproduce it; its form asks for each. Remove what is yours
   from logs and screenshots first: your profile, keys and session cookies, real offers.
 - **A feature, a new source or a new setting**: open an issue first, so we agree on it before you
   write the code. Some directions are set on purpose and their reasons are in
