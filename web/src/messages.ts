@@ -29,7 +29,7 @@ export const messages = {
   // A demo instance, open to anyone (docs/deployment.md, "A demo instance").
   demo: {
     label: "Demo",
-    text: "Everyone shares this demo: the profile and the offers are invented, and changes are visible to all and reset every hour. Runs, keyword generation and the LinkedIn import are off.",
+    text: "Everyone shares this demo: the profile and the offers are invented, and changes are visible to all and reset every hour. Runs, keyword generation, the LinkedIn import and application drafts are off.",
     install: "Install it to run your own search",
     // The window a control the demo does not offer opens instead of acting (demo-unavailable.tsx).
     unavailable: {
@@ -41,6 +41,7 @@ export const messages = {
       startAgain: "Everyone shares the demo, so starting again from zero is off here. Any change is reset every hour.",
       dailyRun: "The daily run searches for new offers every day at the time you choose. The demo does not run one: install the app to have your search run every day.",
       offerLink: "The demo's offers are invented, so their links lead nowhere. In your own install, this opens the offer on the site that lists it.",
+      applicationDraft: "The AI drafts your application to an offer from your profile and the offer's text. The demo shows a draft on the offer under Applied: install the app to have yours written.",
     },
   },
   theme: {
@@ -230,6 +231,26 @@ export const messages = {
     dismissWithoutReason: "No reason",
     saveFailed: "The change could not be saved.",
     unknown: "Not stated",
+    // The draft of an application to the offer, written by the AI on request (application-draft.tsx).
+    draft: {
+      title: "Application draft",
+      hint: "The AI drafts your message to the client from your profile and this offer. Read it and make it yours before you send it.",
+      note: "A note for the AI",
+      noteHint: "Optional: an experience to put forward, a tone, a detail to add.",
+      notePlaceholder: "Put forward my last mission, keep it short",
+      write: "Write a draft",
+      writeAgain: "Write a new draft",
+      writing: "Writing the draft…",
+      writeFailed: "The draft could not be written. Try again.",
+      replace: "A new draft replaces this one, with your changes.",
+      replaceConfirm: "Replace it",
+      replaceCancel: "Keep this one",
+      text: "Your draft",
+      textHint: "Kept with the offer. Clear it and save to remove it.",
+      gaps: "The offer asks for this, which your profile does not say. Add it yourself if it is true:",
+      copy: "Copy",
+      copied: "Copied",
+    },
   },
   run: {
     // The banner's name for screen readers.

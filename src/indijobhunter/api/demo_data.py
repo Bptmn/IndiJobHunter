@@ -1064,3 +1064,34 @@ DEMO_DECISIONS = (
 )
 # Offers the demo's user opened without deciding yet.
 DEMO_OPENED = ("cd-519284", "up-021789", "hm-astrelle-ai-contract")
+
+
+@dataclass(frozen=True)
+class DemoDraft:
+    """The draft of an application the demo's user had the AI write, found by its offer's source's
+    id: a demo has no model key, so a visitor sees the feature on it."""
+
+    native_id: str
+    text: str
+    gaps: list[str]
+
+
+# The draft of the application already sent, drawn from the example profile against the offer.
+DEMO_DRAFTS = (
+    DemoDraft(
+        "co-7731",
+        "Hello,\n\n"
+        "Reading 8,000 support emails a week, checking each shipment and routing the hard cases "
+        "to a person is the kind of agent I build. I recently built a support triage agent that "
+        "handles 10,000 tickets a month, from reading the request to the answer drafted for the "
+        "team.\n\n"
+        "I work in Python with LangGraph, and I would build your agent end to end: its tool calls "
+        "to your internal APIs, its evaluation on your past tickets, then its rollout. I ship "
+        "production systems rather than demos, which is what a rollout of this size needs.\n\n"
+        "Could we have a short call this week, so you can tell me about your ticket volumes and "
+        "the cases you want a human to keep?\n\n"
+        "Best regards,\n"
+        "Alex Martin",
+        ["The offer asks for evaluation on past tickets, which your profile does not detail."],
+    ),
+)

@@ -161,6 +161,32 @@ export function useSaveNote() {
   });
 }
 
+/** Show the draft of an application with its offer, as the API kept it (null: forgotten). */
+function showDraft(queryClient: QueryClient, offerId: string, draft: Schemas["ApplicationDraft"] | null) {
+  queryClient.setQueryData<Schemas["OfferDetail"]>(keys.offer(offerId), (detail) => (detail ? { ...detail, application_draft: draft } : detail));
+}
+
+/** Have the AI write the draft of an application to an offer, following the user's note; the API
+ * keeps it with the offer in place of the last one. */
+export function useWriteApplicationDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ offerId, note }: { offerId: string; note: string }) =>
+      unwrap(api.POST("/offers/{offer_id}/application-draft", { params: { path: { offer_id: offerId } }, body: { note } })),
+    onSuccess: (draft, { offerId }) => showDraft(queryClient, offerId, draft),
+  });
+}
+
+/** Keep the draft as the user changed it; a blank text forgets it. */
+export function useSaveApplicationDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ offerId, text }: { offerId: string; text: string }) =>
+      unwrap(api.PUT("/offers/{offer_id}/application-draft", { params: { path: { offer_id: offerId } }, body: { text } })),
+    onSuccess: (draft, { offerId }) => showDraft(queryClient, offerId, draft ?? null),
+  });
+}
+
 /** Archive an offer the user applied to, or put it back with the applications; its status stays. */
 export function useSaveArchived() {
   const queryClient = useQueryClient();

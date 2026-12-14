@@ -11,3 +11,7 @@ export const MAX_LOOKBACK_DAYS = 7;
 // How far back a site with nothing read yet is read, unless a run asks for more (the onboarding's
 // first run): `DEFAULT_LOOKBACK_DAYS`, domain/output.py.
 export const DEFAULT_LOOKBACK_DAYS = 1;
+// The longest draft of an application: `MAX_DRAFT_CHARS`, analysis/application_draft.py.
+export const MAX_DRAFT_CHARS = 5000;
+// The longest note the user gives the AI for one draft: `MAX_DRAFT_NOTE_CHARS`, same file.
+export const MAX_DRAFT_NOTE_CHARS = 500;

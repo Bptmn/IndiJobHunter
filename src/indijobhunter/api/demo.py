@@ -21,6 +21,7 @@ import psycopg
 from indijobhunter.api.data_reset import delete_all_data
 from indijobhunter.api.demo_data import (
     DEMO_DECISIONS,
+    DEMO_DRAFTS,
     DEMO_KEYWORDS,
     DEMO_OPENED,
     DEMO_PROFILE,
@@ -116,6 +117,8 @@ def write_demo_data(database_url: str, now: datetime) -> None:
         inbox.save_tracking(offer_id, decision.status, decision.note, decision.reason)
     for native_id in DEMO_OPENED:
         inbox.mark_opened(native_ids[native_id])
+    for draft in DEMO_DRAFTS:
+        inbox.save_application_draft(native_ids[draft.native_id], draft.text, draft.gaps)
 
 
 def reset_demo(database_url: str) -> None:

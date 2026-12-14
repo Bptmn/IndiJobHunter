@@ -1,6 +1,6 @@
 /**
  * One offer in full: facts, the tracking status, the text and its sources, then (folded, secondary)
- * the score per criterion, and the note. Dismissing an offer first asks why, in one click (or
+ * the score per criterion, the draft of an application (written by the AI on request), and the note. Dismissing an offer first asks why, in one click (or
  * none), with the note at hand to add a detail. An archived offer says so under its status, and an
  * offer the user applied to is archived from here, or put back with the applications. The note
  * saves with its button, like every free text. The offer's text comes from third parties: its
@@ -15,6 +15,7 @@ import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, ChevronDow
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { Schemas } from "@/api/client";
+import { ApplicationDraft } from "@/pages/offers/application-draft";
 import { Fact } from "@/pages/offers/fact";
 import { Field, fieldClasses, type FieldSave } from "@/components/form";
 import { SourceLogo } from "@/components/source-logo";
@@ -297,6 +298,8 @@ export function OfferDetail({
             )}
           </div>
         </details>
+
+        <ApplicationDraft key={`draft-${offerId}`} offerId={offerId} draft={detail.data.application_draft ?? null} />
 
         {/* While a reason is asked, the note is next to the reasons. */}
         {!choosingReason && (

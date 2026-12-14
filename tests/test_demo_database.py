@@ -8,6 +8,7 @@ from indijobhunter.api.data_reset import delete_all_data
 from indijobhunter.api.demo import holds_data_a_demo_did_not_write, reset_demo
 from indijobhunter.api.demo_data import (
     DEMO_DECISIONS,
+    DEMO_DRAFTS,
     DEMO_KEYWORDS,
     DEMO_PROFILE,
     DEMO_RUNS,
@@ -49,6 +50,15 @@ def test_the_demo_fills_the_inbox_and_history_on_the_current_schema(database_url
         assert statuses.count(status) == expected
     # The latest run's offers stay to review, the morning's news.
     assert statuses.count("to_review") >= len(DEMO_RUNS[-1].offers)
+    # The draft of an application shows on its offer.
+    inbox = PostgresInbox(database_url)
+    with_draft = [
+        detail
+        for offer in offers
+        if (detail := inbox.read_offer(offer.offer_id, archive_after_days=30, time_zone="UTC"))
+        and detail.application_draft is not None
+    ]
+    assert [d.offer.candidate.native_id for d in with_draft] == [d.native_id for d in DEMO_DRAFTS]
     # Every source knows where it would start again: the inbox offers no first run.
     assert read_stored_offers(database_url, archive_after_days=30).first_run is False
 

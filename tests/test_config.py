@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 import yaml
 
+from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS, MAX_DRAFT_NOTE_CHARS
 from indijobhunter.config.errors import ConfigError
 from indijobhunter.config.keywords import MAX_KEYWORDS
 from indijobhunter.config.loader import validate_config_data
@@ -213,6 +214,8 @@ def test_the_interface_knows_the_caps_the_models_refuse_to_go_past() -> None:
     assert f"export const MAX_COUNTRIES = {MAX_COUNTRIES};" in caps
     assert f"export const MAX_LOOKBACK_DAYS = {MAX_LOOKBACK_DAYS};" in caps
     assert f"export const DEFAULT_LOOKBACK_DAYS = {DEFAULT_LOOKBACK_DAYS};" in caps
+    assert f"export const MAX_DRAFT_CHARS = {MAX_DRAFT_CHARS};" in caps
+    assert f"export const MAX_DRAFT_NOTE_CHARS = {MAX_DRAFT_NOTE_CHARS};" in caps
 
 
 def test_the_interface_shows_every_step_s_model() -> None:
