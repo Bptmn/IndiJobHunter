@@ -18,7 +18,7 @@ client hires, contract to hire, category, skills); this source sends none of the
 analysis filters on the profile's own terms anyway.
 
 The visitor token the search takes as a bearer is a cookie kept 24 hours, set by any public page
-(`_WARM_UP_URL`); its absence, like Cloudflare's check, means the site refused this client. Pay is
+(`WARM_UP_URL`); its absence, like Cloudflare's check, means the site refused this client. Pay is
 in US dollars (the marketplace's only currency) and becomes `SourceFacts` amounts, an hourly job's
 bounds or a fixed price as its budget, which the filters compare in euros before any LLM step and
 the inbox shows; a weekly retainer, which no field states, goes to `extra["pay_label"]` instead.
