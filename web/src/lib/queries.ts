@@ -162,6 +162,8 @@ export function useSaveNote() {
 }
 
 /** Show the draft of an application with its offer, as the API kept it (null: forgotten). */
+const WRITE_APPLICATION_DRAFT = ["application-draft", "write"];
+
 function showDraft(queryClient: QueryClient, offerId: string, draft: Schemas["ApplicationDraft"] | null) {
   queryClient.setQueryData<Schemas["OfferDetail"]>(keys.offer(offerId), (detail) => (detail ? { ...detail, application_draft: draft } : detail));
 }
@@ -171,10 +173,21 @@ function showDraft(queryClient: QueryClient, offerId: string, draft: Schemas["Ap
 export function useWriteApplicationDraft() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: WRITE_APPLICATION_DRAFT,
     mutationFn: ({ offerId, note }: { offerId: string; note: string }) =>
       unwrap(api.POST("/offers/{offer_id}/application-draft", { params: { path: { offer_id: offerId } }, body: { note } })),
     onSuccess: (draft, { offerId }) => showDraft(queryClient, offerId, draft),
   });
+}
+
+/** Whether a draft is being written for this offer, asked for here or before the user left it:
+ * the wait outlives the detail that asked, which a new offer opened replaces. */
+export function useApplicationDraftWriting(offerId: string): boolean {
+  const offers = useMutationState({
+    filters: { mutationKey: WRITE_APPLICATION_DRAFT, status: "pending" },
+    select: (mutation) => (mutation.state.variables as { offerId: string } | undefined)?.offerId,
+  });
+  return offers.includes(offerId);
 }
 
 /** Keep the draft as the user changed it; a blank text forgets it. */

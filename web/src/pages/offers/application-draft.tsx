@@ -18,7 +18,7 @@ import { messages } from "@/messages";
 import { MAX_DRAFT_CHARS, MAX_DRAFT_NOTE_CHARS } from "@/lib/caps";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
-import { useSaveApplicationDraft, useWriteApplicationDraft } from "@/lib/queries";
+import { useApplicationDraftWriting, useSaveApplicationDraft, useWriteApplicationDraft } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export function ApplicationDraft({ offerId, draft }: { offerId: string; draft: Schemas["ApplicationDraft"] | null }) {
@@ -32,10 +32,10 @@ export function ApplicationDraft({ offerId, draft }: { offerId: string; draft: S
   // How many drafts were written here: each new one shows in a fresh field, the changes not saved
   // to the last one gone with it, as the user agreed.
   const [written, setWritten] = useState(0);
-  // The detail stays mounted from one offer to the next (the section is keyed by the offer), so a
-  // failure or a wait shown is this offer's.
-  const writing = write.isPending && write.variables?.offerId === offerId;
-  const failed = write.isError && write.variables?.offerId === offerId;
+  // The section is keyed by the offer: a draft asked for before the user opened another offer and
+  // came back is still being written, which this instance's mutation does not know.
+  const writing = useApplicationDraftWriting(offerId);
+  const failed = write.isError;
   const ask = () => {
     setConfirming(false);
     write.mutate({ offerId, note }, { onSuccess: () => setWritten((count) => count + 1) });
@@ -56,7 +56,7 @@ export function ApplicationDraft({ offerId, draft }: { offerId: string; draft: S
         <p className="text-sm text-muted-foreground">{text.hint}</p>
       </div>
 
-      {draft && <DraftText key={written} offerId={offerId} draft={draft} />}
+      {draft && <DraftText key={written} offerId={offerId} draft={draft} writing={writing} />}
 
       <Field id="draft-note" label={text.note} hint={text.noteHint}>
         <textarea
@@ -100,10 +100,17 @@ export function ApplicationDraft({ offerId, draft }: { offerId: string; draft: S
 
 /** The draft kept, saved with its buttons once changed, then a discreet "Saved"; a blank text
  * saved forgets it. Copied as it stands in the field, saved or not. */
-function DraftText({ offerId, draft }: { offerId: string; draft: Schemas["ApplicationDraft"] }) {
+function DraftText({ offerId, draft, writing }: { offerId: string; draft: Schemas["ApplicationDraft"]; writing: boolean }) {
   const text = messages.offers.draft;
   const saveDraft = useSaveApplicationDraft();
   const [value, setValue] = useState(draft.text);
+  // A draft kept that changed under the field (one written after the user left this offer and came
+  // back) shows in it, unless the user is changing the text.
+  const [shown, setShown] = useState(draft.text);
+  if (draft.text !== shown) {
+    setShown(draft.text);
+    if (value === shown) setValue(draft.text);
+  }
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -136,7 +143,11 @@ function DraftText({ offerId, draft }: { offerId: string; draft: Schemas["Applic
   // The clipboard is offered only where the browser gives it (a page served over HTTPS, or localhost).
   const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   const copy = () => {
-    void clipboard?.writeText(value).then(() => setCopied(true));
+    // A browser that refuses the clipboard leaves the button as it was: the text is still there to select.
+    clipboard?.writeText(value).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
   };
 
   return (
@@ -147,6 +158,8 @@ function DraftText({ offerId, draft }: { offerId: string; draft: Schemas["Applic
           rows={10}
           maxLength={MAX_DRAFT_CHARS}
           value={value}
+          // While a new draft is written, which will replace this one, a change would be lost.
+          readOnly={writing}
           onChange={(event) => change(event.target.value)}
           className={cn(fieldClasses, "resize-y py-3 leading-relaxed")}
         />

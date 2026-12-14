@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DemoUnavailableContext } from "@/lib/demo-unavailable";
 import { messages } from "@/messages";
+import { ApplicationDraft } from "@/pages/offers/application-draft";
 import { OfferDetail } from "@/pages/offers/offer-detail";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
@@ -72,6 +73,24 @@ describe("the application draft", () => {
     fireEvent.click(screen.getByRole("button", { name: text.writeAgain }));
     fireEvent.click(screen.getByRole("button", { name: text.replaceConfirm }));
     await waitFor(() => expect(sent("POST")).toHaveLength(1));
+  });
+
+  it("shows a draft that changed under the field, unless the user is changing it", () => {
+    const client = new QueryClient();
+    const show = (draft: typeof written) => (
+      <QueryClientProvider client={client}>
+        <ApplicationDraft offerId="offer-1" draft={draft} />
+      </QueryClientProvider>
+    );
+    // A draft written after the user left the offer and came back reaches a field opened before it.
+    const { rerender } = render(show(written));
+    rerender(show({ ...written, text: "A new draft" }));
+    const field = screen.getByLabelText(text.text) as HTMLTextAreaElement;
+    expect(field.value).toBe("A new draft");
+
+    fireEvent.change(field, { target: { value: "My own words" } });
+    rerender(show({ ...written, text: "Another draft" }));
+    expect(field.value).toBe("My own words");
   });
 
   it("saves the user's changes with its button, and a blank text forgets it", async () => {
