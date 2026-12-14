@@ -487,6 +487,10 @@ def run_watch_pass_with_parameters(
     branches already going included once they end, for the next process to take it up. Once the
     results are being written, the run completes.
     """
+    # A misspelt keyword would otherwise be ignored and its dependency built from the settings,
+    # real model calls included.
+    if unknown := sorted(set(dependencies) - RunDependencies.__optional_keys__):
+        raise TypeError(f"unknown run dependencies: {', '.join(unknown)}")
     profile, settings = parameters.profile, parameters.settings
     settings_path = parameters.settings_source
     llm = dependencies.get("llm")
@@ -609,12 +613,20 @@ def run_watch_pass_with_parameters(
                         dependencies.get("on_stage_progress"),
                         dependencies.get("on_source_progress"),
                     )
+                    # Known before the stream is closed, which may fail too: a paused run keeps
+                    # its checkpoints whatever comes next.
+                    paused = end == "paused"
                 finally:
+                    # Closing the stream at once cancels the branches not started and waits for
+                    # those going (whose checkpoints are then written), so none still runs once
+                    # the run's lock is released.
+                    close = getattr(chunks, "close", None)
+                    if close is not None:
+                        close()
                     # LangSmith does not add up a trace's costs on its root: the run's trace
                     # carries what its LLM calls were billed, whether it completed, stopped,
                     # paused or failed.
                     run_trace.set(usage_metadata={"total_cost": spending.cost_usd})
-                paused = end == "paused"
                 # Counted once the branches going have ended: what they called was billed too.
                 if end == "stopped":
                     raise RunStoppedError(cost_usd=spending.cost_usd)
@@ -635,9 +647,9 @@ def _read_run_stream(
     on_stage_progress: Callable[[StageProgress], None] | None,
     on_source_progress: Callable[[SourceProgress], None] | None,
 ) -> tuple[RunState, Literal["completed", "stopped", "paused"]]:
-    """Read a run's stream to its end, reporting each part as it comes, and return the run's
-    result (what `emit_and_commit` wrote, empty when the run did not complete) and how it ended.
-    The stream is closed whatever the outcome."""
+    """Read a run's stream until it ends or the run stops or pauses, reporting each part as it
+    comes, and return the run's result (what `emit_and_commit` wrote, empty when the run did not
+    complete) and how it ended. The caller closes the stream."""
     result: RunState = {}
     try:
         for part in chunks:
@@ -660,13 +672,6 @@ def _read_run_stream(
             raise
         logger.warning("run %s: ended while pausing", ctx.run_id, exc_info=True)
         return result, "paused"
-    finally:
-        # Closing the stream at once cancels the branches not started and waits for those going
-        # (whose checkpoints are then written), so none still runs once the run's lock is
-        # released.
-        close = getattr(chunks, "close", None)
-        if close is not None:
-            close()
     return result, "completed"
 
 
