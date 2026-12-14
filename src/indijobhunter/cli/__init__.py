@@ -400,10 +400,10 @@ def export_openapi_command(
 
 
 API_HOST = "127.0.0.1"  # the container listens on 0.0.0.0 behind the interface's proxy
-# How long the API waits on SIGTERM for the requests it holds (a keyword generation or a LinkedIn
-# import waiting for its model) before it stops its three background tasks (`STOP_WAIT_SECONDS`
-# each) and pauses its runs (`PAUSE_WAIT_SECONDS`): all of it under the compose file's stop grace
-# period, so a run is paused rather than killed (tests/test_compose.py).
+# How long the API waits on SIGTERM for the requests it holds (a keyword generation, a LinkedIn
+# import or an application draft waiting for its model) before it stops its three background
+# tasks (`STOP_WAIT_SECONDS` each) and pauses its runs (`PAUSE_WAIT_SECONDS`): all of it under the
+# compose file's stop grace period, so a run is paused rather than killed (tests/test_compose.py).
 REQUEST_DRAIN_SECONDS = 30
 # What the API needs from the environment (`.env`, or the deployment's variables).
 API_ENVIRONMENT = ("INDIJOBHUNTER_DATABASE_URL", "INDIJOBHUNTER_APP_PASSWORD")

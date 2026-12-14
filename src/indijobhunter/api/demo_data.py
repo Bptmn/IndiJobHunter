@@ -1086,7 +1086,7 @@ DEMO_DRAFTS = (
         "handles 10,000 tickets a month, from reading the request to the answer drafted for the "
         "team.\n\n"
         "I work in Python with LangGraph, and I would build your agent end to end: its tool calls "
-        "to your internal APIs, its evaluation on your past tickets, then its rollout. I ship "
+        "to your internal APIs, then its rollout. I ship "
         "production systems rather than demos, which is what a rollout of this size needs.\n\n"
         "Could we have a short call this week, so you can tell me about your ticket volumes and "
         "the cases you want a human to keep?\n\n"

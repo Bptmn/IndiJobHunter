@@ -12,6 +12,7 @@ untrusted, kept in the human part of the prompt. The language is the offer's own
 extraction read it, decided here rather than by the model.
 """
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -36,6 +37,8 @@ MAX_GAP_CHARS = 300
 # Each criterion's explanation, as the score wrote it: a sentence; the cap bounds what a long one
 # adds to the prompt.
 MAX_EXPLANATION_CHARS = 400
+# An ISO 639-1 code, the shape the extraction is asked for.
+LANGUAGE_CODE = re.compile(r"[a-z]{2}")
 
 
 class ApplicationDraftOutput(BaseModel):
@@ -112,7 +115,9 @@ def _assessment_view(offer: QualifiedOffer) -> dict[str, Any]:
 def _language_of(offer: QualifiedOffer) -> str:
     """The language to write in: the offer's own, as the extraction read it."""
     code = offer.extracted.language if offer.extracted else None
-    if code:
+    # The code comes from the offer's text through the extraction, and this line stands outside the
+    # tags of untrusted data: only a code's shape reaches it.
+    if code and LANGUAGE_CODE.fullmatch(code):
         return f'the language whose ISO 639-1 code is "{code}"'
     return "the language the offer is written in"
 
