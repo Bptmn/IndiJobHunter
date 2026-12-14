@@ -1,9 +1,10 @@
-"""The results in the database, read back for the interface: the offers across runs with the user's
-tracking status (the inbox), one offer in full, the latest run and the history of the runs
-(docs/database.md). The tracking status is the user's decision, stored with the offer but apart from
-the pipeline's `status`, and never written by a run; a dismissed offer may carry the reason the user
-gave. The inbox's archive is apart from the decision too: an offer goes there some days after a run
-found it, or by hand once the user applied to it (`is_archived`).
+"""The results in the database, read back for the interface: the offers across runs with the
+user's tracking status (the inbox), one offer in full with the draft of an application to it, the
+latest run and the history of the runs (docs/database.md). The tracking status is the user's
+decision, stored with the offer but apart from the pipeline's `status`, and never written by a
+run; a dismissed offer may carry the reason the user gave. The inbox's archive is apart from the
+decision too: an offer goes there some days after a run found it, or by hand once the user
+applied to it (`is_archived`). Nor does a run write the draft, which the user asks the AI for.
 """
 
 from collections import Counter
@@ -13,8 +14,10 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import class_row, dict_row
+from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
+from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
 from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
 from indijobhunter.domain.money import monthly_pay_per_day
 from indijobhunter.domain.output import QualifiedOffer, Requirement, RunSummary
@@ -64,6 +67,11 @@ _FOUND_AT_SQL = "coalesce(r.finished_at, r.started_at)"
 _TRACKING_SQL = """
   tracking_status as status, tracking_reason as reason, tracking_note as note,
   tracking_updated_at as updated_at, archived_at
+"""
+# The draft of an application, each column named after the `ApplicationDraft` field it fills.
+_DRAFT_SQL = """
+  application_draft as text, application_draft_gaps as gaps,
+  application_draft_updated_at as updated_at
 """
 # An offer is new when the run that found it ended today, in the user's time zone (from
 # `%(today_starts_at)s`, `start_of_day`), and the user has neither opened it nor decided on it (a
@@ -486,11 +494,26 @@ def build_inbox(
     )
 
 
+class ApplicationDraft(BaseModel):
+    """The draft of the user's application to an offer, as the AI wrote it on their request or
+    as they last saved it, with what the offer asks that their profile did not state."""
+
+    text: str = Field(min_length=1, max_length=MAX_DRAFT_CHARS)
+    gaps: list[str] = Field(
+        description="What the offer asks that the profile did not state, as listed when the "
+        "draft was written, for the user to add if it is true; empty for a draft written by hand."
+    )
+    updated_at: AwareDatetime
+
+
 class OfferDetail(BaseModel):
     offer: QualifiedOffer
     # What decides at a glance, merged as the inbox lists it (extracted, else the source's).
     summary: InboxOffer
     tracking: Tracking
+    application_draft: ApplicationDraft | None = Field(
+        default=None, description="The draft of an application to the offer; null until asked."
+    )
     trace_url: str | None = Field(
         default=None,
         description="When the deployment names its LangSmith project: the offer's LLM calls in "
@@ -599,7 +622,8 @@ class PostgresInbox:
             row = cursor.execute(
                 f"""
                 select o.offer, {_FOUND_AT_SQL} as found_at, {_TRACKING_SQL},
-                  {_IS_NEW_SQL} as is_new
+                  {_IS_NEW_SQL} as is_new, application_draft, application_draft_gaps,
+                  application_draft_updated_at
                 from app.offers o
                 join app.runs r on r.run_id = o.first_run_id
                 where o.offer_id = %(offer)s
@@ -618,10 +642,68 @@ class PostgresInbox:
             archive_after_days,
             datetime.now(UTC),
         )
+        draft = None
+        if row["application_draft"] is not None:
+            draft = ApplicationDraft(
+                text=row["application_draft"],
+                gaps=row["application_draft_gaps"],
+                updated_at=row["application_draft_updated_at"],
+            )
         return OfferDetail(
             offer=qualified,
             summary=InboxOffer.of(qualified, tracking.status, is_new, in_archive),
             tracking=tracking,
+            application_draft=draft,
+        )
+
+    def save_application_draft(
+        self, offer_id: str, text: str, gaps: list[str]
+    ) -> ApplicationDraft | None:
+        """Keep the draft the AI wrote for the offer, in place of the one it had; None when there
+        is no such offer."""
+        saved = self._models(
+            ApplicationDraft,
+            f"""
+            update app.offers
+            set application_draft = %(text)s, application_draft_gaps = %(gaps)s,
+              application_draft_updated_at = now()
+            where offer_id = %(offer)s
+            returning {_DRAFT_SQL}
+            """,
+            {"offer": offer_id, "text": text, "gaps": Jsonb(gaps)},
+        )
+        return saved[0] if saved else None
+
+    def change_application_draft(self, offer_id: str, text: str) -> ApplicationDraft | None:
+        """Keep the draft's text as the user changed it, its gaps as they were (none for a draft
+        the user wrote without the AI); None when there is no such offer."""
+        saved = self._models(
+            ApplicationDraft,
+            f"""
+            update app.offers
+            set application_draft = %(text)s,
+              application_draft_gaps = coalesce(application_draft_gaps, '[]'::jsonb),
+              application_draft_updated_at = now()
+            where offer_id = %(offer)s
+            returning {_DRAFT_SQL}
+            """,
+            {"offer": offer_id, "text": text},
+        )
+        return saved[0] if saved else None
+
+    def delete_application_draft(self, offer_id: str) -> bool:
+        """Forget the offer's draft, its gaps with it; False when there is no such offer."""
+        return bool(
+            self._rows(
+                """
+                update app.offers
+                set application_draft = null, application_draft_gaps = null,
+                  application_draft_updated_at = null
+                where offer_id = %(offer)s
+                returning 1
+                """,
+                {"offer": offer_id},
+            )
         )
 
     def mark_opened(self, offer_id: str) -> bool:

@@ -397,6 +397,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/offers/{offer_id}/application-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Draft
+         * @description Keep the draft as the user changed it, or wrote it without the AI, its gaps as they were;
+         *     a blank text forgets the draft and answers null.
+         */
+        put: operations["change_draft_offers__offer_id__application_draft_put"];
+        /**
+         * Write Draft
+         * @description Ask the AI for the draft of an application to the offer, from the profile against the
+         *     offer's text, following the user's note (one call), and keep it with the offer in place of the
+         *     one it had. The note is kept nowhere.
+         */
+        post: operations["write_draft_offers__offer_id__application_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stored-offers": {
         parameters: {
             query?: never;
@@ -587,6 +614,48 @@ export interface components {
          * @enum {string}
          */
         AccountRefusal: "model_key_refused" | "model_credits_exhausted";
+        /**
+         * ApplicationDraft
+         * @description The draft of the user's application to an offer, as the AI wrote it on their request or
+         *     as they last saved it, with what the offer asks that their profile did not state.
+         */
+        ApplicationDraft: {
+            /** Text */
+            text: string;
+            /**
+             * Gaps
+             * @description What the offer asks that the profile did not state, as listed when the draft was written, for the user to add if it is true; empty for a draft written by hand.
+             */
+            gaps: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ApplicationDraftChange
+         * @description The draft of an application as the user changed it.
+         */
+        ApplicationDraftChange: {
+            /**
+             * Text
+             * @description The draft's text; blank: the draft is forgotten.
+             */
+            text: string;
+        };
+        /**
+         * ApplicationDraftRequest
+         * @description What the user tells the AI for one draft of their application.
+         */
+        ApplicationDraftRequest: {
+            /**
+             * Note
+             * @description The user's own words for this draft (an experience to put forward, a tone, a detail to add), kept nowhere; empty: none.
+             * @default
+             */
+            note: string;
+        };
         /**
          * ArchiveUpdate
          * @description Whether an offer the user applied to goes to the archive, or comes out of it.
@@ -1209,6 +1278,8 @@ export interface components {
             offer: components["schemas"]["QualifiedOffer"];
             summary: components["schemas"]["InboxOffer"];
             tracking: components["schemas"]["Tracking"];
+            /** @description The draft of an application to the offer; null until asked. */
+            application_draft?: components["schemas"]["ApplicationDraft"] | null;
             /**
              * Trace Url
              * @description When the deployment names its LangSmith project: the offer's LLM calls in LangSmith.
@@ -2988,6 +3059,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    change_draft_offers__offer_id__application_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationDraftChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDraft"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    write_draft_offers__offer_id__application_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDraft"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+            /** @description The LLM step failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LLMErrorResponse"];
                 };
             };
         };

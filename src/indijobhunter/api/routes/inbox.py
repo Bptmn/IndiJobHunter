@@ -1,6 +1,7 @@
 """Inbox routes: the offers across runs with the user's tracking status, current or
 archived, one offer in full, the decision on an offer, the archive of an offer the user applied
-to, the offers stored by tab and their deletion, and the history of the runs.
+to, the draft of an application to an offer, the offers stored by tab and their deletion, and the
+history of the runs.
 
 They read the user's results in the database.
 """
@@ -10,12 +11,18 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
+from indijobhunter.analysis.application_draft import (
+    MAX_DRAFT_CHARS,
+    MAX_DRAFT_NOTE_CHARS,
+    write_application_draft,
+)
 from indijobhunter.api.data_reset import DatabaseBusyError
 from indijobhunter.api.models import (
     BUSY,
     CONFLICT,
     DEMO_REFUSAL,
     INVALID,
+    LLM_FAILED,
     NOT_FOUND,
     ErrorResponse,
     Responses,
@@ -29,6 +36,7 @@ from indijobhunter.reporting.inbox import (
     INBOX_PAGE_SIZE,
     MAX_HISTORY_RUNS,
     MAX_NOTE_CHARS,
+    ApplicationDraft,
     ContractChoice,
     CountryChoice,
     DurationChoice,
@@ -81,6 +89,26 @@ class ArchiveUpdate(BaseModel):
     """Whether an offer the user applied to goes to the archive, or comes out of it."""
 
     archived: bool
+
+
+class ApplicationDraftRequest(BaseModel):
+    """What the user tells the AI for one draft of their application."""
+
+    note: str = Field(
+        default="",
+        max_length=MAX_DRAFT_NOTE_CHARS,
+        description="The user's own words for this draft (an experience to put forward, a tone, "
+        "a detail to add), kept nowhere; empty: none.",
+    )
+
+
+class ApplicationDraftChange(BaseModel):
+    """The draft of an application as the user changed it."""
+
+    text: str = Field(
+        max_length=MAX_DRAFT_CHARS,
+        description="The draft's text; blank: the draft is forgotten.",
+    )
 
 
 @router.get("/offers", response_model=Inbox, responses=INVALID)
@@ -224,6 +252,66 @@ def save_archived(offer_id: str, body: ArchiveUpdate, inbox: InboxStore) -> Trac
     if tracking is None:
         raise HTTPException(404, f"no offer {offer_id}")
     return tracking
+
+
+@router.post(
+    "/offers/{offer_id}/application-draft",
+    response_model=ApplicationDraft,
+    responses=NOT_FOUND | INVALID | LLM_FAILED,
+)
+def write_draft(
+    offer_id: str,
+    body: ApplicationDraftRequest,
+    inbox: InboxStore,
+    parameters: Parameters,
+    services: Services,
+) -> ApplicationDraft:
+    """Ask the AI for the draft of an application to the offer, from the profile against the
+    offer's text, following the user's note (one call), and keep it with the offer in place of the
+    one it had. The note is kept nowhere."""
+    settings = parameters.load_settings()
+    detail = inbox.read_offer(
+        offer_id,
+        archive_after_days=settings.archive_after_days,
+        time_zone=settings.time_zone_in_force,
+    )
+    if detail is None:
+        raise HTTPException(404, f"no offer {offer_id}")
+    profile = parameters.load_profile()
+    llm = services.build_llm(settings)
+    # A failed call answers `502` (api/app.py).
+    written = write_application_draft(
+        profile, detail.offer, body.note, llm, {"command": "api:application_draft"}
+    )
+    if not written.text:
+        raise HTTPException(
+            502, f"no usable draft was written (cost ${written.cost.cost_usd or 0.0:.4f})"
+        )
+    saved = inbox.save_application_draft(offer_id, written.text, written.gaps)
+    if saved is None:  # the offer was deleted while the AI wrote
+        raise HTTPException(404, f"no offer {offer_id}")
+    return saved
+
+
+@router.put(
+    "/offers/{offer_id}/application-draft",
+    response_model=ApplicationDraft | None,
+    responses=NOT_FOUND | INVALID,
+)
+def change_draft(
+    offer_id: str, body: ApplicationDraftChange, inbox: InboxStore
+) -> ApplicationDraft | None:
+    """Keep the draft as the user changed it, or wrote it without the AI, its gaps as they were;
+    a blank text forgets the draft and answers null."""
+    text = body.text.strip()
+    if not text:
+        if not inbox.delete_application_draft(offer_id):
+            raise HTTPException(404, f"no offer {offer_id}")
+        return None
+    saved = inbox.change_application_draft(offer_id, text)
+    if saved is None:
+        raise HTTPException(404, f"no offer {offer_id}")
+    return saved
 
 
 @router.get("/stored-offers", response_model=StoredOffers, responses=INVALID)

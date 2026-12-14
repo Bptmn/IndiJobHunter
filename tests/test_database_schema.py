@@ -18,6 +18,7 @@ from psycopg import errors
 from psycopg.types.json import Jsonb
 
 import indijobhunter.database
+from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
 from indijobhunter.config.settings import settings_from
 from indijobhunter.database import DatabaseNewerThanCodeError, apply_migrations, migrations
 from indijobhunter.domain.triage import DismissalReason
@@ -199,6 +200,30 @@ def test_a_note_is_as_long_as_the_api_takes_at_most(database_url: str, run_id: U
     _execute(database_url, note, MAX_NOTE_CHARS)
     with pytest.raises(errors.CheckViolation):
         _execute(database_url, note, MAX_NOTE_CHARS + 1)
+
+
+def test_an_application_draft_is_kept_whole_and_as_long_as_the_api_takes_at_most(
+    database_url: str, run_id: UUID
+) -> None:
+    _insert_offer(database_url, run_id)
+    draft = """
+        update app.offers set application_draft = repeat('x', %s),
+          application_draft_gaps = '[]', application_draft_updated_at = now()
+    """
+    _execute(database_url, draft, MAX_DRAFT_CHARS)
+    for length in (0, MAX_DRAFT_CHARS + 1):
+        with pytest.raises(errors.CheckViolation):
+            _execute(database_url, draft, length)
+    # Its text, its gaps and when it was saved go together.
+    for partial in (
+        "application_draft = null",
+        "application_draft_gaps = null",
+        "application_draft_updated_at = null",
+    ):
+        with pytest.raises(errors.CheckViolation):
+            _execute(database_url, f"update app.offers set {partial}")
+    with pytest.raises(errors.CheckViolation):
+        _execute(database_url, "update app.offers set application_draft_gaps = '{}'")
 
 
 def test_only_a_dismissed_offer_has_a_reason_one_of_those_offered(
