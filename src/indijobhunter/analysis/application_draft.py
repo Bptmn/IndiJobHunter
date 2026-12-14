@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from indijobhunter.analysis.extract import MAX_ANALYSED_TEXT_CHARS
 from indijobhunter.analysis.prompting import as_yaml, build_messages
 from indijobhunter.config.profile import Profile
 from indijobhunter.domain.output import QualifiedOffer
@@ -129,7 +130,8 @@ def write_application_draft(
         STEP,
         profile=as_yaml(_profile_view(profile)),
         title=offer.candidate.title or offer.title,
-        text=offer.candidate.text,
+        # As far as the extraction and the score read it: the prompt's size stays bounded.
+        text=offer.candidate.text[:MAX_ANALYSED_TEXT_CHARS],
         facts=as_yaml(_facts_view(offer)),
         assessment=as_yaml(_assessment_view(offer)),
         note=note.strip(),

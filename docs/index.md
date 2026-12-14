@@ -68,7 +68,8 @@ src/indijobhunter/
   analysis/   per-offer steps (pipeline.py chains them): the filters (one module each),
               relevance, extraction, score (scoring.py over criteria.py); the summary of the
               triage at a run's start (triage_summary.py); the steps outside a run: keyword
-              generation (search_keywords.py) and the LinkedIn import (profile_import.py);
+              generation (search_keywords.py), the LinkedIn import (profile_import.py) and the
+              application draft (application_draft.py);
               prompts/ are the Markdown prompts, which prompting.py loads as ChatPromptTemplates
   llm/        RoutedLLMClient (model per step, retry, fallback), cost accounting and
               OpenRouter's list of models (openrouter_catalog.py)

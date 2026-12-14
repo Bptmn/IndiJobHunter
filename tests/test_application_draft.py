@@ -14,6 +14,7 @@ from indijobhunter.analysis.application_draft import (
     clean_gaps,
     write_application_draft,
 )
+from indijobhunter.analysis.extract import MAX_ANALYSED_TEXT_CHARS
 from indijobhunter.config.profile import Profile
 from indijobhunter.domain.items import (
     ExtractedOffer,
@@ -155,3 +156,14 @@ def test_the_prompt_forbids_inventing_and_lists_the_gaps_instead() -> None:
     assert "Never invent an experience" in system
     assert "list it in `gaps`" in system
     assert "Never state a rate" in system
+
+
+def test_the_offer_s_text_is_read_as_far_as_the_score_reads_it(profile: Profile) -> None:
+    offer = _offer()
+    long = offer.model_copy(
+        update={"candidate": offer.candidate.model_copy(update={"text": "y" * 30_000 + "END"})}
+    )
+    llm = _llm()
+    write_application_draft(profile, long, "", llm, {})
+    _, human = (str(message.content) for message in llm.calls_messages[0])
+    assert "y" * MAX_ANALYSED_TEXT_CHARS in human and "END" not in human
