@@ -340,6 +340,12 @@ Every model call asks OpenRouter for providers that keep nothing of it and never
 
 The text of LinkedIn's PDF export is read in code, then one LLM call returns the identity, adding nothing the profile does not state; on the onboarding it also guesses the missions the person would want and avoid, as a first draft beats an empty field. A parser in code was set aside: the open-source ones are unmaintained, the layout changes with LinkedIn's language, and its two columns interleave. Reading a profile from its address was left out: it would be one more LinkedIn page to scrape, signed in for the full profile, where the export is what the user chooses to give.
 
+### The application draft, written on request and kept with its offer
+
+*2026-12-14.*
+
+The draft of an application to an offer is written by one LLM call when the user asks for it from the offer's detail, never by a run: a draft for every offer qualified would bill a call per offer for messages the user mostly never sends, and the user knows which offers they apply to. It reads the profile against the offer's own text, its facts and its score's reasons, and writes in the offer's language, decided in code from the extraction. It states only what the profile and the user's note for this draft state, and lists instead what the offer asks that neither states (the gaps), as a draft that invents an experience is worse than a shorter one, and the user adds what is true. It never states a rate, which is the user's to bring up. The draft is kept with its offer (`app.offers`, migration `0008`) rather than written anew at each opening: the user changes it before sending it, comes back to it, and finds with an application what was drafted for it; a new draft replaces it, after the interface asks. A draft written each time and kept nowhere, which needed no migration, was set aside for losing the user's changes at a reload; a draft guided in two calls (an angle and questions first, then the draft) for its cost and its heavier interface, its gaps and the note giving most of what it offered. The demo, which has no model key, shows one draft in its synthetic data.
+
 ## Storage and database
 
 ### Postgres alone, its schema applied by the API

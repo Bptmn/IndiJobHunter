@@ -1254,6 +1254,148 @@
         }
       }
     },
+    "/offers/{offer_id}/application-draft": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Write Draft",
+        "description": "Ask the AI for the draft of an application to the offer, from the profile against the\noffer's text, following the user's note (one call), and keep it with the offer in place of the\none it had. The note is kept nowhere.",
+        "operationId": "write_draft_offers__offer_id__application_draft_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDraft"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "502": {
+            "description": "The LLM step failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Change Draft",
+        "description": "Keep the draft as the user changed it, or wrote it without the AI, its gaps as they were;\na blank text forgets the draft and answers null.",
+        "operationId": "change_draft_offers__offer_id__application_draft_put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationDraftChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ApplicationDraft"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Change Draft Offers  Offer Id  Application Draft Put"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/stored-offers": {
       "get": {
         "tags": [
@@ -1657,6 +1799,67 @@
         ],
         "title": "AccountRefusal",
         "description": "Why OpenRouter refused a call for the app's account rather than for the call itself,\nwhich only the user can mend."
+      },
+      "ApplicationDraft": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "description": "What the offer asks that the profile did not state, as listed when the draft was written, for the user to add if it is true; empty for a draft written by hand."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "gaps",
+          "updated_at"
+        ],
+        "title": "ApplicationDraft",
+        "description": "The draft of the user's application to an offer, as the AI wrote it on their request or\nas they last saved it, with what the offer asks that their profile did not state."
+      },
+      "ApplicationDraftChange": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Text",
+            "description": "The draft's text; blank: the draft is forgotten."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ApplicationDraftChange",
+        "description": "The draft of an application as the user changed it."
+      },
+      "ApplicationDraftRequest": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "description": "The user's own words for this draft (an experience to put forward, a tone, a detail to add), kept nowhere; empty: none.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ApplicationDraftRequest",
+        "description": "What the user tells the AI for one draft of their application."
       },
       "ArchiveUpdate": {
         "properties": {
@@ -3188,6 +3391,17 @@
           },
           "tracking": {
             "$ref": "#/components/schemas/Tracking"
+          },
+          "application_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationDraft"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The draft of an application to the offer; null until asked."
           },
           "trace_url": {
             "anyOf": [

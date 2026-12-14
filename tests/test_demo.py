@@ -10,6 +10,7 @@ import pytest
 from api_services import api_services
 from fastapi.testclient import TestClient
 
+from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
 from indijobhunter.api import create_app
 from indijobhunter.api.demo import (
     SECRETS_A_DEMO_REFUSES,
@@ -20,6 +21,7 @@ from indijobhunter.api.demo import (
 )
 from indijobhunter.api.demo_data import (
     DEMO_DECISIONS,
+    DEMO_DRAFTS,
     DEMO_KEYWORDS,
     DEMO_OPENED,
     DEMO_PROFILE,
@@ -191,6 +193,15 @@ def test_every_decision_of_the_demo_is_on_one_of_its_offers() -> None:
     assert set(DEMO_OPENED) <= native_ids - set(decided)
     dismissed = [d for d in DEMO_DECISIONS if d.status == "dismissed"]
     assert dismissed and all(d.reason is not None for d in dismissed)
+
+
+def test_the_demo_s_draft_is_on_one_of_its_offers_and_as_long_as_the_api_keeps() -> None:
+    native_ids = {o.candidate.native_id for run in demo_runs(datetime.now(UTC)) for o in run.offers}
+    assert DEMO_DRAFTS
+    for draft in DEMO_DRAFTS:
+        assert draft.native_id in native_ids
+        assert 0 < len(draft.text) <= MAX_DRAFT_CHARS
+        assert DEMO_PROFILE.identity.name in draft.text
 
 
 def test_a_demo_opens_every_route_without_signing_in() -> None:

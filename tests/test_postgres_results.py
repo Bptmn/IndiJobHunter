@@ -224,7 +224,7 @@ def test_the_offers_a_stopped_run_already_showed_stay_in_the_inbox(
     assert [offer.title for offer in shown.offers] == ["Ingénieur IA Agents"]
 
 
-def test_a_later_run_never_changes_the_users_decision_on_an_offer(
+def test_a_later_run_never_changes_the_users_decision_nor_draft_on_an_offer(
     store: PostgresParameterStore, profile: Profile
 ) -> None:
     result = _run(store, profile)
@@ -234,6 +234,12 @@ def test_a_later_run_never_changes_the_users_decision_on_an_offer(
     assert decided is not None
     [(opened_at,)] = _rows(store.conninfo, "select opened_at from app.offers")
     assert opened_at is not None  # a decision counts as opening the offer
+    inbox.save_application_draft(offer.offer_id, "Hello,\n\nMy draft.", ["Kubernetes"])
+    [draft_written] = _rows(
+        store.conninfo,
+        "select application_draft, application_draft_gaps, application_draft_updated_at"
+        " from app.offers",
+    )
 
     # A later run qualifies the same offer again: its row is updated, the decision is not.
     later_run_id = "019a0000-0000-7000-8000-00000000f002"
@@ -250,7 +256,8 @@ def test_a_later_run_never_changes_the_users_decision_on_an_offer(
     rows = _rows(
         store.conninfo,
         """select first_run_id, last_run_id, tracking_status, tracking_note,
-                  tracking_updated_at, opened_at
+                  tracking_updated_at, opened_at,
+                  application_draft, application_draft_gaps, application_draft_updated_at
            from app.offers""",
     )
     assert rows == [
@@ -261,6 +268,7 @@ def test_a_later_run_never_changes_the_users_decision_on_an_offer(
             "sent on Monday",
             decided.updated_at,
             opened_at,
+            *draft_written,
         )
     ]
 

@@ -29,7 +29,7 @@ export const messages = {
   // A demo instance, open to anyone (docs/deployment.md, "A demo instance").
   demo: {
     label: "Demo",
-    text: "Everyone shares this demo: the profile and the offers are invented, and changes are visible to all and reset every hour. Runs, keyword generation and the LinkedIn import are off.",
+    text: "Everyone shares this demo: the profile and the offers are invented, and changes are visible to all and reset every hour. Runs, keyword generation, the LinkedIn import and application drafts are off.",
     install: "Install it to run your own search",
     // The window a control the demo does not offer opens instead of acting (demo-unavailable.tsx).
     unavailable: {
@@ -41,6 +41,7 @@ export const messages = {
       startAgain: "Everyone shares the demo, so starting again from zero is off here. Any change is reset every hour.",
       dailyRun: "The daily run searches for new offers every day at the time you choose. The demo does not run one: install the app to have your search run every day.",
       offerLink: "The demo's offers are invented, so their links lead nowhere. In your own install, this opens the offer on the site that lists it.",
+      applicationDraft: "The AI drafts your application to an offer from your profile and the offer's text. The demo shows a draft on the offer under Applied: install the app to have yours written.",
     },
   },
   theme: {
@@ -230,6 +231,26 @@ export const messages = {
     dismissWithoutReason: "No reason",
     saveFailed: "The change could not be saved.",
     unknown: "Not stated",
+    // The draft of an application to the offer, written by the AI on request (application-draft.tsx).
+    draft: {
+      title: "Application draft",
+      hint: "The AI drafts your message to the client from your profile and this offer. Read it and make it yours before you send it.",
+      note: "A note for the AI",
+      noteHint: "Optional: an experience to put forward, a tone, a detail to add.",
+      notePlaceholder: "Put forward my last mission, keep it short",
+      write: "Write a draft",
+      writeAgain: "Write a new draft",
+      writing: "Writing the draft…",
+      writeFailed: "The draft could not be written. Try again.",
+      replace: "A new draft replaces this one, with your changes.",
+      replaceConfirm: "Replace it",
+      replaceCancel: "Keep this one",
+      text: "Your draft",
+      textHint: "Kept with the offer. Clear it and save to remove it.",
+      gaps: "Not in your profile: add these yourself if they are true.",
+      copy: "Copy",
+      copied: "Copied",
+    },
   },
   run: {
     // The banner's name for screen readers.
@@ -584,6 +605,7 @@ export const messages = {
       score: { label: "Score", hint: "Scores each offer against your profile." },
       search_keywords: { label: "Keyword proposals", hint: "Proposes keywords from your profile, when you ask." },
       profile_import: { label: "LinkedIn import", hint: "Reads your profile from a LinkedIn PDF." },
+      application_draft: { label: "Application drafts", hint: "Writes the draft of an application to an offer, when you ask." },
     } as Record<string, { label: string; hint: string }>,
   },
   dataSection: {
@@ -830,7 +852,7 @@ export const messages = {
         list: false,
         answer: [
           "Your profile, your offers, your decisions and the settings stay in the app's database, on the machine that runs it: your computer or your server. The app sends nothing to its authors.",
-          "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer) and keyword generation (your profile and title words). The app asks only for model providers that keep nothing of these requests and never train on them.",
+          "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer), keyword generation (your profile and title words) and an application draft (who you are, what you look for, your note and the offer). The app asks only for model providers that keep nothing of these requests and never train on them.",
           "The sites receive only what their search needs: your keywords, and for some of them your places, the contracts or the work modes you accept. With your LinkedIn session, LinkedIn's searches are made as your account. With a proxy, its provider carries the requests that go through it.",
           "If the app's .env file turns on tracing to LangSmith (off by default), what the AI reads and answers during a run goes there too. At the foot of Settings, “Delete offers” deletes the offers you choose with what the runs remembered of them, and “Start again from zero” deletes everything the app holds about you.",
         ],

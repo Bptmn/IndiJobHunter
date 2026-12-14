@@ -42,8 +42,9 @@ def build_routed_llm(settings: Settings) -> LLMClient:
 @dataclass
 class ApiServices:
     """Who may sign in, where the parameters come from, the runs, how a one-off LLM step
-    (keyword generation, the LinkedIn import) gets its models, and OpenRouter's catalog of models
-    the Settings page offers (`model_catalog`, read at most once a day).
+    (keyword generation, the LinkedIn import, an application draft) gets its models, and
+    OpenRouter's catalog of models the Settings page offers (`model_catalog`, read at most once a
+    day).
 
     Every request but signing in and out needs the session of the app's `password` (api/auth.py),
     and `sign_in_attempts` limits how often an address may try it, `sign_in_attempts_in_all` how

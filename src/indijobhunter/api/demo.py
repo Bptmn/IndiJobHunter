@@ -6,10 +6,10 @@ on a full inbox, and it replaces whatever its database holds with the demo's dat
 (api/demo_data.py) at its start, then every hour. Every visitor shares it, so the routes that
 would delete it for all refuse on a demo (`refuse_on_a_demo` in api/services.py), as does
 switching the daily run on. A demo holds nothing to protect, so it refuses to start with any key
-or session in its environment: no model key (a run, keyword generation and the LinkedIn import
-cannot start), no LinkedIn session, no proxy, no morning report, no traces. And it refuses a
-database that holds data a demo did not write, which its first reset would delete: someone's
-install switched to a demo by mistake keeps its data.
+or session in its environment: no model key (a run, keyword generation, the LinkedIn import and an
+application draft cannot start), no LinkedIn session, no proxy, no morning report, no traces. And
+it refuses a database that holds data a demo did not write, which its first reset would delete:
+someone's install switched to a demo by mistake keeps its data.
 """
 
 import logging
@@ -21,6 +21,7 @@ import psycopg
 from indijobhunter.api.data_reset import delete_all_data
 from indijobhunter.api.demo_data import (
     DEMO_DECISIONS,
+    DEMO_DRAFTS,
     DEMO_KEYWORDS,
     DEMO_OPENED,
     DEMO_PROFILE,
@@ -116,6 +117,8 @@ def write_demo_data(database_url: str, now: datetime) -> None:
         inbox.save_tracking(offer_id, decision.status, decision.note, decision.reason)
     for native_id in DEMO_OPENED:
         inbox.mark_opened(native_ids[native_id])
+    for draft in DEMO_DRAFTS:
+        inbox.save_application_draft(native_ids[draft.native_id], draft.text, draft.gaps)
 
 
 def reset_demo(database_url: str) -> None:

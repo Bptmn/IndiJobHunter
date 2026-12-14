@@ -13,10 +13,13 @@ from zoneinfo import ZoneInfo
 import psycopg
 import pytest
 from api_services import api_services
-from fakes import FakeSource, realistic_llm
+from fakes import FakeSource, ScriptedLLM, realistic_llm
 from fastapi.testclient import TestClient
+from langchain_core.messages import BaseMessage
+from pydantic import BaseModel
 from sign_in import sign_in_headers
 
+from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS, ApplicationDraftOutput
 from indijobhunter.api import create_app
 from indijobhunter.api.offer_retention import delete_old_offers
 from indijobhunter.config.postgres_parameter_store import PostgresParameterStore
@@ -65,8 +68,19 @@ def client(database_url: str) -> TestClient:
         sources=[source],
         extra_sinks=[PostgresResultsSink(database_url, "manual")],
     )
-    services = api_services(parameters, inbox=PostgresInbox(database_url))
+    services = api_services(
+        parameters, inbox=PostgresInbox(database_url), build_llm=lambda settings: DRAFT_LLM
+    )
     return TestClient(create_app(services))
+
+
+def _draft(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
+    """The AI's draft, which says the note it was given."""
+    note = str(messages[1].content).split("<note>\n", 1)[1].split("\n</note>", 1)[0]
+    return ApplicationDraftOutput(draft=f"Bonjour,\n\n{note}\n\nAlex", gaps=["Kubernetes"])
+
+
+DRAFT_LLM = ScriptedLLM({"application_draft": _draft})
 
 
 def test_the_inbox_lists_the_offers_to_review_with_what_decides(client: TestClient) -> None:
@@ -365,3 +379,49 @@ def test_the_run_history_has_the_totals_and_the_average_score(
     assert kept["summary"]["average_score"] == offer["score"]
     over = client.get("/run-history?limit=101", headers=sign_in_headers())
     assert over.status_code == 422
+
+
+def test_an_application_draft_is_written_on_request_and_kept_with_the_offer(
+    client: TestClient,
+) -> None:
+    headers = sign_in_headers()
+    offer_id = client.get("/offers", headers=headers).json()["offers"][0]["offer_id"]
+    path = f"/offers/{offer_id}"
+    assert client.get(path, headers=headers).json()["application_draft"] is None
+
+    written = client.post(
+        f"{path}/application-draft", json={"note": "My last mission"}, headers=headers
+    )
+    assert written.status_code == 200
+    draft = written.json()
+    assert draft["text"] == "Bonjour,\n\nMy last mission\n\nAlex"
+    assert draft["gaps"] == ["Kubernetes"]
+    assert client.get(path, headers=headers).json()["application_draft"] == draft
+
+    # Changed by the user, it keeps its gaps; a new one replaces it.
+    changed = client.put(f"{path}/application-draft", json={"text": " Hello "}, headers=headers)
+    assert (changed.json()["text"], changed.json()["gaps"]) == ("Hello", ["Kubernetes"])
+    again = client.post(f"{path}/application-draft", json={}, headers=headers).json()
+    assert again["text"] == "Bonjour,\n\n\n\nAlex"
+
+    # A blank text forgets it; written by hand, a draft has no gaps.
+    assert (
+        client.put(f"{path}/application-draft", json={"text": "  "}, headers=headers).json() is None
+    )
+    assert client.get(path, headers=headers).json()["application_draft"] is None
+    by_hand = client.put(f"{path}/application-draft", json={"text": "Mine"}, headers=headers)
+    assert by_hand.json()["gaps"] == []
+
+
+def test_an_application_draft_needs_an_offer_and_short_texts(client: TestClient) -> None:
+    headers = sign_in_headers()
+    offer_id = client.get("/offers", headers=headers).json()["offers"][0]["offer_id"]
+    path = f"/offers/{offer_id}/application-draft"
+    for method in ("post", "put"):
+        missing = client.request(
+            method, "/offers/none/application-draft", json={"text": "x"}, headers=headers
+        )
+        assert missing.status_code == 404
+    assert client.post(path, json={"note": "x" * 501}, headers=headers).status_code == 422
+    too_long = {"text": "x" * (MAX_DRAFT_CHARS + 1)}
+    assert client.put(path, json=too_long, headers=headers).status_code == 422
