@@ -28,14 +28,20 @@ import logging
 import os
 import re
 import time
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from curl_cffi import requests as curl_requests
 from pydantic import Field
 
-from indijobhunter.domain.items import ContractType, RawItem, RemotePolicy, SourceFacts
+from indijobhunter.domain.items import (
+    ContractType,
+    MissionDuration,
+    RawItem,
+    RemotePolicy,
+    SourceFacts,
+)
 from indijobhunter.domain.output import SourceErrorKind
 from indijobhunter.sources.base import (
     LOGO_FOLDER,
@@ -51,10 +57,26 @@ from indijobhunter.sources.base import (
     sleep_unless_the_run_ends,
 )
 from indijobhunter.sources.http import PROXY_ENV, REFUSALS_BEFORE_PROXY
-from indijobhunter.sources.upwork_site import DURATIONS, SENIORITIES, SITE, offer_url_key
+from indijobhunter.sources.values import clean_text, iso_datetime, searched_keywords
 
 logger = logging.getLogger(__name__)
 
+SITE = "https://www.upwork.com"
+# The experience levels the site states for a job.
+SENIORITIES = {
+    "EntryLevel": "Entry level",
+    "IntermediateLevel": "Intermediate",
+    "ExpertLevel": "Expert",
+}
+# The expected durations the site labels a job with. A range takes the bucket of its longest
+# bound, like every duration: "1 to 3 months" is intermediate, "3 to 6 months" long.
+DURATIONS = {
+    "Less than 1 month": MissionDuration.SHORT,
+    "1 to 3 months": MissionDuration.INTERMEDIATE,
+    "3 to 6 months": MissionDuration.LONG,
+    "More than 6 months": MissionDuration.LONG,
+}
+_OFFER_URL = re.compile(r"^https?://(?:www\.)?upwork\.com/.*?~(\d+)(?:[/?#]|$)", re.IGNORECASE)
 SEARCH_URL = f"{SITE}/api/graphql/v1"
 SEARCH_ALIAS = "visitorJobSearch"
 # Any public page sets the visitor token cookie; this one is the search the site's own scraper
@@ -222,7 +244,7 @@ class UpworkSource(BaseSource):
         fetch_started = self._clock()
         merged: dict[str, RawItem] = {}
         try:
-            for keyword in _clean_keywords(request.keywords):
+            for keyword in searched_keywords(request.keywords):
                 for result in self._search_jobs(keyword, request.since):
                     item = self._offer_from_result(result)
                     if item.published_at <= request.since:
@@ -495,7 +517,7 @@ class UpworkSource(BaseSource):
             native_id=str(job["id"]),
             url=f"{SITE}/jobs/{ciphertext}",
             published_at=_published_at(job),
-            title=_clean_text(result.get("title")),
+            title=clean_text(result.get("title")),
             text=_without_highlights(result.get("description") or ""),
             facts=SourceFacts(
                 # Every job on Upwork is a contract with a client, done remotely; a country the
@@ -522,7 +544,7 @@ def _published_at(job: dict[str, Any]) -> datetime:
     if not isinstance(stamp, str):
         raise ValueError("no publication date")
     try:
-        return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        return iso_datetime(stamp)
     except ValueError as exc:
         raise ValueError(f"unreadable date {stamp!r}") from exc
 
@@ -542,7 +564,7 @@ def _duration_label(job: dict[str, Any]) -> str | None:
     """The engagement's expected duration, as the site labels it ("1 to 3 months")."""
     for field in ("hourlyEngagementDuration", "fixedPriceEngagementDuration"):
         duration = job.get(field) or {}
-        label = _clean_text(duration.get("label")) if isinstance(duration, dict) else None
+        label = clean_text(duration.get("label")) if isinstance(duration, dict) else None
         if label:
             return label
     return None
@@ -559,7 +581,7 @@ def _skills(entries: list[Any]) -> list[str]:
     for entry in entries:
         if not isinstance(entry, dict):
             continue
-        label = _clean_text(entry.get("prefLabel")) or _clean_text(entry.get("freeText"))
+        label = clean_text(entry.get("prefLabel")) or clean_text(entry.get("freeText"))
         if not label or entry.get("uid") in parents:
             continue
         labels.append(label)
@@ -602,12 +624,14 @@ def _json_object(answer: _Answer) -> dict[str, Any]:
     return payload
 
 
-def _clean_text(value: Any) -> str | None:
-    return value.strip() or None if isinstance(value, str) else None
+def offer_url_key(url: str) -> str | None:
+    """The key shared by every address of one Upwork job (see `SourceSpec.url_key`).
 
-
-def _clean_keywords(keywords: Iterable[str]) -> list[str]:
-    return [stripped for keyword in keywords if (stripped := keyword.strip())]
+    The site addresses a job by its ciphertext in short (`/jobs/~0221...`) and by a slug with it
+    (`/freelance-jobs/apply/Some-Title_~0221.../`), so the key is the ciphertext's digits.
+    """
+    match = _OFFER_URL.match(url)
+    return f"site:upwork:{match.group(1)}" if match else None
 
 
 register_source(
