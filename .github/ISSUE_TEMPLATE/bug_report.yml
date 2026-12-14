@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: The release you checked out (`v0.4.0`), or the commit (`git rev-parse --short HEAD`).
+      description: The release you checked out (`git describe --tags`), or the commit (`git rev-parse --short HEAD`). On the public demo, write "demo".
     validations:
       required: true
   - type: dropdown
@@ -21,6 +21,8 @@ body:
         - The compose file on my computer (./start.sh)
         - The compose file on a server
         - The CLI (uv run indijobhunter)
+        - From the code (uv run indijobhunter api and npm run dev)
+        - The public demo
     validations:
       required: true
   - type: textarea
