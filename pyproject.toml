@@ -1,6 +1,6 @@
 [project]
 name = "indijobhunter"
-version = "0.3.0"
+version = "0.4.0"
 description = "Freelance mission watch agent built on LangGraph."
 license = "MIT"
 license-files = ["LICENSE"]

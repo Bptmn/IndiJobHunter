@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +33,8 @@ function Pages() {
       </Routes>
       <Where />
       <Link to="/history">To the history</Link>
+      <Link to="/settings">To the settings</Link>
+      <Link to="/faq">To the FAQ</Link>
       <Link to="/criteria?onboarding=1">Back to the criteria</Link>
     </OnboardingGate>
   );
@@ -65,6 +67,15 @@ describe("the onboarding's gate", () => {
     renderAt("/keywords?onboarding=1", "keywords");
     fireEvent.click(await screen.findByRole("link", { name: "To the history" }));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/keywords?onboarding=1"));
+  });
+
+  it("leads Settings and the FAQ back to the step too, as the onboarding is required to its end", async () => {
+    for (const name of ["To the settings", "To the FAQ"]) {
+      renderAt("/keywords?onboarding=1", "keywords");
+      fireEvent.click(await screen.findByRole("link", { name }));
+      await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/keywords?onboarding=1"));
+      cleanup();
+    }
   });
 
   it("keeps an earlier step the browser's back opened as the one the user is on", async () => {
