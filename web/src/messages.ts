@@ -584,6 +584,7 @@ export const messages = {
       score: { label: "Score", hint: "Scores each offer against your profile." },
       search_keywords: { label: "Keyword proposals", hint: "Proposes keywords from your profile, when you ask." },
       profile_import: { label: "LinkedIn import", hint: "Reads your profile from a LinkedIn PDF." },
+      application_draft: { label: "Application drafts", hint: "Writes the draft of an application to an offer, when you ask." },
     } as Record<string, { label: string; hint: string }>,
   },
   dataSection: {

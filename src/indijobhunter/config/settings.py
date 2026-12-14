@@ -50,6 +50,7 @@ REQUIRED_STEPS = (
     "score",
     "search_keywords",
     "profile_import",
+    "application_draft",
 )
 
 
