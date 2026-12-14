@@ -342,6 +342,23 @@ def test_the_settings_lose_the_language_of_the_interface(database_url: str) -> N
     assert settings_from(overrides).time_zone == "Europe/Paris"  # the shape the code reads
 
 
+def test_the_offers_keep_only_the_indexes_a_query_reads(database_url: str) -> None:
+    """`0007` drops `offers_inbox_idx`, which no query reads; the offers keep their key and the
+    indexes of their two runs. Run again, it changes nothing."""
+    migration = next(path for path in migrations() if path.name.startswith("0007_"))
+    _execute(database_url, migration.read_text())
+    indexes = _execute(
+        database_url,
+        "select indexname from pg_indexes"
+        " where schemaname = 'app' and tablename = 'offers' order by indexname",
+    )
+    assert [name for (name,) in indexes] == [
+        "offers_first_run_idx",
+        "offers_last_run_idx",
+        "offers_pkey",
+    ]
+
+
 def test_a_migration_that_fails_leaves_the_database_as_it_was(
     database_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
