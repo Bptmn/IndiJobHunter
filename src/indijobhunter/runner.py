@@ -10,7 +10,7 @@ import logging
 import os
 import threading
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -422,7 +422,9 @@ class _SpendingLLMClient:
 
 
 class RunDependencies(TypedDict, total=False):
-    """Dependencies a caller (a test, the API) injects into a run instead of building them."""
+    """Dependencies a caller (a test, the API) injects into a run instead of building them: the
+    keyword arguments of `run_watch_pass` and `run_watch_pass_with_parameters`, declared once
+    here for both."""
 
     llm: LLMClient | None
     sources: list[Source] | None
@@ -457,23 +459,13 @@ def run_watch_pass(
 def run_watch_pass_with_parameters(
     parameters: RunParameters,
     options: RunOptions = RunOptions(),  # noqa: B008
-    *,
-    llm: LLMClient | None = None,
-    sources: list[Source] | None = None,
-    sinks: list[Sink] | None = None,
-    extra_sinks: list[Sink] | None = None,
-    store: BaseStore | None = None,
-    checkpointer: BaseCheckpointSaver[Any] | None = None,
-    on_run_started: Callable[[str, datetime], None] | None = None,
-    on_stage_progress: Callable[[StageProgress], None] | None = None,
-    on_source_progress: Callable[[SourceProgress], None] | None = None,
-    stop_requested: threading.Event | None = None,
-    pause_requested: threading.Event | None = None,
+    **dependencies: Unpack[RunDependencies],
 ) -> RunResult:
     """Run the whole pipeline once with already-loaded parameters and return its result: the
     summary and the offers, best first.
 
-    Dependencies that are not injected are built from the settings, and the sources built here are
+    The keyword arguments are the dependencies of `RunDependencies`, each optional. Those that
+    are not injected are built from the settings, and the sources built here are
     closed when the run ends. The memory store and the run's checkpoints are in the database for a
     run that keeps them there (``options.memory_in_database``, the API's); otherwise the store is
     in RAM, dropped when the run ends, and the run keeps no checkpoints. An
@@ -495,14 +487,24 @@ def run_watch_pass_with_parameters(
     branches already going included once they end, for the next process to take it up. Once the
     results are being written, the run completes.
     """
+    # A misspelt keyword would otherwise be ignored and its dependency built from the settings,
+    # real model calls included.
+    if unknown := sorted(set(dependencies) - RunDependencies.__optional_keys__):
+        raise TypeError(f"unknown run dependencies: {', '.join(unknown)}")
     profile, settings = parameters.profile, parameters.settings
     settings_path = parameters.settings_source
+    llm = dependencies.get("llm")
     if llm is None:
         check_model_credentials(settings_path)
         llm = RoutedLLMClient(settings.models)
+    sources = dependencies.get("sources")
+    sinks = dependencies.get("sinks")
+    store = dependencies.get("store")
+    checkpointer = dependencies.get("checkpointer")
+    on_run_started = dependencies.get("on_run_started")
     spending = _RunSpending()
-    stop_requested = stop_requested or threading.Event()
-    pause_requested = pause_requested or threading.Event()
+    stop_requested = dependencies.get("stop_requested") or threading.Event()
+    pause_requested = dependencies.get("pause_requested") or threading.Event()
     run_id = _parse_run_id(options.run_id) if options.run_id else str(uuid7())
 
     with ExitStack() as stack:
@@ -534,7 +536,7 @@ def run_watch_pass_with_parameters(
                     stack.callback(source.close)
             if sinks is None:
                 sinks = build_sinks(settings.sinks, settings)
-            sinks = [*sinks, *(extra_sinks or [])]
+            sinks = [*sinks, *(dependencies.get("extra_sinks") or [])]
         except ConfigError as exc:
             raise _settings_error(settings_path, exc) from exc
         if built_here:  # the profile's own problem, not the settings'
@@ -542,7 +544,6 @@ def run_watch_pass_with_parameters(
         search_keywords = _keywords_for(parameters, sources)
         check_profile_for_a_run(profile)
 
-        result: RunState = {}
         run_trace_context = start_run_trace(
             run_id,
             parameters.profile_key,
@@ -605,52 +606,16 @@ def run_watch_pass_with_parameters(
                     version="v2",
                     durability="sync" if checkpointer is not None else None,
                 )
-
-                def hand_out_offer(offer: QualifiedOffer) -> None:
-                    """Give the outputs an offer qualified while the run goes, so it shows at
-                    once; `emit_and_commit` gives them every offer again with the run's results.
-                    A dry run's offers come with its results only."""
-                    if options.dry_run or offer.status is not OfferStatus.QUALIFIED:
-                        return
-                    event = OfferEvent(
-                        type="offer_qualified",
-                        run_id=run_id,
-                        profile_key=parameters.profile_key,
-                        emitted_at=datetime.now(UTC),
-                        offer=offer,
-                    )
-                    for sink in ctx.sinks:
-                        try:
-                            sink.emit_offer(event)
-                        except SinkError:  # delivered again with the results: not a failure
-                            logger.warning(
-                                "run %s: %s did not take offer %s now",
-                                run_id,
-                                sink.name,
-                                offer.offer_id,
-                                exc_info=True,
-                            )
-
-                stopped = False
                 try:
-                    for part in chunks:
-                        written = _report_part(
-                            part, on_stage_progress, on_source_progress, hand_out_offer
-                        )
-                        if written is not None:
-                            result = written
-                except RunStoppedError:  # raised by a step or branch before it did anything
-                    stopped = True
-                except RunPausedError:  # the same, for a restart of the process
-                    paused = True
-                except Exception:
-                    # Asked to pause, the run may still be going when its process ends: Python then
-                    # refuses LangGraph's next task. It is taken up all the same, from its last
-                    # checkpoint.
-                    if not pause_requested.is_set() or stop_requested.is_set():
-                        raise
-                    logger.warning("run %s: ended while pausing", run_id, exc_info=True)
-                    paused = True
+                    result, end = _read_run_stream(
+                        chunks,
+                        ctx,
+                        dependencies.get("on_stage_progress"),
+                        dependencies.get("on_source_progress"),
+                    )
+                    # Known before the stream is closed, which may fail too: a paused run keeps
+                    # its checkpoints whatever comes next.
+                    paused = end == "paused"
                 finally:
                     # Closing the stream at once cancels the branches not started and waits for
                     # those going (whose checkpoints are then written), so none still runs once
@@ -663,7 +628,7 @@ def run_watch_pass_with_parameters(
                     # paused or failed.
                     run_trace.set(usage_metadata={"total_cost": spending.cost_usd})
                 # Counted once the branches going have ended: what they called was billed too.
-                if stopped:
+                if end == "stopped":
                     raise RunStoppedError(cost_usd=spending.cost_usd)
                 if paused:
                     raise RunPausedError(cost_usd=spending.cost_usd)
@@ -674,6 +639,66 @@ def run_watch_pass_with_parameters(
             if checkpointer is not None and not paused:
                 _delete_checkpoints(checkpointer, run_id)
         return RunResult(summary=result["summary"], offers=result.get("offers", []))
+
+
+def _read_run_stream(
+    chunks: Iterator[StreamPart[RunState, RunState]],
+    ctx: RunContext,
+    on_stage_progress: Callable[[StageProgress], None] | None,
+    on_source_progress: Callable[[SourceProgress], None] | None,
+) -> tuple[RunState, Literal["completed", "stopped", "paused"]]:
+    """Read a run's stream until it ends or the run stops or pauses, reporting each part as it
+    comes, and return the run's result (what `emit_and_commit` wrote, empty when the run did not
+    complete) and how it ended. The caller closes the stream."""
+    result: RunState = {}
+    try:
+        for part in chunks:
+            written = _report_part(
+                part,
+                on_stage_progress,
+                on_source_progress,
+                lambda offer: _hand_out_offer(ctx, offer),
+            )
+            if written is not None:
+                result = written
+    except RunStoppedError:  # raised by a step or branch before it did anything
+        return result, "stopped"
+    except RunPausedError:  # the same, for a restart of the process
+        return result, "paused"
+    except Exception:
+        # Asked to pause, the run may still be going when its process ends: Python then refuses
+        # LangGraph's next task. It is taken up all the same, from its last checkpoint.
+        if not ctx.pause_requested.is_set() or ctx.stop_requested.is_set():
+            raise
+        logger.warning("run %s: ended while pausing", ctx.run_id, exc_info=True)
+        return result, "paused"
+    return result, "completed"
+
+
+def _hand_out_offer(ctx: RunContext, offer: QualifiedOffer) -> None:
+    """Give the outputs an offer qualified while the run goes, so it shows at once;
+    `emit_and_commit` gives them every offer again with the run's results. A dry run's offers
+    come with its results only."""
+    if ctx.dry_run or offer.status is not OfferStatus.QUALIFIED:
+        return
+    event = OfferEvent(
+        type="offer_qualified",
+        run_id=ctx.run_id,
+        profile_key=ctx.profile_key,
+        emitted_at=datetime.now(UTC),
+        offer=offer,
+    )
+    for sink in ctx.sinks:
+        try:
+            sink.emit_offer(event)
+        except SinkError:  # delivered again with the results: not a failure
+            logger.warning(
+                "run %s: %s did not take offer %s now",
+                ctx.run_id,
+                sink.name,
+                offer.offer_id,
+                exc_info=True,
+            )
 
 
 def _graph_input(

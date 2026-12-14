@@ -86,6 +86,13 @@ class StepCost(BaseModel):
     cost_usd: float | None = None
 
 
+class OfferToRate(BaseModel):
+    """A new offer the code filters kept, with its id, on its way to the relevance filter."""
+
+    offer_id: str
+    candidate: OfferCandidate
+
+
 class OfferInProgress(BaseModel):
     """A new offer kept by the relevance filter, on its way to qualification."""
 

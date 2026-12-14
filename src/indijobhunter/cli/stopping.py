@@ -23,7 +23,8 @@ from types import FrameType
 
 import typer
 
-from indijobhunter.runner import RunStoppedError, StageProgress
+from indijobhunter.graph.state import RunStoppedError
+from indijobhunter.runner import StageProgress
 
 # The exit code of a program the user interrupted (128 + SIGINT), as shells give it.
 INTERRUPTED_EXIT_CODE = 130

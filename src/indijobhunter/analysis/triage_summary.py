@@ -185,7 +185,8 @@ def _group(
     opposite = "dismissed" if supporting == "kept" else "kept"
 
     def lead(pattern: TriagePattern) -> int:
-        return getattr(pattern, supporting) - getattr(pattern, opposite)
+        counts = {"kept": pattern.kept, "dismissed": pattern.dismissed}
+        return counts[supporting] - counts[opposite]
 
     held = [
         p

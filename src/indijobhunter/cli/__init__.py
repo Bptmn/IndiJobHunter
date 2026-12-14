@@ -36,11 +36,11 @@ from indijobhunter.evals.benchmark import (
     settings_relevance,
 )
 from indijobhunter.graph.build import MAX_CONCURRENCY
+from indijobhunter.graph.state import RunStoppedError
 from indijobhunter.llm.client import LLMStepError, RoutedLLMClient
 from indijobhunter.runner import (
     RunnerError,
     RunOptions,
-    RunStoppedError,
     SinkError,
     check_model_credentials,
     check_profile_for_a_run,

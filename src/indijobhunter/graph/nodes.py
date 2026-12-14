@@ -52,7 +52,7 @@ from indijobhunter.domain.output import (
     TriageLearning,
     TriageOutcome,
 )
-from indijobhunter.domain.results import OfferInProgress
+from indijobhunter.domain.results import OfferInProgress, OfferToRate
 from indijobhunter.domain.triage import TriageSummary
 from indijobhunter.graph.progress import SourceProgress, SourceStep
 from indijobhunter.graph.state import (
@@ -116,6 +116,10 @@ def _report_source_progress(
 
 def _candidate_sort_key(candidate: OfferCandidate) -> tuple[datetime, str]:
     return candidate.published_at, candidate.candidate_id
+
+
+def _to_rate_sort_key(offer: OfferToRate) -> tuple[datetime, str]:
+    return _candidate_sort_key(offer.candidate)
 
 
 def _rule_for(key: str) -> MergeRule:
@@ -430,7 +434,7 @@ def pre_filter_offers(state: RunState, runtime: Runtime[RunContext]) -> RunState
     merges: list[OfferMergedEvent] = []
     excluded: list[QualifiedOffer] = []
     seen_again: list[OfferCandidate] = []
-    to_rate: list[OfferCandidate] = []
+    to_rate: list[OfferToRate] = []
     for candidate in sorted(candidates, key=listed_by_another_source):  # stable: dates stay
         keys = dedup_keys(candidate)
         known = memory.find_by_keys(keys, holds)
@@ -461,11 +465,11 @@ def pre_filter_offers(state: RunState, runtime: Runtime[RunContext]) -> RunState
         if stopped is not None:
             excluded.append(stopped)
         else:
-            to_rate.append(candidate)
+            to_rate.append(OfferToRate(offer_id=offer_id, candidate=candidate))
 
     if ctx.limit is not None:
-        newest = sorted(to_rate, key=_candidate_sort_key, reverse=True)[: ctx.limit]
-        to_rate = sorted(newest, key=_candidate_sort_key)
+        newest = sorted(to_rate, key=_to_rate_sort_key, reverse=True)[: ctx.limit]
+        to_rate = sorted(newest, key=_to_rate_sort_key)
     if get_current_run_tree() is not None:  # untraced, nothing is built
         _trace_offers_left_aside(excluded, merges, seen_again, candidates)
     return {
@@ -569,9 +573,13 @@ def send_offers_to_analyse(state: RunState) -> list[Send] | Literal["emit_and_co
     if not to_rate:
         return "emit_and_commit"
     summary = state.get("triage_summary", "")
-    in_order = sorted(to_rate, key=lambda candidate: not candidate.has_full_details)
+    in_order = sorted(to_rate, key=lambda offer: not offer.candidate.has_full_details)
     return [
-        Send("analyse_offer", OfferPayload(candidate=c, triage_summary=summary)) for c in in_order
+        Send(
+            "analyse_offer",
+            OfferPayload(offer_id=o.offer_id, candidate=o.candidate, triage_summary=summary),
+        )
+        for o in in_order
     ]
 
 
@@ -579,8 +587,7 @@ def rate_relevance(state: OfferState, runtime: Runtime[RunContext]) -> OfferOutc
     """Rate whether the offer, as listed, matches what the profile looks for."""
     ctx = runtime.context
     ctx.raise_if_stopped_or_paused()
-    candidate = state["candidate"]
-    offer_id = offer_id_for(candidate)
+    candidate, offer_id = state["candidate"], state["offer_id"]
     _name_offer_branch("relevance", offer_id, candidate)
     outcome = _tag_offer_outcome(
         pipeline.rate_offer_relevance(
@@ -758,7 +765,7 @@ def _stopped_by_step(state: RunState, results: list[QualifiedOffer]) -> dict[str
     """The offers of `results` that went no further, per step and reason. An offer stopped at the
     pre-filter if it never reached the relevance filter, at the relevance filter if it never
     reached qualification, at qualification otherwise."""
-    reached_relevance = {offer_id_for(candidate) for candidate in state.get("to_rate", [])}
+    reached_relevance = {offer.offer_id for offer in state.get("to_rate", [])}
     reached_qualification = {offer.offer_id for offer in state.get("to_qualify", [])}
     stopped: dict[str, Counter[str]] = {step: Counter() for step in STOPPING_STEPS}
     for offer in results:
