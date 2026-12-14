@@ -38,8 +38,13 @@ export function ApplicationDraft({ offerId, draft }: { offerId: string; draft: S
   const failed = write.isError && write.variables?.offerId === offerId;
   const ask = () => {
     setConfirming(false);
-    if (explainIfDemo("applicationDraft")) return;
     write.mutate({ offerId, note }, { onSuccess: () => setWritten((count) => count + 1) });
+  };
+  // On a demo the window says why at once, before any question about the draft kept.
+  const askOrConfirm = () => {
+    if (explainIfDemo("applicationDraft")) return;
+    if (draft) setConfirming(true);
+    else ask();
   };
 
   return (
@@ -78,7 +83,7 @@ export function ApplicationDraft({ offerId, draft }: { offerId: string; draft: S
           </div>
         </div>
       ) : (
-        <Button variant="secondary" className="self-start" disabled={writing} onClick={() => (draft ? setConfirming(true) : ask())}>
+        <Button variant="secondary" className="self-start" disabled={writing} onClick={askOrConfirm}>
           <Sparkles aria-hidden />
           {writing ? text.writing : draft ? text.writeAgain : text.write}
         </Button>

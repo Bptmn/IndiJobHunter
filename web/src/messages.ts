@@ -247,7 +247,7 @@ export const messages = {
       replaceCancel: "Keep this one",
       text: "Your draft",
       textHint: "Kept with the offer. Clear it and save to remove it.",
-      gaps: "The offer asks for this, which your profile does not say. Add it yourself if it is true:",
+      gaps: "Not in your profile: add these yourself if they are true.",
       copy: "Copy",
       copied: "Copied",
     },

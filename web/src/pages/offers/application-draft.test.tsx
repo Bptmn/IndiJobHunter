@@ -88,6 +88,14 @@ describe("the application draft", () => {
     expect(screen.getByRole("button", { name: text.write })).toBeTruthy();
   });
 
+  it("on a demo, explains at once, even with a draft kept", async () => {
+    const explain = vi.fn();
+    renderDetail({ ...detail, application_draft: written }, (children) => <DemoUnavailableContext.Provider value={{ demo: true, explain }}>{children}</DemoUnavailableContext.Provider>);
+    fireEvent.click(await screen.findByRole("button", { name: text.writeAgain }));
+    expect(explain).toHaveBeenCalledWith("applicationDraft");
+    expect(screen.queryByText(text.replace)).toBeNull();
+  });
+
   it("on a demo, explains instead of asking the AI", async () => {
     const explain = vi.fn();
     renderDetail(detail, (children) => <DemoUnavailableContext.Provider value={{ demo: true, explain }}>{children}</DemoUnavailableContext.Provider>);
