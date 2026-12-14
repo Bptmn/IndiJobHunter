@@ -51,7 +51,7 @@ from indijobhunter.domain.output import (
     SourceFailedEvent,
     TriageLearning,
 )
-from indijobhunter.domain.results import OfferInProgress, RelevanceVerdict
+from indijobhunter.domain.results import OfferInProgress, OfferToRate, RelevanceVerdict
 from indijobhunter.graph import nodes
 from indijobhunter.graph.build import (
     build_offer_graph,
@@ -1342,10 +1342,16 @@ def test_detail_pages_of_two_sources_are_read_in_parallel_one_at_a_time_each(
 def test_offers_listed_in_full_go_first_with_the_triage_summary() -> None:
     summary = _summary_offer()
     full = summary.model_copy(update={"candidate_id": "linkedin:8", "has_full_details": True})
-    sends = nodes.send_offers_to_analyse({"to_rate": [summary, full], "triage_summary": "kept AI"})
+    to_rate = [
+        OfferToRate(offer_id="o-summary", candidate=summary),
+        OfferToRate(offer_id="o-full", candidate=full),
+    ]
+    sends = nodes.send_offers_to_analyse({"to_rate": to_rate, "triage_summary": "kept AI"})
     assert isinstance(sends, list)
-    # The offer that needs no page never waits behind one that waits for its site.
+    # The offer that needs no page never waits behind one that waits for its site, each with
+    # the id the pre-filter gave it.
     assert [send.arg["candidate"] for send in sends] == [full, summary]
+    assert [send.arg["offer_id"] for send in sends] == ["o-full", "o-summary"]
     assert {send.node for send in sends} == {"analyse_offer"}
     assert {send.arg["triage_summary"] for send in sends} == {"kept AI"}
     assert nodes.send_offers_to_analyse({"to_rate": []}) == "emit_and_commit"

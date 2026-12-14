@@ -26,7 +26,7 @@ from indijobhunter.domain.output import (
     SourceErrorKind,
     TriageLearning,
 )
-from indijobhunter.domain.results import OfferInProgress, StepCost
+from indijobhunter.domain.results import OfferInProgress, OfferToRate, StepCost
 from indijobhunter.domain.triage import TriageDecision, TriageSummary
 from indijobhunter.llm.client import LLMClient
 from indijobhunter.sinks.base import Sink
@@ -65,7 +65,7 @@ class RunState(TypedDict, total=False):
     candidates: list[OfferCandidate]  # every collected offer, once
     merges: list[OfferMergedEvent]
     already_seen_count: int  # collected offers already read, left aside
-    to_rate: list[OfferCandidate]  # new offers left after deduplication and code filters
+    to_rate: list[OfferToRate]  # new offers left after deduplication and code filters
     # analyse_offer (one branch per offer, `OfferOutcome`): the offers each of its steps passed on
     relevant: Annotated[list[OfferInProgress], operator.add]  # rate_relevance
     to_qualify: Annotated[list[OfferInProgress], operator.add]  # fetch_offer_details
@@ -82,8 +82,10 @@ class CollectPayload(TypedDict):
 
 
 class OfferPayload(TypedDict):
-    """What one offer's branch starts from: the offer, and the triage summary the score reads."""
+    """What one offer's branch starts from: the offer and the id the pre-filter gave it, and the
+    triage summary the score reads."""
 
+    offer_id: str
     candidate: OfferCandidate
     triage_summary: str
 
