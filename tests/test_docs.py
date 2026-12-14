@@ -307,15 +307,22 @@ def test_the_headings_named_in_prose_exist() -> None:
     assert not broken
 
 
-def _ignored_by_git(path: str) -> bool:
-    check = subprocess.run(["git", "check-ignore", "--no-index", "-q", path], cwd=ROOT)
+def _ignored_by_git(path: str, repository: Path) -> bool:
+    check = subprocess.run(["git", "check-ignore", "--no-index", "-q", path], cwd=repository)
     return check.returncode == 0
 
 
-def test_git_versions_the_shared_agent_files_and_ignores_a_contributors_own() -> None:
+def test_git_versions_the_shared_agent_files_and_ignores_a_contributors_own(
+    tmp_path: Path,
+) -> None:
     """`.claude/` is an allow-list: its rules, the `add-source` skill and `launch.json` stay
     versioned, while local settings, worktrees and a contributor's own skills, subagents and hooks
-    are ignored."""
+    are ignored.
+
+    The paths are checked in a throwaway repository holding only the project's `.gitignore`: in a
+    checkout where a contributor's setup links `.claude/hooks` elsewhere, Git refuses to answer
+    for a path beyond a symbolic link, and that checkout's own `.git/info/exclude` would answer
+    for rules the project does not version."""
     tracked_but_ignored = subprocess.run(
         ["git", "ls-files", "--cached", "--ignored", "--exclude-standard"],
         cwd=ROOT,
@@ -338,8 +345,10 @@ def test_git_versions_the_shared_agent_files_and_ignores_a_contributors_own() ->
         ".claude/agents/a-reviewer.md",
         ".claude/hooks/a-hook.sh",
     ]
-    assert not [path for path in shared if _ignored_by_git(path)]
-    assert not [path for path in own if not _ignored_by_git(path)]
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_bytes((ROOT / ".gitignore").read_bytes())
+    assert not [path for path in shared if _ignored_by_git(path, tmp_path)]
+    assert not [path for path in own if not _ignored_by_git(path, tmp_path)]
 
 
 def test_the_files_the_agent_guides_name_exist() -> None:
