@@ -1,12 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DemoUnavailableContext } from "@/lib/demo-unavailable";
 import { messages } from "@/messages";
-import { ApplicationDraft } from "@/pages/offers/application-draft";
 import { OfferDetail } from "@/pages/offers/offer-detail";
 import { answerApi, json, sentRequests } from "@/test/fake-api";
 
@@ -28,16 +27,35 @@ const detail = {
   tracking: { status: "to_review", reason: null, note: null, updated_at: null },
   application_draft: null,
 };
-const written = { text: "Hello,\n\nSam", gaps: ["The offer asks for Airflow, which your profile does not state."], updated_at: published };
+// As the AI writes it: a line break as a single newline, and characters the editor writes back
+// escaped (`&`, `_`), which no change of the user's makes.
+const written = { text: "Hello,\n\nI built **a triage agent** for R&D, in snake_case.\n\nBest regards,\nSam", gaps: ["The offer asks for Airflow, which your profile does not state."], updated_at: published };
 
-function renderDetail(offer: object = detail, wrap: (children: ReactNode) => ReactNode = (children) => children) {
+// Each draft written or saved is a new one, as the API dates it.
+let drafts = 0;
+const newDraft = (draftText: string) => ({ ...written, text: draftText, updated_at: new Date(Date.now() + ++drafts * 1000).toISOString() });
+
+function renderDetail(
+  offer: object = detail,
+  wrap: (children: ReactNode) => ReactNode = (children) => children,
+  writing: Promise<void> = Promise.resolve(),
+) {
+  // The API keeps the last draft written or saved, which the offer's detail then answers.
+  let stored = offer;
+  const keep = (draft: object | null) => {
+    stored = { ...stored, application_draft: draft };
+    return json(draft);
+  };
   answerApi(async (request) => {
     const path = new URL(request.url).pathname;
-    if (path === "/offers/offer-1") return json(offer);
-    if (path === "/offers/offer-1/application-draft" && request.method === "POST") return json(written);
+    if (path === "/offers/offer-1") return json(stored);
+    if (path === "/offers/offer-1/application-draft" && request.method === "POST") {
+      await writing;
+      return keep(newDraft("A new draft"));
+    }
     if (path === "/offers/offer-1/application-draft" && request.method === "PUT") {
       const { text: kept } = await request.json();
-      return json(kept.trim() ? { ...written, text: kept.trim() } : null);
+      return keep(kept.trim() ? newDraft(kept.trim()) : null);
     }
     if (path === "/me") return json({ version: "0.0.0", demo: false });
     return json([]);
@@ -52,19 +70,28 @@ function renderDetail(offer: object = detail, wrap: (children: ReactNode) => Rea
 
 const sent = (method: string) => sentRequests.filter((request) => request.method === method && new URL(request.url).pathname.endsWith("/application-draft"));
 
+// Tiptap puts its editor on the editable element: the tests change the text through it, as the
+// browser's typing is not something jsdom carries to ProseMirror.
+type EditorElement = HTMLElement & { editor: import("@tiptap/core").Editor };
+const draftEditor = async () => (await screen.findByRole("textbox", { name: text.text })) as EditorElement;
+const openWindow = async (name: string = text.start) => fireEvent.click(await screen.findByRole("button", { name }));
+
 describe("the application draft", () => {
-  it("is written on request with the note, then shown with what the profile does not say", async () => {
+  it("opens in a window, is written on request with the note, then shown formatted with its gaps", async () => {
     renderDetail();
+    await openWindow();
     fireEvent.change(await screen.findByLabelText(text.note), { target: { value: "Keep it short" } });
     fireEvent.click(screen.getByRole("button", { name: text.write }));
 
-    expect(((await screen.findByLabelText(text.text)) as HTMLTextAreaElement).value).toBe(written.text);
+    const editor = await draftEditor();
+    await waitFor(() => expect(editor.textContent).toBe("A new draft"));
     expect(screen.getByText(written.gaps[0])).toBeTruthy();
     expect(await sent("POST")[0].clone().json()).toEqual({ note: "Keep it short" });
   });
 
   it("asks before a new draft replaces the one kept", async () => {
     renderDetail({ ...detail, application_draft: written });
+    await openWindow(text.open);
     fireEvent.click(await screen.findByRole("button", { name: text.writeAgain }));
     expect(screen.getByText(text.replace)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: text.replaceCancel }));
@@ -75,41 +102,80 @@ describe("the application draft", () => {
     await waitFor(() => expect(sent("POST")).toHaveLength(1));
   });
 
-  it("shows a draft that changed under the field, unless the user is changing it", () => {
-    const client = new QueryClient();
-    const show = (draft: typeof written) => (
-      <QueryClientProvider client={client}>
-        <ApplicationDraft offerId="offer-1" draft={draft} />
-      </QueryClientProvider>
-    );
-    // A draft written after the user left the offer and came back reaches a field opened before it.
-    const { rerender } = render(show(written));
-    rerender(show({ ...written, text: "A new draft" }));
-    const field = screen.getByLabelText(text.text) as HTMLTextAreaElement;
-    expect(field.value).toBe("A new draft");
+  it("saves the user's changes as Markdown, and a blank text forgets it", async () => {
+    renderDetail({ ...detail, application_draft: written });
+    await openWindow(text.open);
+    const editor = await draftEditor();
+    expect(editor.querySelector("strong")?.textContent).toBe("a triage agent");
+    expect(editor.querySelector("br")).toBeTruthy();
+    // The draft as the AI wrote it is no change of the user's, though the editor writes it otherwise.
+    const save = screen.getByRole("button", { name: text.save }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(screen.queryByText(text.unsaved)).toBeNull();
 
-    fireEvent.change(field, { target: { value: "My own words" } });
-    rerender(show({ ...written, text: "Another draft" }));
-    expect(field.value).toBe("My own words");
+    act(() => editor.editor.commands.setContent("My **own** words\n\n- one\n- two", { contentType: "markdown" }));
+    expect(screen.getByText(text.unsaved)).toBeTruthy();
+    fireEvent.click(save);
+    await waitFor(() => expect(sent("PUT")).toHaveLength(1));
+    expect(await sent("PUT")[0].clone().json()).toEqual({ text: "My **own** words\n\n- one\n- two" });
+    await waitFor(() => expect(screen.getByText(text.saved)).toBeTruthy());
+
+    act(() => editor.editor.commands.clearContent(true));
+    fireEvent.click(screen.getByRole("button", { name: text.save }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: text.text })).toBeNull());
+    expect(screen.getByRole("button", { name: text.write })).toBeTruthy();
   });
 
-  it("saves the user's changes with its button, and a blank text forgets it", async () => {
+  it("keeps the changes not saved when the window is closed and opened again", async () => {
     renderDetail({ ...detail, application_draft: written });
-    const field = (await screen.findByLabelText(text.text)) as HTMLTextAreaElement;
-    fireEvent.change(field, { target: { value: "My own words " } });
-    fireEvent.click(screen.getByRole("button", { name: messages.form.saveField(text.text) }));
-    await waitFor(() => expect(field.value).toBe("My own words"));
-    expect(await sent("PUT")[0].clone().json()).toEqual({ text: "My own words " });
+    await openWindow(text.open);
+    act(() => (screen.getByRole("textbox", { name: text.text }) as EditorElement).editor.commands.setContent("Changed", { contentType: "markdown" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.ui.close }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: text.text })).toBeNull());
 
-    fireEvent.change(field, { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: messages.form.saveField(text.text) }));
-    await waitFor(() => expect(screen.queryByLabelText(text.text)).toBeNull());
-    expect(screen.getByRole("button", { name: text.write })).toBeTruthy();
+    await openWindow(text.open);
+    expect((await draftEditor()).textContent).toBe("Changed");
+    expect(screen.getByText(text.unsaved)).toBeTruthy();
+  });
+
+  it("shows a new draft written while the window was closed, in place of the changes it replaced", async () => {
+    let finish = () => {};
+    renderDetail({ ...detail, application_draft: written }, undefined, new Promise((resolve) => (finish = resolve)));
+    await openWindow(text.open);
+    act(() => (screen.getByRole("textbox", { name: text.text }) as EditorElement).editor.commands.setContent("My own words", { contentType: "markdown" }));
+    fireEvent.click(screen.getByRole("button", { name: text.writeAgain }));
+    fireEvent.click(screen.getByRole("button", { name: text.replaceConfirm }));
+    await waitFor(() => expect(screen.getByRole("button", { name: text.writing })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: messages.ui.close }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: text.text })).toBeNull());
+
+    // Opened again while the AI writes, the window shows the changes, then the new draft once written.
+    await openWindow(text.open);
+    expect((await draftEditor()).textContent).toBe("My own words");
+    act(() => finish());
+    await waitFor(async () => expect((await draftEditor()).textContent).toBe("A new draft"));
+    expect(screen.queryByText(text.unsaved)).toBeNull();
+
+    // Closed and opened again, it still shows the new draft, not the changes it replaced.
+    fireEvent.click(screen.getByRole("button", { name: messages.ui.close }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: text.text })).toBeNull());
+    await openWindow(text.open);
+    expect((await draftEditor()).textContent).toBe("A new draft");
+  });
+
+  it("refuses to save a draft longer than the API keeps, and says by how much", async () => {
+    renderDetail({ ...detail, application_draft: written });
+    await openWindow(text.open);
+    const editor = await draftEditor();
+    act(() => editor.editor.commands.setContent("a".repeat(5010), { contentType: "markdown" }));
+    expect(screen.getByText(text.tooLong(10))).toBeTruthy();
+    expect((screen.getByRole("button", { name: text.save }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("on a demo, explains at once, even with a draft kept", async () => {
     const explain = vi.fn();
     renderDetail({ ...detail, application_draft: written }, (children) => <DemoUnavailableContext.Provider value={{ demo: true, explain }}>{children}</DemoUnavailableContext.Provider>);
+    await openWindow(text.open);
     fireEvent.click(await screen.findByRole("button", { name: text.writeAgain }));
     expect(explain).toHaveBeenCalledWith("applicationDraft");
     expect(screen.queryByText(text.replace)).toBeNull();
@@ -118,6 +184,7 @@ describe("the application draft", () => {
   it("on a demo, explains instead of asking the AI", async () => {
     const explain = vi.fn();
     renderDetail(detail, (children) => <DemoUnavailableContext.Provider value={{ demo: true, explain }}>{children}</DemoUnavailableContext.Provider>);
+    await openWindow();
     fireEvent.click(await screen.findByRole("button", { name: text.write }));
     expect(explain).toHaveBeenCalledWith("applicationDraft");
     expect(sent("POST")).toHaveLength(0);

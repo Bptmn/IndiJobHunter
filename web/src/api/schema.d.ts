@@ -620,7 +620,10 @@ export interface components {
          *     as they last saved it, with what the offer asks that their profile did not state.
          */
         ApplicationDraft: {
-            /** Text */
+            /**
+             * Text
+             * @description The draft in Markdown, as the interface's editor writes it.
+             */
             text: string;
             /**
              * Gaps
@@ -640,7 +643,7 @@ export interface components {
         ApplicationDraftChange: {
             /**
              * Text
-             * @description The draft's text; blank: the draft is forgotten.
+             * @description The draft's text in Markdown; blank: the draft is forgotten.
              */
             text: string;
         };

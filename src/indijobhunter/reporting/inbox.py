@@ -498,7 +498,11 @@ class ApplicationDraft(BaseModel):
     """The draft of the user's application to an offer, as the AI wrote it on their request or
     as they last saved it, with what the offer asks that their profile did not state."""
 
-    text: str = Field(min_length=1, max_length=MAX_DRAFT_CHARS)
+    text: str = Field(
+        min_length=1,
+        max_length=MAX_DRAFT_CHARS,
+        description="The draft in Markdown, as the interface's editor writes it.",
+    )
     gaps: list[str] = Field(
         description="What the offer asks that the profile did not state, as listed when the "
         "draft was written, for the user to add if it is true; empty for a draft written by hand."

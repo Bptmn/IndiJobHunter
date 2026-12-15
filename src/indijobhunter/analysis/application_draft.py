@@ -1,6 +1,7 @@
 """The draft of an application to one offer, written by the LLM from the profile against the
-offer's own text, in one call: the message the user sends the client, and what the offer asks
-that the profile does not state (the gaps), for the user to add themselves if it is true.
+offer's own text, in one call: the message the user sends the client, in Markdown that the
+interface's editor shows formatted (paragraphs, a little bold, a short list), and what the offer
+asks that the profile does not state (the gaps), for the user to add themselves if it is true.
 
 One caller, on the user's request only: the API's `POST /offers/{offer_id}/application-draft`,
 which keeps the draft with the offer for the user to change (docs/api.md). A run never writes one.
@@ -46,8 +47,9 @@ class ApplicationDraftOutput(BaseModel):
 
     draft: str = Field(
         max_length=MAX_DRAFT_CHARS,
-        description="The message to the client, about 120 to 200 words, in plain paragraphs, "
-        "signed with the person's name, in the language the user message gives.",
+        description="The message to the client in Markdown, about 120 to 200 words, in short "
+        "paragraphs with at most a little bold and one short bulleted list, signed with the "
+        "person's name, in the language the user message gives.",
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, at "

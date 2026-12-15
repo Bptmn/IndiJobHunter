@@ -107,7 +107,7 @@ class ApplicationDraftChange(BaseModel):
 
     text: str = Field(
         max_length=MAX_DRAFT_CHARS,
-        description="The draft's text; blank: the draft is forgotten.",
+        description="The draft's text in Markdown; blank: the draft is forgotten.",
     )
 
 

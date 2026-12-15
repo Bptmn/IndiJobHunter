@@ -168,6 +168,9 @@ def test_the_prompt_forbids_inventing_and_lists_the_gaps_instead() -> None:
     assert "Never invent an experience" in system
     assert "list it in `gaps`" in system
     assert "Never state a rate" in system
+    # The editor shows the draft's Markdown formatted, and keeps no link: the prompt asks for none.
+    assert "written in Markdown" in system
+    assert "no link" in system
 
 
 def test_the_offer_s_text_is_read_as_far_as_the_score_reads_it(profile: Profile) -> None:
