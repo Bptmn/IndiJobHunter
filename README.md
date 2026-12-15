@@ -80,7 +80,7 @@ A CLI runs the same core on files, for development. Sources, outputs, models and
 | Run | Python 3.12, LangGraph, LangChain, Pydantic |
 | Models | OpenRouter, one model per step; optional traces in LangSmith |
 | API | FastAPI, Postgres (psycopg, LangGraph's Postgres checkpointer and store) |
-| Interface | React, TypeScript, Vite, TanStack Query, Tailwind CSS, shadcn/ui |
+| Interface | React, TypeScript, Vite, TanStack Query, Tailwind CSS, shadcn/ui, Tiptap |
 | CLI | Typer |
 
 ## 🚀 Quick start
