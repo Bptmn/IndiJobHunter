@@ -1807,7 +1807,7 @@
             "maxLength": 5000,
             "minLength": 1,
             "title": "Text",
-            "description": "The draft in Markdown: paragraphs, line breaks, bold, italics and lists."
+            "description": "The draft in Markdown, as the interface's editor writes it."
           },
           "gaps": {
             "items": {

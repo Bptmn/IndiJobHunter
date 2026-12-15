@@ -501,7 +501,7 @@ class ApplicationDraft(BaseModel):
     text: str = Field(
         min_length=1,
         max_length=MAX_DRAFT_CHARS,
-        description="The draft in Markdown: paragraphs, line breaks, bold, italics and lists.",
+        description="The draft in Markdown, as the interface's editor writes it.",
     )
     gaps: list[str] = Field(
         description="What the offer asks that the profile did not state, as listed when the "

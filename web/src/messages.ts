@@ -270,6 +270,7 @@ export const messages = {
       gaps: "Not in your profile: add these yourself if they are true.",
       keptHint: "Kept with the offer. Clear it and save to remove it.",
       unsaved: "Unsaved changes",
+      tooLong: (over: number) => `Too long to save: shorten it by ${over.toLocaleString("en")} characters, formatting included.`,
       saving: "Saving…",
       saved: "Saved",
       save: "Save",

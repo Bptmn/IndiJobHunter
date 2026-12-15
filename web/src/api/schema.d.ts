@@ -622,7 +622,7 @@ export interface components {
         ApplicationDraft: {
             /**
              * Text
-             * @description The draft in Markdown: paragraphs, line breaks, bold, italics and lists.
+             * @description The draft in Markdown, as the interface's editor writes it.
              */
             text: string;
             /**

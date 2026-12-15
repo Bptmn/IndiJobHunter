@@ -17,22 +17,26 @@ import { fieldClasses } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { messages } from "@/messages";
-import { MAX_DRAFT_NOTE_CHARS } from "@/lib/caps";
+import { MAX_DRAFT_CHARS, MAX_DRAFT_NOTE_CHARS } from "@/lib/caps";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
-import { plainText, useDraftEditor } from "@/lib/draft-markdown";
+import { editorMarkdown, plainText, useDraftEditor } from "@/lib/draft-markdown";
 import { useApplicationDraftWriting, useSaveApplicationDraft, useWriteApplicationDraft } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { DraftContent, DraftToolbar } from "@/pages/offers/draft-editor";
 
 type Draft = Schemas["ApplicationDraft"];
+/** The draft as the user changed it, and the draft kept it changed (its `updated_at`). */
+type Edited = { markdown: string; of: string };
 
 export function ApplicationDraft({ offerId, offerTitle, draft }: { offerId: string; offerTitle: string; draft: Draft | null }) {
   const text = messages.offers.draft;
   const [open, setOpen] = useState(false);
   // The changes not saved yet outlive the window: closed and opened again on this offer, it shows
-  // them. The detail is keyed by the offer, so another offer starts without them.
-  const [edited, setEdited] = useState<string | null>(null);
+  // them. They belong to the draft they changed: a new draft written meanwhile, which the user agreed
+  // would replace theirs, shows instead. The detail is keyed by the offer, so another offer starts
+  // without them.
+  const [edited, setEdited] = useState<Edited | null>(null);
 
   return (
     <section aria-labelledby="application-draft" className="flex flex-wrap items-center gap-3 rounded-3xl bg-brand-soft p-4">
@@ -54,7 +58,13 @@ export function ApplicationDraft({ offerId, offerTitle, draft }: { offerId: stri
             "md:h-[min(52rem,calc(100dvh-4rem))] md:w-[calc(100%-4rem)] md:max-w-[78rem] md:rounded-4xl md:overflow-hidden",
           )}
         >
-          <DraftWindow offerId={offerId} offerTitle={offerTitle} draft={draft} edited={edited} onEdited={setEdited} />
+          <DraftWindow
+            offerId={offerId}
+            offerTitle={offerTitle}
+            draft={draft}
+            edited={draft && edited?.of === draft.updated_at ? edited.markdown : null}
+            onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
+          />
         </DialogContent>
       </Dialog>
     </section>
@@ -91,12 +101,8 @@ function DraftWindow({
     setConfirming(false);
     write.mutate(
       { offerId, note },
-      {
-        onSuccess: () => {
-          onEdited(null);
-          setWritten((count) => count + 1);
-        },
-      },
+      // The changes not saved belong to the draft replaced, so they are left behind with it.
+      { onSuccess: () => setWritten((count) => count + 1) },
     );
   };
   // On a demo the window says why at once, before any question about the draft kept.
@@ -220,7 +226,8 @@ function DraftPanel({
 }) {
   const text = messages.offers.draft;
   const saveDraft = useSaveApplicationDraft();
-  const [value, setValue] = useState(edited ?? draft.text);
+  // The text as the user changed it; null while it is the draft kept.
+  const [value, setValue] = useState<string | null>(edited);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -230,32 +237,33 @@ function DraftPanel({
     setSaved(false);
     setCopied(false);
   });
-  // The draft kept, as the editor writes it back, to tell the user's changes from it.
-  const kept = useMemo(() => editor.markdown?.serialize(editor.markdown.parse(draft.text)) ?? draft.text, [editor, draft.text]);
-  const unsaved = value.trim() !== kept.trim();
+  // The draft kept, as the editor writes it back, which is how the user's changes come: the two
+  // are told apart in the same form.
+  const kept = useMemo(() => editorMarkdown(draft.text), [draft.text]);
+  const current = value ?? kept;
+  const unsaved = current.trim() !== kept.trim();
+  // The API takes the Markdown, which the formatting makes longer than the text shown.
+  const over = current.trim().length - MAX_DRAFT_CHARS;
 
-  // A draft kept that changed under the editor (one written after the window was closed and opened
-  // again) shows in it, unless the user is changing the text.
-  const shown = useRef(kept);
+  // A draft kept that changed under the editor is a new one written while the window was closed
+  // and opened again, which the user agreed would replace the one shown; or this window's own save,
+  // already shown.
+  const shownDraft = useRef(draft.updated_at);
   useEffect(() => {
-    if (kept === shown.current) return;
-    const clean = value.trim() === shown.current.trim();
-    shown.current = kept;
-    if (clean && value.trim() !== kept.trim()) {
+    if (draft.updated_at === shownDraft.current) return;
+    shownDraft.current = draft.updated_at;
+    if (current.trim() !== kept.trim()) {
       editor.commands.setContent(draft.text, { contentType: "markdown", emitUpdate: false });
-      setValue(editor.getMarkdown());
     }
-  }, [kept, value, editor, draft.text]);
+    setValue(null);
+  }, [draft.updated_at, draft.text, current, kept, editor]);
 
   const save = () => {
     setFailure(false);
     saveDraft.mutate(
-      { offerId, text: value.trim() },
+      { offerId, text: current.trim() },
       {
-        onSuccess: () => {
-          onEdited(null);
-          setSaved(true);
-        },
+        onSuccess: () => setSaved(true),
         onError: () => setFailure(true),
       },
     );
@@ -281,7 +289,10 @@ function DraftPanel({
       () => setCopied(false),
     );
   };
-  const status = saveDraft.isPending
+  const status =
+    over > 0
+      ? text.tooLong(over)
+      : saveDraft.isPending
     ? text.saving
     : failure
       ? messages.form.saveFailed
@@ -313,7 +324,7 @@ function DraftPanel({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3 md:px-6">
-        <p role="status" className={cn("mr-auto text-sm", failure ? "font-semibold text-destructive" : "text-muted-foreground")}>
+        <p role="status" className={cn("mr-auto text-sm", failure || over > 0 ? "font-semibold text-destructive" : "text-muted-foreground")}>
           {status}
         </p>
         {clipboard && (
@@ -322,7 +333,7 @@ function DraftPanel({
             {copied ? text.copied : text.copy}
           </Button>
         )}
-        <Button disabled={!unsaved || saveDraft.isPending || writing} onClick={save}>
+        <Button disabled={!unsaved || over > 0 || saveDraft.isPending || writing} onClick={save}>
           {text.save}
         </Button>
       </div>
