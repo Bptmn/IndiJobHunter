@@ -1806,7 +1806,8 @@
             "type": "string",
             "maxLength": 5000,
             "minLength": 1,
-            "title": "Text"
+            "title": "Text",
+            "description": "The draft in Markdown: paragraphs, line breaks, bold, italics and lists."
           },
           "gaps": {
             "items": {
@@ -1837,7 +1838,7 @@
             "type": "string",
             "maxLength": 5000,
             "title": "Text",
-            "description": "The draft's text; blank: the draft is forgotten."
+            "description": "The draft's text in Markdown; blank: the draft is forgotten."
           }
         },
         "type": "object",
