@@ -327,7 +327,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **During a run**, the banner polls `GET /last-run` every two seconds, and the inbox is read again each time the run qualifies an offer.
 - **The gates.** Any `401` brings back the sign-in page and clears the cached data (`SignedIn` in `web/src/app.tsx`). Without a profile, `ProfileGate` sends the user to the onboarding, four steps saved as they move on or back, then the first run's; until it ends, `OnboardingGate` opens the step the API keeps in place of any other page.
 - **Offers**, the main screen:
-  - run now and the run's live funnel; the statuses with their counts, then Archived;
+  - run now and the run's live funnel, and the latest run's failed sources run again, which completes that run; the statuses with their counts, then Archived;
   - seven filters (period, work mode, country, contract, pay, duration, source), each choice with its count, and the order;
   - the list, 50 at a time, and the selected offer with its score explained, and the draft of an application to it, in a window: the AI writes it on request, the user formats, saves and copies it;
   - status, filters and offer in the address; on a phone, the list and the offer take the screen in turn.
@@ -406,7 +406,7 @@ work_mode: {accepted: [full_remote], countries: [FR, "150"], residence_country: 
 - **The facts**: what a site states in its fields prevails over the text, but for the period of a pay, which only the offer's text says; the extraction fills what the site leaves out, quoting the words a filter reads, and code decides on them.
 - **The work mode** gets a verdict (`kept`, `uncertain`, `excluded`) from the mode, place and country against the profile's accepted modes, its home area (the distance to the home city against the radius) and its countries; an uncertain offer is kept with a badge.
 - **The score**: four criteria, the same for everyone (`analysis/criteria.py`: work fit, skills, role and level, clarity), each rated 0 to 10 by a model with its explanation first, then weighed in code into 0-100.
-- **The run's summary** (`RunSummary`): items per source and keyword, offers per status, what each step stopped and why, the offers each source qualified, the cost per step, what the run learned, and each step's duration, which the API adds once the run completed; the funnel and History read it.
+- **The run's summary** (`RunSummary`): items per source and keyword, offers per status, what each step stopped and why, the offers each source qualified, the cost per step, what the run learned, and each step's duration, which the API adds once the run completed; the funnel and History read it. A run of its failed sources again adds its own totals to it, under the same run (`with_rerun`).
 - **Progress and stop**: the run streams each branch as it starts and ends, with each source's share, and hands each qualified offer to the outputs as soon as its way ends. Every step checks the run's stop signal first, and a stopped run commits nothing.
 - **Pause and resume**, for the API's runs: `PostgresSaver` saves the state after each step and each branch's result.
   - A pause ends the run between two offers; the next process streams it again from its last checkpoint, so only the offers still on their way go again.

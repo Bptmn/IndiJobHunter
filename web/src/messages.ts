@@ -872,7 +872,7 @@ export const messages = {
         question: "Why is a source in error?",
         list: false,
         answer: [
-          "Its site refused the app for a while (too many requests, or an address it blocks), changed its pages so they can no longer be read, or was down. The run goes on with the other sources, and the next run tries this one again.",
+          "Its site refused the app for a while (too many requests, or an address it blocks), changed its pages so they can no longer be read, or was down. The run goes on with the other sources, and the next run tries this one again. Until then, the banner and History offer to run it again: it reads what it missed, and the run counts what it finds and costs.",
           "On a server, some sites refuse the address of a data centre: Upwork every time, LinkedIn by slowing it down. A proxy lets them through (below).",
           "An expired LinkedIn session does not fail the source: LinkedIn is then searched as a visitor, less precisely.",
           "A source in error run after run likely means its site changed: the app's logs say why, and an update of the app mends it.",
