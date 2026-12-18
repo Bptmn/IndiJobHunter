@@ -152,7 +152,8 @@ class LastRun(BaseModel):
     sources_to_run_again: list[str] = Field(
         default=[],
         description="The failed sources a run of them again would read, offered on the latest "
-        "run that completed while no run goes (`POST /runs/{run_id}/rerun`).",
+        "run that completed, on the day it ended, while no run goes "
+        "(`POST /runs/{run_id}/rerun`).",
     )
 
     def latest_news(self) -> datetime:
@@ -204,11 +205,13 @@ UNEXPECTED_ERROR_MESSAGE = "the run stopped on an unexpected error (the API's lo
 
 class NothingToRunAgainError(RunnerError):
     """The run asked for has no failed source to read again now: it is not the latest run that
-    ran, or did not complete, or its failed sources were all switched off since."""
+    ran, or did not complete, or did not end today, or its failed sources were all switched off
+    since."""
 
     def __init__(self) -> None:
         super().__init__(
-            "only the latest run's failed sources can run again, while they are switched on"
+            "only the latest run's failed sources can run again, on the day it ended, while "
+            "they are switched on"
         )
 
 
@@ -220,23 +223,45 @@ def _ran_again_since(known: "RunRecord | None", read: RunSummary) -> bool:
 
 
 def sources_to_run_again(
-    state: StoredRunState, summary: RunSummary | None, switched_on: list[str]
+    state: StoredRunState,
+    summary: RunSummary | None,
+    ended_at: datetime | None,
+    switched_on: list[str],
+    today_starts_at: datetime,
 ) -> list[str]:
     """The failed sources of a completed run that a run of them again would read: those still
-    switched on. To ask only of the latest run that ran: a later run read them from where they
-    failed, or holds the lock."""
+    switched on, on the day the run ended (from `today_starts_at`, in the user's time zone). To
+    ask only of the latest run that ran: a later run read them from where they failed, or holds
+    the lock.
+
+    Only on its day, as the offers a rerun finds are dated by the run's end (`app.runs`), which
+    makes them new only that day and starts their archive clock then; a run of a later day reads
+    the failed sources from where they failed anyway, as a failed source keeps its cursor."""
     if state != "completed" or summary is None:
+        return []
+    if ended_at is None or ended_at < today_starts_at:
         return []
     return [source for source in summary.failed_sources if source in switched_on]
 
 
-def rerun_options(run_id: str, latest_ran: StoredRun | None, switched_on: list[str]) -> RunOptions:
+def rerun_options(
+    run_id: str,
+    latest_ran: StoredRun | None,
+    switched_on: list[str],
+    today_starts_at: datetime,
+) -> RunOptions:
     """How to run again the failed sources of run `run_id`, which must be the latest run that
-    ran (`latest_ran`, a skipped day aside): its sources still switched on, under its id,
-    reading back as far as it did. `NothingToRunAgainError` otherwise."""
+    ran (`latest_ran`, a skipped day aside) and have ended today: its sources still switched on,
+    under its id, reading back as far as it did. `NothingToRunAgainError` otherwise."""
     if latest_ran is None or latest_ran.run_id != run_id or latest_ran.summary is None:
         raise NothingToRunAgainError()
-    sources = sources_to_run_again(latest_ran.state, latest_ran.summary, switched_on)
+    sources = sources_to_run_again(
+        latest_ran.state,
+        latest_ran.summary,
+        latest_ran.finished_at,
+        switched_on,
+        today_starts_at,
+    )
     if not sources:
         raise NothingToRunAgainError()
     return RunOptions(only_sources=sources, rerun_of=latest_ran.summary)
@@ -246,9 +271,11 @@ def offer_sources_to_run_again(
     last: LastRun | None,
     latest_ran_run: Callable[[], StoredRun | None],
     switched_on: list[str],
+    today_starts_at: datetime,
 ) -> LastRun | None:
     """The banner's run with the failed sources it offers to run again: none while a run goes,
-    and only when it is the latest run that ran (`latest_ran_run`, read only then)."""
+    and only when it is the latest run that ran (`latest_ran_run`, read only then) and ended
+    today."""
     if last is None or last.state != "completed" or not last.summary:
         return last
     if not last.summary.failed_sources:
@@ -256,19 +283,27 @@ def offer_sources_to_run_again(
     latest = latest_ran_run()
     if latest is None or latest.run_id != last.run_id:
         return last
-    sources = sources_to_run_again(last.state, last.summary, switched_on)
+    sources = sources_to_run_again(
+        last.state, last.summary, last.finished_at, switched_on, today_starts_at
+    )
     return last.model_copy(update={"sources_to_run_again": sources})
 
 
 def mark_sources_to_run_again(
-    history: list[RunHistoryEntry], switched_on: list[str], run_going: bool
+    history: list[RunHistoryEntry],
+    switched_on: list[str],
+    run_going: bool,
+    today_starts_at: datetime,
 ) -> list[RunHistoryEntry]:
     """The history, newest first, its latest run that ran (a skipped day aside) with the failed
-    sources it offers to run again, unless a run goes (a rerun keeps that run's row ended)."""
+    sources it offers to run again, if it ended today and unless a run goes (a rerun keeps that
+    run's row ended)."""
     latest = next((entry for entry in history if entry.state != "skipped"), None)
     if latest is None or run_going:
         return history
-    sources = sources_to_run_again(latest.state, latest.summary, switched_on)
+    sources = sources_to_run_again(
+        latest.state, latest.summary, latest.finished_at, switched_on, today_starts_at
+    )
     return [
         entry.model_copy(update={"sources_to_run_again": sources}) if entry is latest else entry
         for entry in history

@@ -784,7 +784,7 @@
           "runs"
         ],
         "summary": "Rerun Failed Sources",
-        "description": "Run again the failed sources of the latest run that ran, those still switched on, under its\nid: the new offers go through every step, and the run's row gets what it found and cost\n(`RunSummary.with_rerun`). Its status is that run's, going while the sources are read. A\nconflict for another run, one with no failed source left, or while a run goes.",
+        "description": "Run again the failed sources of the latest run that ran, those still switched on, under its\nid: the new offers go through every step, and the run's row gets what it found and cost\n(`RunSummary.with_rerun`). Its status is that run's, going while the sources are read. A\nconflict for another run, one that ended before today (the next run reads its failed sources\nfrom where they failed), one with no failed source left, or while a run goes.",
         "operationId": "rerun_failed_sources_runs__run_id__rerun_post",
         "parameters": [
           {
@@ -848,7 +848,7 @@
           "runs"
         ],
         "summary": "Read Last Run",
-        "description": "The run going, or else the one with the latest news, among those this process knows and\nthe one stored with the latest news (`RunManager.last_run`); none before the first run. A\ncompleted run that is the latest to have run offers its failed sources to run again.",
+        "description": "The run going, or else the one with the latest news, among those this process knows and\nthe one stored with the latest news (`RunManager.last_run`); none before the first run. A\ncompleted run that is the latest to have run offers its failed sources to run again, on the\nday it ended.",
         "operationId": "read_last_run_last_run_get",
         "responses": {
           "200": {
@@ -1595,7 +1595,7 @@
           "inbox"
         ],
         "summary": "List Run History",
-        "description": "The runs, newest first: trigger, outcome, totals and the average score of the\noffers each one qualified; the latest run that ran, once completed and while no run goes,\nwith the failed sources it offers to run again.",
+        "description": "The runs, newest first: trigger, outcome, totals and the average score of the\noffers each one qualified; the latest run that ran, once completed and while no run goes,\nwith the failed sources it offers to run again, on the day it ended.",
         "operationId": "list_run_history_run_history_get",
         "parameters": [
           {
@@ -3306,7 +3306,7 @@
             },
             "type": "array",
             "title": "Sources To Run Again",
-            "description": "The failed sources a run of them again would read, offered on the latest run that completed while no run goes (`POST /runs/{run_id}/rerun`).",
+            "description": "The failed sources a run of them again would read, offered on the latest run that completed, on the day it ended, while no run goes (`POST /runs/{run_id}/rerun`).",
             "default": []
           }
         },

@@ -55,6 +55,7 @@ from indijobhunter.reporting.inbox import (
     SourceChoice,
     Tracking,
     TrackingStatus,
+    start_of_today,
 )
 
 router = APIRouter(tags=["inbox"])
@@ -374,9 +375,11 @@ def list_run_history(
 ) -> list[RunHistoryEntry]:
     """The runs, newest first: trigger, outcome, totals and the average score of the
     offers each one qualified; the latest run that ran, once completed and while no run goes,
-    with the failed sources it offers to run again."""
+    with the failed sources it offers to run again, on the day it ended."""
+    settings = parameters.load_settings()
     return mark_sources_to_run_again(
         inbox.list_run_history(limit),
-        available_sources(parameters.load_settings()),
+        available_sources(settings),
         run_going=services.runs.is_run_going(),
+        today_starts_at=start_of_today(settings.time_zone_in_force),
     )

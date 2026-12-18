@@ -757,15 +757,19 @@ def test_only_the_latest_run_that_ran_offers_its_failed_sources_still_switched_o
         finished_at=first.finished_at,
         summary=first.model_copy(update={"failed_sources": ["linkedin", "upwork"]}),
     )
-    options = rerun_options(first.run_id, stored, switched_on=["free_work", "upwork"])
+    # The day the run ended starts before its end; the next day, after it.
+    its_day = first.finished_at - timedelta(hours=1)
+    next_day = first.finished_at + timedelta(hours=1)
+    options = rerun_options(first.run_id, stored, ["free_work", "upwork"], its_day)
     assert options.only_sources == ["upwork"]
     assert options.rerun_of == stored.summary
     refused = [
-        ("019b0000-0000-7000-8000-0000000000ff", stored, ["upwork"]),  # not the latest
-        (first.run_id, None, ["upwork"]),
-        (first.run_id, stored, ["free_work"]),  # its failed sources switched off since
-        (first.run_id, stored.model_copy(update={"state": "stopped"}), ["upwork"]),
+        ("019b0000-0000-7000-8000-0000000000ff", stored, ["upwork"], its_day),  # not the latest
+        (first.run_id, None, ["upwork"], its_day),
+        (first.run_id, stored, ["free_work"], its_day),  # its failed sources switched off since
+        (first.run_id, stored.model_copy(update={"state": "stopped"}), ["upwork"], its_day),
+        (first.run_id, stored, ["upwork"], next_day),  # the next run reads them
     ]
-    for run_id, latest, switched_on in refused:
+    for run_id, latest, switched_on, today_starts_at in refused:
         with pytest.raises(NothingToRunAgainError):
-            rerun_options(run_id, latest, switched_on)
+            rerun_options(run_id, latest, switched_on, today_starts_at)

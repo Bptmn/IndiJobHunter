@@ -282,7 +282,8 @@ export interface paths {
          * @description Run again the failed sources of the latest run that ran, those still switched on, under its
          *     id: the new offers go through every step, and the run's row gets what it found and cost
          *     (`RunSummary.with_rerun`). Its status is that run's, going while the sources are read. A
-         *     conflict for another run, one with no failed source left, or while a run goes.
+         *     conflict for another run, one that ended before today (the next run reads its failed sources
+         *     from where they failed), one with no failed source left, or while a run goes.
          */
         post: operations["rerun_failed_sources_runs__run_id__rerun_post"];
         delete?: never;
@@ -302,7 +303,8 @@ export interface paths {
          * Read Last Run
          * @description The run going, or else the one with the latest news, among those this process knows and
          *     the one stored with the latest news (`RunManager.last_run`); none before the first run. A
-         *     completed run that is the latest to have run offers its failed sources to run again.
+         *     completed run that is the latest to have run offers its failed sources to run again, on the
+         *     day it ended.
          */
         get: operations["read_last_run_last_run_get"];
         put?: never;
@@ -489,7 +491,7 @@ export interface paths {
          * List Run History
          * @description The runs, newest first: trigger, outcome, totals and the average score of the
          *     offers each one qualified; the latest run that ran, once completed and while no run goes,
-         *     with the failed sources it offers to run again.
+         *     with the failed sources it offers to run again, on the day it ended.
          */
         get: operations["list_run_history_run_history_get"];
         put?: never;
@@ -1214,7 +1216,7 @@ export interface components {
             error?: string | null;
             /**
              * Sources To Run Again
-             * @description The failed sources a run of them again would read, offered on the latest run that completed while no run goes (`POST /runs/{run_id}/rerun`).
+             * @description The failed sources a run of them again would read, offered on the latest run that completed, on the day it ended, while no run goes (`POST /runs/{run_id}/rerun`).
              * @default []
              */
             sources_to_run_again: string[];

@@ -990,21 +990,14 @@ def test_a_failed_source_runs_again_and_completes_its_run(
     )
 
 
-def test_a_run_s_failed_sources_run_again_only_when_it_is_the_latest_and_none_goes(
-    store: FileParameterStore, source: BlockingSource, services: ApiServices
-) -> None:
-    stored = StoredRuns()
-    services.inbox = stored  # type: ignore[assignment]
-    client = _client(services)
-    run_id = "019b0000-0000-7000-8000-0000000000a1"
-    assert client.post(f"/runs/{run_id}/rerun").status_code == 409  # no run yet
-    now = datetime.now(UTC)
+def _stored_run_with_a_failed_source(run_id: str, ended_at: datetime) -> StoredRun:
+    """A completed run stored as the latest that ran, Collective failed in it."""
     summary = RunSummary.model_validate(
         {
             "run_id": run_id,
             "profile_key": "me",
-            "started_at": now,
-            "finished_at": now,
+            "started_at": ended_at,
+            "finished_at": ended_at,
             "dry_run": False,
             "items_by_source": {"collective": 0},
             "qualified_by_source": {},
@@ -1020,9 +1013,24 @@ def test_a_run_s_failed_sources_run_again_only_when_it_is_the_latest_and_none_go
             "triage_learning": {"outcome": "too_few", "decisions": 0, "patterns": 0},
         }
     )
-    stored.stored = StoredRun(
-        run_id=run_id, state="completed", started_at=now, finished_at=now, summary=summary
+    return StoredRun(
+        run_id=run_id,
+        state="completed",
+        started_at=ended_at,
+        finished_at=ended_at,
+        summary=summary,
     )
+
+
+def test_a_run_s_failed_sources_run_again_only_when_it_is_the_latest_and_none_goes(
+    store: FileParameterStore, source: BlockingSource, services: ApiServices
+) -> None:
+    stored = StoredRuns()
+    services.inbox = stored  # type: ignore[assignment]
+    client = _client(services)
+    run_id = "019b0000-0000-7000-8000-0000000000a1"
+    assert client.post(f"/runs/{run_id}/rerun").status_code == 409  # no run yet
+    stored.stored = _stored_run_with_a_failed_source(run_id, datetime.now(UTC))
     assert client.post(f"/runs/{uuid4()}/rerun").status_code == 409  # not the latest
     # While a run goes, none is offered, and none starts.
     source.release.clear()
@@ -1032,3 +1040,19 @@ def test_a_run_s_failed_sources_run_again_only_when_it_is_the_latest_and_none_go
     assert client.post(f"/runs/{run_id}/rerun").status_code == 409
     source.release.set()
     _wait_for_end(client, going)
+
+
+def test_a_run_s_failed_sources_run_again_only_on_the_day_it_ended(
+    services: ApiServices,
+) -> None:
+    """The next run reads them from where they failed, and an offer a rerun found days later
+    would be dated by the run's end: neither new nor kept out of the archive."""
+    stored = StoredRuns()
+    services.inbox = stored  # type: ignore[assignment]
+    client = _client(services)
+    run_id = "019b0000-0000-7000-8000-0000000000a2"
+    stored.stored = _stored_run_with_a_failed_source(run_id, datetime.now(UTC) - timedelta(days=2))
+    assert client.get("/last-run").json()["sources_to_run_again"] == []
+    (row,) = client.get("/run-history").json()
+    assert row["sources_to_run_again"] == []
+    assert client.post(f"/runs/{run_id}/rerun").status_code == 409
