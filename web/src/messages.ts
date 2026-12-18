@@ -188,6 +188,14 @@ export const messages = {
       mayHide: (score: number) => `The lowest score shown, ${score}, may be hiding offers to review.`,
       lower: "Lower it to 50",
     },
+    // The search of the list, from the toolbar: a button that opens a field under it.
+    search: {
+      button: "Search",
+      label: "Search the offers",
+      placeholder: (tab: string) => `Search in ${tab}`,
+      clear: "Clear the search",
+      empty: (words: string) => `No offer here matches “${words}”.`,
+    },
     choiceCount: (n: number) => `(${n})`,
     clearFilters: "Clear all",
     showOffers: (n: number) => (n === 0 ? "No offer" : n === 1 ? "Show 1 offer" : `Show ${n} offers`),
@@ -848,7 +856,7 @@ export const messages = {
           "Once sorted, an offer moves to the tab of its status: Interested, Applied or Dismissed.",
           "Some days after the run that found it (15 by default, from 1 to 15 in Settings), an offer moves to Archived, whatever its status, and keeps that status there; an offer you applied to moves there only when you archive it.",
           "Thirty days after its publication, an offer is deleted, except those you applied to.",
-          "An offer waiting to be sorted is hidden while its score is under the lowest score shown, set in Offers beside the filters; and the filters show only the offers that match them: the Filters button is green while one is on.",
+          "An offer waiting to be sorted is hidden while its score is under the lowest score shown, set in Offers beside the filters; and the filters show only the offers that match them: the Filters button is green while one is on; a search does too, while its field is open and the Search button green.",
         ],
       },
       {

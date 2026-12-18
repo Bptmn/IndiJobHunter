@@ -27,7 +27,7 @@ function wrapper({ children }: { children: ReactNode }) {
 const AT = "2026-10-29T07:00:00Z";
 
 describe("the queries and actions of the screens", () => {
-  it("reads the inbox of one tracking status with its filters", async () => {
+  it("reads the inbox of one tracking status with its filters and its search", async () => {
     answerApi(() => json({ offers: [], counts: {}, filter_counts: {} }));
     const { result } = renderHook(
       () =>
@@ -39,7 +39,7 @@ describe("the queries and actions of the screens", () => {
           pay: ["fixed_price"],
           durations: ["long", "unknown"],
           sources: ["codeur", "free_work"],
-        }),
+        }, "kube sécu"),
       { wrapper },
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -53,11 +53,12 @@ describe("the queries and actions of the screens", () => {
     expect(url.searchParams.getAll("pay")).toEqual(["fixed_price"]);
     expect(url.searchParams.getAll("duration")).toEqual(["long", "unknown"]);
     expect(url.searchParams.getAll("source")).toEqual(["codeur", "free_work"]);
+    expect(url.searchParams.get("search")).toBe("kube sécu");
   });
 
   it("sends no filter when none is chosen", async () => {
     answerApi(() => json({ offers: [], counts: {}, filter_counts: {} }));
-    const { result } = renderHook(() => useInbox("to_review", NO_FILTERS), { wrapper });
+    const { result } = renderHook(() => useInbox("to_review", NO_FILTERS, ""), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const sent = new URL(sentRequests[0]?.url ?? "").searchParams;
     expect(["period", "work_mode", "country", "contract", "pay", "source"].some((name) => sent.has(name))).toBe(false);

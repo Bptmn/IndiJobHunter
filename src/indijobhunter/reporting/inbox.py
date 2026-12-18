@@ -15,12 +15,13 @@ from zoneinfo import ZoneInfo
 import psycopg
 from psycopg.rows import class_row, dict_row
 from psycopg.types.json import Jsonb
-from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, Field, PrivateAttr, StringConstraints
 
 from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
 from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
 from indijobhunter.domain.money import monthly_pay_per_day
 from indijobhunter.domain.output import QualifiedOffer, Requirement, RunSummary
+from indijobhunter.domain.text import fold_case_and_accents, word_start_pattern
 from indijobhunter.domain.triage import DismissalReason
 from indijobhunter.sinks.postgres_results import RunTrigger, StoredRunState
 
@@ -57,6 +58,8 @@ PAY_CHOICES: tuple[PayChoice, ...] = ("rate", "fixed_price", "unknown")
 DurationChoice = Literal["short", "intermediate", "long", "unknown"]
 DURATION_CHOICES: tuple[DurationChoice, ...] = ("short", "intermediate", "long", "unknown")
 FilterName = Literal["period", "work_mode", "country", "contract", "pay", "duration", "source"]
+# The longest search the inbox takes: a few words, never a text.
+MAX_SEARCH_CHARS = 200
 MAX_NOTE_CHARS = 2000
 # How many offers a list sends at a time: the interface shows the next ones on demand ("Show
 # more"), so a page never carries every offer of a status nor of the archive.
@@ -249,6 +252,14 @@ class InboxOffer(BaseModel):
     is_new: bool = False
     # In the archive (`is_archived`): listed in its tab instead of its status's.
     archived: bool = False
+    # What a search reads beside the title, the company and the location: the skills its source
+    # lists and the offer's text (`of`). Never sent: the text is the detail's. Not the score's
+    # reasons, written about the profile, which a skill of the profile would match in nearly every
+    # offer.
+    _skills_and_text: str = PrivateAttr(default="")
+    # All of it folded by `fold_case_and_accents`, at the first search only, then kept: a search
+    # reads each offer once per filter counted, and a listed offer is never changed.
+    _searched_text: str | None = PrivateAttr(default=None)
 
     @classmethod
     def of(
@@ -264,7 +275,7 @@ class InboxOffer(BaseModel):
         remote_policy = work_mode.remote_policy if work_mode is not None else None
         if remote_policy in (None, RemotePolicy.UNKNOWN):
             remote_policy = facts.remote_policy
-        return cls(
+        listed = cls(
             offer_id=offer.offer_id,
             title=offer.title,
             score=offer.score.score,
@@ -294,6 +305,19 @@ class InboxOffer(BaseModel):
             is_new=is_new,
             archived=archived,
         )
+        listed._skills_and_text = " ".join([*facts.skills, offer.candidate.text])
+        return listed
+
+    def matches(self, words: list[str]) -> bool:
+        """Whether every word of a search is in the offer's title, company, location, skills or
+        text, each at the start of one of its words, case and accents ignored
+        (`word_start_pattern`)."""
+        if not words:
+            return True
+        if self._searched_text is None:
+            searched = [self.title, self.client, self.location, self._skills_and_text]
+            self._searched_text = fold_case_and_accents(" ".join(filter(None, searched)))
+        return all(word_start_pattern(word).search(self._searched_text) for word in words)
 
     @property
     def work_mode(self) -> RemotePolicy:
@@ -342,7 +366,8 @@ class InboxOffer(BaseModel):
 
 class InboxFilters(BaseModel):
     """What the inbox is filtered on. Within one filter the choices add up (an offer matches any
-    of them); across filters, each one applies. A filter without a choice keeps every offer."""
+    of them); across filters, each one applies. A filter without a choice keeps every offer. The
+    search keeps the offers that hold all of its words (`InboxOffer.matches`); blank, every one."""
 
     period: PublicationPeriod | None = None
     work_modes: list[RemotePolicy] = Field(default_factory=list)
@@ -351,9 +376,13 @@ class InboxFilters(BaseModel):
     pay: list[PayChoice] = Field(default_factory=list)
     durations: list[DurationChoice] = Field(default_factory=list)
     sources: list[SourceChoice] = Field(default_factory=list)
+    search: str = Field(default="", max_length=MAX_SEARCH_CHARS)
 
     def keep(self, offer: InboxOffer, now: datetime, ignoring: FilterName | None = None) -> bool:
-        """Whether the offer passes every filter, except the one `ignoring` names."""
+        """Whether the offer passes every filter, except the one `ignoring` names; the search
+        always applies, as no choice counts it."""
+        if not offer.matches(self.search.split()):
+            return False
         if ignoring != "pay" and self.pay and not any(offer.is_paid(pay) for pay in self.pay):
             return False
         if ignoring != "source" and self.sources and not set(offer.sources) & set(self.sources):
