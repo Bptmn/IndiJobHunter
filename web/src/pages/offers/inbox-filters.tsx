@@ -26,7 +26,7 @@ import {
   type WorkMode,
 } from "@/lib/inbox-filters";
 import { placeName } from "@/lib/places";
-import { ICON_ONLY_BELOW, ICON_ONLY_PADDING } from "@/pages/offers/offer-search";
+import { FILTERS_ICON_ONLY_BELOW, FILTERS_ICON_ONLY_PADDING } from "@/pages/offers/toolbar-widths";
 import { useSourceName } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -65,13 +65,13 @@ export function InboxFiltersButton({
           disabled={!counts}
           className={cn(
             "inline-flex h-11 items-center gap-2 rounded-full px-4 font-semibold transition-colors disabled:opacity-50",
-            ICON_ONLY_PADDING,
+            FILTERS_ICON_ONLY_PADDING,
             FOCUS,
             chosen ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-card hover:bg-accent",
           )}
         >
           <SlidersHorizontal aria-hidden className="size-4" />
-          <span className={ICON_ONLY_BELOW}>{text.filterButton}</span>
+          <span className={FILTERS_ICON_ONLY_BELOW}>{text.filterButton}</span>
           {/* A space for screen readers; a flex row draws none. */}
           {chosen > 0 && <> <span className="tabular-nums opacity-80">· {chosen}</span></>}
         </button>

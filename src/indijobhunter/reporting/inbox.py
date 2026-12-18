@@ -252,10 +252,13 @@ class InboxOffer(BaseModel):
     is_new: bool = False
     # In the archive (`is_archived`): listed in its tab instead of its status's.
     archived: bool = False
-    # What a search reads, folded by `fold_case_and_accents` once: the title, the company, the
-    # location, the skills its source lists and the offer's text (`of`). Never sent: the text is
-    # the detail's. Not the score's reasons, written about the profile, which a skill of the
-    # profile would match in nearly every offer.
+    # What a search reads beside the title, the company and the location: the skills its source
+    # lists and the offer's text (`of`). Never sent: the text is the detail's. Not the score's
+    # reasons, written about the profile, which a skill of the profile would match in nearly every
+    # offer.
+    _skills_and_text: str = PrivateAttr(default="")
+    # All of it folded by `fold_case_and_accents`, at the first search only, then kept: a search
+    # reads each offer once per filter counted, and a listed offer is never changed.
     _searched_text: str | None = PrivateAttr(default=None)
 
     @classmethod
@@ -302,34 +305,19 @@ class InboxOffer(BaseModel):
             is_new=is_new,
             archived=archived,
         )
-        listed._searched_text = fold_case_and_accents(
-            " ".join(
-                filter(
-                    None,
-                    [
-                        listed.title,
-                        listed.client,
-                        listed.location,
-                        *facts.skills,
-                        offer.candidate.text,
-                    ],
-                )
-            )
-        )
+        listed._skills_and_text = " ".join([*facts.skills, offer.candidate.text])
         return listed
 
     def matches(self, words: list[str]) -> bool:
-        """Whether every word of a search is in the offer, each at the start of one of its
-        words, case and accents ignored (`word_start_pattern`). An offer listed without its text
-        (built here rather than read with `of`) is searched in its title, company and location."""
+        """Whether every word of a search is in the offer's title, company, location, skills or
+        text, each at the start of one of its words, case and accents ignored
+        (`word_start_pattern`)."""
         if not words:
             return True
-        text = self._searched_text
-        if text is None:
-            text = fold_case_and_accents(
-                " ".join(filter(None, [self.title, self.client, self.location]))
-            )
-        return all(word_start_pattern(word).search(text) for word in words)
+        if self._searched_text is None:
+            searched = [self.title, self.client, self.location, self._skills_and_text]
+            self._searched_text = fold_case_and_accents(" ".join(filter(None, searched)))
+        return all(word_start_pattern(word).search(self._searched_text) for word in words)
 
     @property
     def work_mode(self) -> RemotePolicy:
