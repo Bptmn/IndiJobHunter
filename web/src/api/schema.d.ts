@@ -298,12 +298,12 @@ export interface paths {
         };
         /**
          * List Offers
-         * @description The current offers with these tracking statuses that pass the filters, or their archived
-         *     ones, best score first, then newest, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with
-         *     how many the whole list holds; how many offers each tab holds with the filters applied (each
-         *     status's current offers, and the archive); and, for each filter choice, how many offers of
-         *     the list asked for it would show. An offer left to review and scored below the user's
-         *     `min_score_shown` is hidden, from the counts too.
+         * @description The current offers with these tracking statuses that pass the filters and hold the words
+         *     searched, or their archived ones, best score first, then newest, 50 at a time from `offset`
+         *     (`INBOX_PAGE_SIZE`), with how many the whole list holds; how many offers each tab holds with
+         *     the filters and the search applied (each status's current offers, and the archive); and, for
+         *     each filter choice, how many offers of the list asked for it would show. An offer left to
+         *     review and scored below the user's `min_score_shown` is hidden, from the counts too.
          */
         get: operations["list_offers_offers_get"];
         put?: never;
@@ -2862,6 +2862,8 @@ export interface operations {
                 duration?: ("short" | "intermediate" | "long" | "unknown")[];
                 /** @description Only the offers found on one of these sources. */
                 source?: string[];
+                /** @description Only the offers holding every word of it, each at the start of a word, case and accents ignored, in their title, company, location, skills or text; blank: every offer. */
+                search?: string;
                 /** @description Where the page starts in the list: 0 for the first 50 offers, then the number of offers already shown. */
                 offset?: number;
             };

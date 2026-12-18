@@ -288,3 +288,29 @@ def test_a_list_comes_50_offers_at_a_time_with_its_total() -> None:
     remote = build_inbox(offers, ["to_review"], InboxFilters(work_modes=[REMOTE]), NOW, offset=50)
     assert remote.total == 70
     assert len(remote.offers) == 20
+
+
+def _titled(offer_id: str, title: str, tracking: TrackingStatus = "to_review") -> InboxOffer:
+    return _offer(offer_id, tracking=tracking).model_copy(update={"title": title})
+
+
+def test_a_search_keeps_the_offers_holding_every_word_case_and_accents_ignored() -> None:
+    offers = [
+        _titled("kube", "Ingénieur Kubernetes, sécurité"),
+        _titled("media", "Media platform engineer"),
+        _titled("python", "Développeur Python", tracking="interested"),
+    ]
+
+    def found(search: str) -> list[str]:
+        inbox = build_inbox(offers, ["to_review"], InboxFilters(search=search), NOW)
+        return [offer.offer_id for offer in inbox.offers]
+
+    assert found("") == found("   ") == ["kube", "media"]
+    assert found("KUBE secu") == ["kube"]  # each word from the start of a word, as it is typed
+    assert found("kubernetes python") == []  # every word, not any
+    assert found("ia") == []  # "IA" is not in "media": a word's start only
+    assert found("engineer") == ["media"]
+    # The tabs' counts follow the search, so they say where the matches are.
+    counts = build_inbox(offers, ["to_review"], InboxFilters(search="python"), NOW).counts
+    assert counts["to_review"] == 0
+    assert counts["interested"] == 1

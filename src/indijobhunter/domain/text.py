@@ -27,3 +27,16 @@ def whole_words_pattern(term: str) -> re.Pattern[str]:
     left = r"(?<![a-z0-9])" if term[:1].isalnum() else ""
     right = r"(?![a-z0-9])" if term[-1:].isalnum() else ""
     return re.compile(left + words + right)
+
+
+@cache  # a search's few words are matched against every offer of the inbox
+def word_start_pattern(word: str) -> re.Pattern[str]:
+    """`word` at the start of a word, to search in text folded by `fold_case_and_accents`.
+
+    A search matches as it is typed: "kube" matches "Kubernetes" and "sécu" matches "securite",
+    while "IA" does not match "media". An edge of `word` that is not alphanumeric needs no
+    boundary, so ".net" matches "ASP.NET".
+    """
+    folded = fold_case_and_accents(word)
+    left = r"(?<![a-z0-9])" if folded[:1].isalnum() else ""
+    return re.compile(left + re.escape(folded))

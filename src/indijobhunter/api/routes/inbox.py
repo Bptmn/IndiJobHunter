@@ -36,6 +36,7 @@ from indijobhunter.reporting.inbox import (
     INBOX_PAGE_SIZE,
     MAX_HISTORY_RUNS,
     MAX_NOTE_CHARS,
+    MAX_SEARCH_CHARS,
     ApplicationDraft,
     ContractChoice,
     CountryChoice,
@@ -158,6 +159,15 @@ def list_offers(
         list[SourceChoice],
         Query(description="Only the offers found on one of these sources."),
     ] = [],  # noqa: B006
+    search: Annotated[
+        str,
+        Query(
+            max_length=MAX_SEARCH_CHARS,
+            description="Only the offers holding every word of it, each at the start of a word, "
+            "case and accents ignored, in their title, company, location, skills or text; "
+            "blank: every offer.",
+        ),
+    ] = "",
     offset: Annotated[
         int,
         Query(
@@ -167,12 +177,12 @@ def list_offers(
         ),
     ] = 0,
 ) -> Inbox:
-    """The current offers with these tracking statuses that pass the filters, or their archived
-    ones, best score first, then newest, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with
-    how many the whole list holds; how many offers each tab holds with the filters applied (each
-    status's current offers, and the archive); and, for each filter choice, how many offers of
-    the list asked for it would show. An offer left to review and scored below the user's
-    `min_score_shown` is hidden, from the counts too."""
+    """The current offers with these tracking statuses that pass the filters and hold the words
+    searched, or their archived ones, best score first, then newest, 50 at a time from `offset`
+    (`INBOX_PAGE_SIZE`), with how many the whole list holds; how many offers each tab holds with
+    the filters and the search applied (each status's current offers, and the archive); and, for
+    each filter choice, how many offers of the list asked for it would show. An offer left to
+    review and scored below the user's `min_score_shown` is hidden, from the counts too."""
     filters = InboxFilters(
         period=period,
         work_modes=work_mode,
@@ -181,6 +191,7 @@ def list_offers(
         pay=pay,
         durations=duration,
         sources=source,
+        search=search,
     )
     settings = parameters.load_settings()
     return inbox.list_offers(

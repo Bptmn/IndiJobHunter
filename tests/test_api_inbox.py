@@ -100,6 +100,20 @@ def test_the_inbox_lists_the_offers_to_review_with_what_decides(client: TestClie
     assert client.get("/offers?offset=1", headers=sign_in_headers()).json()["offers"] == []
 
 
+def test_the_inbox_searches_the_title_company_location_skills_and_text(client: TestClient) -> None:
+    def found(search: str) -> int:
+        params = {"search": search}
+        return client.get("/offers", params=params, headers=sign_in_headers()).json()["total"]
+
+    assert found("ingenieur agents") == 1  # the title, accents ignored
+    assert found("acme lyon") == 1  # the company and the location
+    assert found("pyth") == 1  # a skill its source lists, from the start of the word
+    assert found("mission longue") == 1  # the offer's text
+    assert found("mission courte") == 0  # every word
+    too_long = client.get("/offers", params={"search": "a" * 201}, headers=sign_in_headers())
+    assert too_long.status_code == 422
+
+
 def test_the_filters_limit_the_offers_and_count_their_choices(
     client: TestClient, database_url: str
 ) -> None:
