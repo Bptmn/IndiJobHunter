@@ -17,6 +17,7 @@ function renderBanner(lastRun: unknown) {
     const path = new URL(request.url).pathname;
     if (path === "/last-run") return json(typeof lastRun === "function" ? lastRun() : lastRun);
     if (path.endsWith("/stop")) return json({ ...(lastRun as object), stop_requested: true }, 202);
+    if (path.endsWith("/rerun")) return json({ ...(lastRun as object), state: "running", rerun_sources: ["codeur"] }, 202);
     return json([]);
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -278,5 +279,40 @@ describe("the run banner", () => {
     const stop = sentRequests.find((request) => request.url.endsWith("/stop"));
     expect(stop?.method).toBe("POST");
     expect(new URL(stop!.url).pathname).toBe("/runs/run-1/stop");
+  });
+
+  it("offers to run the failed sources of the latest run again, then follows them", async () => {
+    const ended = { run_id: "run-1", state: "completed", started_at: now, finished_at: now, stages: [], summary: { ...summary, failed_sources: ["codeur"] } };
+    let rerunning = false;
+    const client = renderBanner(() =>
+      rerunning ? { ...ended, state: "running", finished_at: null, stage: "collect_offers", rerun_sources: ["codeur"] } : { ...ended, sources_to_run_again: ["codeur"] },
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: messages.run.rerun("codeur") }));
+
+    await waitFor(() => expect(sentRequests.some((request) => request.url.endsWith("/rerun"))).toBe(true));
+    const rerun = sentRequests.find((request) => request.url.endsWith("/rerun"));
+    expect(rerun?.method).toBe("POST");
+    expect(new URL(rerun!.url).pathname).toBe("/runs/run-1/rerun");
+    rerunning = true;
+    await act(() => client.refetchQueries({ queryKey: ["last-run"] }));
+    expect(await screen.findByText(messages.run.rerunning("codeur"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: messages.run.rerun("codeur") })).toBeNull();
+  });
+
+  it("says how the latest run of its failed sources again ended", async () => {
+    renderBanner({
+      run_id: "run-1",
+      state: "completed",
+      started_at: now,
+      finished_at: now,
+      stages: [],
+      summary: {
+        ...summary,
+        reruns: [{ sources: ["codeur"], started_at: now, finished_at: now, outcome: "completed", failed_sources: [], new_offers: 3, qualified: 1, cost_usd: 0.01 }],
+      },
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("codeur run again at"));
+    expect(screen.getByRole("status").textContent).toContain("3 new offers, 1 qualified");
   });
 });

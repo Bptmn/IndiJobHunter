@@ -296,6 +296,19 @@ export const messages = {
     // Its user asked to stop it: it ends at its next step.
     stopping: "Stopping the run…",
     failedSources: (names: string) => `Failed sources: ${names}`,
+    // Reading again the failed sources of the latest run, whose figures it then completes.
+    rerun: (names: string) => `Run ${names} again`,
+    rerunning: (names: string) => `Running ${names} again…`,
+    // How the latest run of the failed sources again ended, after its time.
+    rerunEnded: {
+      completed: (names: string, time: string, found: number, qualified: number) =>
+        found === 0
+          ? `${names} run again at ${time}: no new offer`
+          : `${names} run again at ${time}: ${found} new ${found === 1 ? "offer" : "offers"}, ${qualified} qualified`,
+      failedAgain: (names: string, time: string) => `${names} failed again at ${time}`,
+      stopped: (names: string, time: string) => `You stopped running ${names} again at ${time}`,
+      failed: (names: string, time: string) => `Running ${names} again stopped on an error at ${time}`,
+    },
     // The step running now, by the name of its graph node (docs/run-graph.md).
     stages: {
       summarize_triage: "learning from your triaged offers",
@@ -705,6 +718,9 @@ export const messages = {
     keywordYieldHint:
       "Offers qualified / offers found, on each site; an offer found on several sites or by several keywords counts for each.",
     sourceYieldHint: "Offers qualified / offers found; an offer found on several sites counts for each.",
+    // A run's failed sources read again: the run's figures include what they found and cost.
+    reruns: "Failed sources run again",
+    rerunsHint: "Their new offers and their cost count in this run's figures; its duration stays its own.",
   },
   pageError: {
     title: "This page could not be shown",

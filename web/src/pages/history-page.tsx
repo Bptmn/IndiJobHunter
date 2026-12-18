@@ -2,19 +2,23 @@
  * The history of the runs, newest first: what the last runs brought in all, then one row per run
  * with its main figures (new offers, qualified offers, duration, cost). "Details" unfolds the rest:
  * how it started and ended, its average score, what failed, its funnel step by step (what each step
- * passed on and set aside, and why), and its counts per source and per keyword.
+ * passed on and set aside, and why), and its counts per source and per keyword. The latest run that
+ * ran, once completed, offers to run its failed sources again, which completes its row.
  */
-import { ChevronDown } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ChevronDown, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { Schemas } from "@/api/client";
 import { Page } from "@/components/page";
+import { StartRunError } from "@/components/start-run-error";
 import { RunFunnel } from "@/components/run-funnel";
 import { Button } from "@/components/ui/button";
 import { ProfileGate } from "@/components/profile-gate";
 import { messages } from "@/messages";
+import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { dateFormat, formatSeconds, formatUsd, numberFormat } from "@/lib/format";
-import { useRunHistory, useSourceName } from "@/lib/queries";
+import { useLastRun, useRefreshRunHistory, useRerunFailedSources, useRunHistory, useSourceName } from "@/lib/queries";
+import { describeRerun } from "@/lib/reruns";
 import { funnelOfSummary, learningOfSummary } from "@/lib/run-funnel";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +62,15 @@ function History() {
   const history = useRunHistory();
   const runs = history.data ?? [];
   const done = runs.filter((run) => run.summary);
+  // The run going, followed as the banner follows it: once it ends, the history is read again.
+  const lastRun = useLastRun();
+  const going = lastRun.data?.state === "running" ? lastRun.data : null;
+  const refreshHistory = useRefreshRunHistory();
+  const wasGoing = useRef(!!going);
+  useEffect(() => {
+    if (wasGoing.current && !going) void refreshHistory();
+    wasGoing.current = !!going;
+  }, [going, refreshHistory]);
 
   return (
     <Page title={messages.pages.history}>
@@ -86,7 +99,7 @@ function History() {
           <ol className="flex flex-col gap-2">
             {runs.map((run) => (
               <li key={run.run_id}>
-                <RunRow run={run} />
+                <RunRow run={run} rerunning={going?.run_id === run.run_id ? (going.rerun_sources ?? []) : []} />
               </li>
             ))}
           </ol>
@@ -115,7 +128,8 @@ function RowFigure({ label, tone, children }: { label: string; tone?: string; ch
   );
 }
 
-function RunRow({ run }: { run: Run }) {
+/** A run's row; `rerunning`, the failed sources of it being read again now. */
+function RunRow({ run, rerunning }: { run: Run; rerunning: string[] }) {
   const text = messages.history;
   const [open, setOpen] = useState(false);
   const summary = run.summary;
@@ -148,6 +162,7 @@ function RunRow({ run }: { run: Run }) {
           <ChevronDown aria-hidden className={cn("transition-transform", open && "rotate-180")} />
         </Button>
       </div>
+      <RunAgain run={run} rerunning={rerunning} />
       {open && (
         <div id={detailsId} className="mt-3 border-t pt-4">
           <RunDetails run={run} />
@@ -183,6 +198,7 @@ function RunDetails({ run }: { run: Run }) {
       {run.error && <p className="text-sm text-muted-foreground">{describeError(run)}</p>}
       {run.state === "stopped" && <p className="text-sm text-muted-foreground">{text.stoppedNote}</p>}
       {run.state === "interrupted" && <p className="text-sm text-muted-foreground">{text.interruptedNote}</p>}
+      {summary?.reruns && summary.reruns.length > 0 && <Reruns reruns={summary.reruns} />}
 
       {summary && (
         <section className="flex flex-col gap-3">
@@ -196,6 +212,52 @@ function RunDetails({ run }: { run: Run }) {
       )}
       {summary && <KeywordYields summary={summary} />}
     </div>
+  );
+}
+
+/** Under the latest run that ran, its failed sources and the button that runs them again, or which
+ * of them run again now. */
+function RunAgain({ run, rerunning }: { run: Run; rerunning: string[] }) {
+  const sourceName = useSourceName();
+  const rerun = useRerunFailedSources();
+  const explainIfDemo = useExplainIfDemo();
+  const toRunAgain = run.sources_to_run_again ?? [];
+  const names = (sources: string[]) => sources.map(sourceName).join(", ");
+  if (rerunning.length > 0) return <p className="mt-2 text-sm text-muted-foreground">{messages.run.rerunning(names(rerunning))}</p>;
+  if (toRunAgain.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="text-sm font-medium text-warning">{messages.run.failedSources(names(run.summary?.failed_sources ?? toRunAgain))}</p>
+      <Button type="button" variant="outline" disabled={rerun.isPending} onClick={() => explainIfDemo("run") || rerun.mutate(run.run_id)}>
+        <RotateCcw aria-hidden />
+        {messages.run.rerun(names(toRunAgain))}
+      </Button>
+      {rerun.isError && <StartRunError error={rerun.error} className="basis-full" />}
+    </div>
+  );
+}
+
+/** The runs of a run's failed sources again, oldest first: when, how each ended, how long, its cost. */
+function Reruns({ reruns }: { reruns: Schemas["SourceRerun"][] }) {
+  const text = messages.history;
+  const sourceName = useSourceName();
+  const names = (sources: string[]) => sources.map(sourceName).join(", ");
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold text-muted-foreground">{text.reruns}</h3>
+      <p className="text-sm text-muted-foreground">{text.rerunsHint}</p>
+      <ul className="flex flex-col">
+        {reruns.map((rerun) => (
+          <li key={rerun.started_at} className="flex justify-between gap-4 py-1 text-[15px]">
+            <span className="min-w-0 break-words first-letter:uppercase">{describeRerun(rerun, names)}</span>
+            <span className="tabular-nums whitespace-nowrap text-muted-foreground">
+              {formatSeconds(Math.round((new Date(rerun.finished_at).getTime() - new Date(rerun.started_at).getTime()) / 1000))}
+              {rerun.cost_usd != null && <> · {formatUsd(rerun.cost_usd)}</>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
