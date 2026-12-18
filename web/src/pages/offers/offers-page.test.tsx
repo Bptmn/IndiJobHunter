@@ -498,3 +498,84 @@ describe("a fresh start", () => {
     expect(screen.queryByRole("region", { name: text.title })).toBeNull();
   });
 });
+
+describe("the search", () => {
+  // The fake API keeps the offers whose title holds the words searched.
+  function answerSearch(request: Request): Response | Promise<Response> {
+    const url = new URL(request.url);
+    const words = (url.searchParams.get("search") ?? "").toLowerCase();
+    if (url.pathname !== "/offers" || !words) return answerInbox(request);
+    const found = offers.filter((offer) => offer.title.toLowerCase().includes(words));
+    return json({
+      offers: found,
+      total: found.length,
+      counts: { to_review: found.length, interested: 0, applied: 0, dismissed: 0, archived: 0 },
+      filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] },
+    });
+  }
+  const searched = () =>
+    sentRequests.filter((request) => new URL(request.url).pathname === "/offers").map((request) => new URL(request.url).searchParams.get("search"));
+  const text = messages.offers.search;
+
+  it("opens a field under the toolbar, the button green, and the list follows each key", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    const toggle = screen.getByRole("button", { name: text.button });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const field = screen.getByRole("searchbox", { name: text.label });
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute("placeholder")).toBe(text.placeholder(messages.trackingStatus.to_review));
+
+    fireEvent.change(field, { target: { value: "s" } });
+    await waitFor(() => expect(searched()).toContain("s"));
+    fireEvent.change(field, { target: { value: "sec " } });
+    await waitFor(() => expect(searched()).toContain("sec"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /First offer/ })).toBeNull());
+    expect(screen.getByRole("button", { name: /Second offer/ })).toBeTruthy();
+  });
+
+  it("clears its search when the button closes it, so nothing stays hidden out of sight", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    const toggle = screen.getByRole("button", { name: text.button });
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByRole("searchbox", { name: text.label }), { target: { value: "second" } });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /First offer/ })).toBeNull());
+
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+    await screen.findByRole("button", { name: /First offer/ });
+    expect(searched().at(-1)).toBeNull();
+  });
+
+  it("says when nothing matches, with a button that clears the search", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    fireEvent.click(screen.getByRole("button", { name: text.button }));
+    fireEvent.change(screen.getByRole("searchbox", { name: text.label }), { target: { value: "blockchain" } });
+    await screen.findByText(text.empty("blockchain"));
+    // The field's ✕ and the button under the empty list both clear it: the latter has its words.
+    const clearUnder = screen.getAllByRole("button", { name: text.clear }).find((button) => button.textContent === text.clear);
+    fireEvent.click(clearUnder!);
+    await screen.findByRole("button", { name: /First offer/ });
+    expect((screen.getByRole("searchbox", { name: text.label }) as HTMLInputElement).value).toBe("");
+  });
+
+  it("clears on Escape, then closes and gives the focus back to the button", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    const toggle = screen.getByRole("button", { name: text.button });
+    fireEvent.click(toggle);
+    const field = screen.getByRole("searchbox", { name: text.label });
+    fireEvent.change(field, { target: { value: "second" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect((field as HTMLInputElement).value).toBe("");
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+});

@@ -4,9 +4,10 @@
  * offers, or the archive, whatever their status; the "To review" tab sets beside its filters the
  * lowest score shown, a setting kept with the others, which hides only offers left to review. The
  * tab, the filters and the offer selected are kept in the address, so a reload or a shared link
- * opens the same view.
+ * opens the same view. A search keeps the offers holding its words, in every tab (`offer-search.tsx`);
+ * its words are in the address too, replaced at each key rather than added to the history.
  */
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Schemas } from "@/api/client";
@@ -25,10 +26,13 @@ import { InboxFiltersButton } from "@/pages/offers/inbox-filters";
 import { MinScoreEmptyNote, MinScoreSlider } from "@/pages/offers/min-score-slider";
 import { OfferDetail } from "@/pages/offers/offer-detail";
 import { OfferRow } from "@/pages/offers/offer-row";
+import { SearchField, SearchToggle } from "@/pages/offers/offer-search";
 import { RunBanner } from "@/pages/offers/run-banner";
 
 // Tailwind's `lg`: from this width the list and the detail sit side by side.
 const SIDE_BY_SIDE = "(min-width: 64rem)";
+// The address's name for the words searched.
+const SEARCH_PARAM = "search";
 
 function isInboxTab(value: string | null): value is InboxTab {
   return INBOX_TABS.includes(value as InboxTab);
@@ -54,7 +58,14 @@ function Inbox() {
   const tabLabel = (shown: InboxTab) => (shown === "archived" ? text.archivedTab : messages.trackingStatus[shown]);
   const filters = readFilters(params);
   const selected = params.get("offer");
-  const inbox = useInbox(tab, filters);
+  // The words as typed, kept here: the address follows them, a step behind while it updates.
+  const [typed, setTyped] = useState(() => params.get(SEARCH_PARAM) ?? "");
+  const search = typed.trim();
+  // Open while it holds words, so a reload or a link shows the search it applies.
+  const [searchOpen, setSearchOpen] = useState(search !== "");
+  const [searchOpenedHere, setSearchOpenedHere] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const inbox = useInbox(tab, filters, search);
   const markOpened = useMarkOpened();
   const offers = offersOf(inbox.data?.pages ?? []);
   // Every page carries the tabs' counts and the filters'; the latest one is the freshest.
@@ -71,6 +82,30 @@ function Inbox() {
     if (next.offer === null) updated.delete("offer");
     else if (next.offer) updated.set("offer", next.offer);
     setParams(updated);
+  };
+
+  // Each key typed reads the list again, its first offer shown, as after a filter.
+  const searchFor = (words: string) => {
+    setTyped(words);
+    const updated = new URLSearchParams(params);
+    if (words.trim()) updated.set(SEARCH_PARAM, words.trim());
+    else updated.delete(SEARCH_PARAM);
+    updated.delete("offer");
+    setParams(updated, { replace: true });
+  };
+  // Closed, the field takes its search with it: no offer stays hidden by words out of sight.
+  const toggleSearch = () => {
+    if (searchOpen) {
+      if (typed) searchFor("");
+      setSearchOpen(false);
+    } else {
+      setSearchOpen(true);
+      setSearchOpenedHere(true);
+    }
+  };
+  const closeSearch = () => {
+    setSearchOpen(false);
+    searchButton.current?.focus();
   };
 
   // An offer that leaves this list: the next one is shown.
@@ -227,11 +262,12 @@ function Inbox() {
             tabIndex={-1}
             aria-label={messages.pages.offers}
             aria-busy={stale}
-            className={cn("flex flex-col gap-1 outline-none lg:w-[42%] lg:shrink-0", selected && "hidden lg:flex")}
+            className={cn("@container flex flex-col gap-1 outline-none lg:w-[42%] lg:shrink-0", selected && "hidden lg:flex")}
           >
             {/* The filters, then, on To review only (the one tab it hides offers from), the lowest score
                 shown, on every width. Saved, the score may hide the offer open: as a filter does, it
-                shows the list's first again. */}
+                shows the list's first again. Then Search, whose field opens under them. The list is a
+                container: below 360 px wide Filters and Search show their icon alone, on one row. */}
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <InboxFiltersButton
                 filters={filters}
@@ -240,7 +276,17 @@ function Inbox() {
                 onChange={(next) => show({ filters: next, offer: null })}
               />
               {tab === "to_review" && <MinScoreSlider onSaved={() => show({ offer: null })} />}
+              <SearchToggle open={searchOpen} onToggle={toggleSearch} buttonRef={searchButton} />
             </div>
+            {searchOpen && (
+              <SearchField
+                value={typed}
+                placeholder={text.search.placeholder(tabLabel(tab))}
+                focusOnOpen={searchOpenedHere}
+                onChange={searchFor}
+                onClose={closeSearch}
+              />
+            )}
             {offers.map((offer) => (
               <OfferRow
                 stale={stale}
@@ -265,7 +311,16 @@ function Inbox() {
             {/* The data, not the status: after a failed refresh the status is an error, the list kept. */}
             {inbox.data && offers.length === 0 && (
               <>
-                <p className="p-3 text-muted-foreground">{chosenCount(filters) > 0 ? text.emptyFiltered : text.empty}</p>
+                {search ? (
+                  <div className="flex flex-col items-start gap-3 p-3">
+                    <p className="text-muted-foreground">{text.search.empty(search)}</p>
+                    <Button variant="outline" onClick={() => searchFor("")}>
+                      {text.search.clear}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="p-3 text-muted-foreground">{chosenCount(filters) > 0 ? text.emptyFiltered : text.empty}</p>
+                )}
                 {/* The lowest score shown hides only offers left to review. */}
                 {tab === "to_review" && <MinScoreEmptyNote onLowered={() => list.current?.focus()} />}
               </>
