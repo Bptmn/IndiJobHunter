@@ -558,6 +558,8 @@ describe("the search", () => {
     fireEvent.click(screen.getByRole("button", { name: text.button }));
     fireEvent.change(screen.getByRole("searchbox", { name: text.label }), { target: { value: "blockchain" } });
     await screen.findByText(text.empty("blockchain"));
+    // The tab is not "All reviewed": the search found nothing in it.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.pages.offers);
     // The field's ✕ and the button under the empty list both clear it: the latter has its words.
     const clearUnder = screen.getAllByRole("button", { name: text.clear }).find((button) => button.textContent === text.clear);
     fireEvent.click(clearUnder!);

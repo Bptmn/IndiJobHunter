@@ -189,7 +189,10 @@ function Inbox() {
       (rows.find((row) => row.dataset.offerId === closed) ?? list.current)?.focus({ preventScroll: true });
     }
   }, [selected]);
-  const headline = counts ? text.headline[tab](counts[tab]) : messages.pages.offers;
+  // A search or a filter that finds nothing says nothing of the tab ("All reviewed" would be false):
+  // the page's name instead, the list saying why it is empty.
+  const narrowed = search !== "" || chosenCount(filters) > 0;
+  const headline = counts && (counts[tab] > 0 || !narrowed) ? text.headline[tab](counts[tab]) : messages.pages.offers;
 
   // Below `lg` the detail replaces the list: an offer open there starts at the top of the screen,
   // the title, the latest run and the statuses left with the list.
@@ -267,7 +270,7 @@ function Inbox() {
             {/* The filters, then, on To review only (the one tab it hides offers from), the lowest score
                 shown, on every width. Saved, the score may hide the offer open: as a filter does, it
                 shows the list's first again. Then Search, whose field opens under them. The list is a
-                container: below 360 px wide Filters and Search show their icon alone, on one row. */}
+                container, so Search and Filters show their icon alone when it is narrow, on one row. */}
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <InboxFiltersButton
                 filters={filters}

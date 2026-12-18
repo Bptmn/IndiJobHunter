@@ -15,10 +15,13 @@ import { cn } from "@/lib/utils";
 
 export const SEARCH_FIELD_ID = "offer-search";
 
-// Below this width of the list (a laptop of 1024 px, a phone), Filters and Search show their icon
-// alone, so the toolbar keeps one row; their names stay for screen readers.
+// The toolbar keeps one row: below 416 px of list (a laptop of 1280 px or narrower, a phone) Search
+// shows its icon alone, and below 360 px (1024 px, a phone) Filters too, measured on the list
+// (a container); their names stay for screen readers.
 export const ICON_ONLY_BELOW = "@max-[22.5rem]:sr-only";
 export const ICON_ONLY_PADDING = "@max-[22.5rem]:px-3.5";
+const SEARCH_ICON_ONLY_BELOW = "@max-[26rem]:sr-only";
+const SEARCH_ICON_ONLY_PADDING = "@max-[26rem]:px-3.5";
 
 export function SearchToggle({
   open,
@@ -38,14 +41,12 @@ export function SearchToggle({
       onClick={onToggle}
       className={cn(
         "inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        ICON_ONLY_PADDING,
-        open
-          ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-          : "bg-card hover:bg-accent",
+        SEARCH_ICON_ONLY_PADDING,
+        open ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-card hover:bg-accent",
       )}
     >
       <Search aria-hidden className="size-4" />
-      <span className={ICON_ONLY_BELOW}>{messages.offers.search.button}</span>
+      <span className={SEARCH_ICON_ONLY_BELOW}>{messages.offers.search.button}</span>
     </button>
   );
 }
