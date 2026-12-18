@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { messages } from "@/messages";
 import { HistoryPage } from "@/pages/history-page";
-import { answerApi, json } from "@/test/fake-api";
+import { answerApi, json, sentRequests } from "@/test/fake-api";
 
 const text = messages.history;
 const funnel = messages.funnel;
@@ -36,6 +36,7 @@ const completedRun = {
     failed_sources: [],
     cost_by_step: {},
     total_cost_usd: 0.25,
+    lookback_days: 1,
     triage_learning: { outcome: "learned", decisions: 24, patterns: 6 },
     average_score: 61.5,
   },
@@ -52,12 +53,14 @@ const stoppedRun = {
   cost_usd: 0.04,
 };
 
-function renderHistory() {
+function renderHistory(runs: unknown[] = [completedRun, stoppedRun], lastRun: unknown = null) {
   answerApi((request) => {
     const path = new URL(request.url).pathname;
     if (path === "/profile") return json({ identity: { name: "Sam Example" } });
     if (path === "/sources") return json([]);
-    return json([completedRun, stoppedRun]);
+    if (path === "/last-run") return json(lastRun);
+    if (path.endsWith("/rerun")) return json({ ...completedRun, state: "running", rerun_sources: ["source-b"] }, 202);
+    return json(runs);
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -148,5 +151,40 @@ describe("the run history", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(screen.getByText(text.empty)).toBeTruthy();
+  });
+
+  it("offers to run the failed sources of the latest run again, and lists those run again", async () => {
+    const failed = {
+      ...completedRun,
+      sources_to_run_again: ["source-b"],
+      summary: {
+        ...completedRun.summary,
+        failed_sources: ["source-b"],
+        reruns: [{ sources: ["source-b"], started_at: "2026-11-03T08:00:00Z", finished_at: "2026-11-03T08:02:00Z", outcome: "completed", failed_sources: ["source-b"], new_offers: 0, qualified: 0, cost_usd: 0 }],
+      },
+    };
+    renderHistory([failed, stoppedRun]);
+
+    const row = (await screen.findAllByRole("article"))[0] as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: messages.run.rerun("source-b") }));
+    await waitFor(() => expect(sentRequests.some((request) => new URL(request.url).pathname === "/runs/run-1/rerun")).toBe(true));
+    // The other run offers nothing.
+    expect(within((await screen.findAllByRole("article"))[1] as HTMLElement).queryByRole("button", { name: /again/ })).toBeNull();
+
+    fireEvent.click(within(row).getByRole("button", { name: text.details }));
+    expect(within(row).getByText(text.reruns)).toBeTruthy();
+    expect(within(row).getByText(/source-b failed again 3 Nov at/)).toBeTruthy();
+  });
+
+  it("says which failed sources run again while they go, and offers no button", async () => {
+    renderHistory([{ ...completedRun, summary: { ...completedRun.summary, failed_sources: ["source-b"] } }], {
+      ...completedRun,
+      state: "running",
+      stages: [],
+      rerun_sources: ["source-b"],
+    });
+    const row = (await screen.findAllByRole("article"))[0] as HTMLElement;
+    expect(await within(row).findByText(messages.run.rerunning("source-b"))).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: messages.run.rerun("source-b") })).toBeNull();
   });
 });

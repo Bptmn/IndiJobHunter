@@ -64,8 +64,11 @@ class RunLog:
     def _info(self, message: str) -> None:
         logger.info("run %s: %s", self._run_id, message)
 
-    def run_started(self, resumed: bool = False) -> None:
-        self._info("taken up after a restart" if resumed else "started")
+    def run_started(self, resumed: bool = False, rerun_sources: list[str] | None = None) -> None:
+        if rerun_sources:
+            self._info(f"started again for its failed sources: {', '.join(rerun_sources)}")
+        else:
+            self._info("taken up after a restart" if resumed else "started")
 
     def stage_started(self, node: str, at: datetime) -> None:
         # Every branch of a fan-out reports its start; the step starts with the first one.
@@ -88,8 +91,15 @@ class RunLog:
         """Log how many detail pages a source went through, once every offer's way ended."""
         self._info(f"{node}: {source} went through {count} of {total} pages")
 
-    def run_completed(self, summary: RunSummary, took: timedelta) -> None:
-        self._info(f"completed in {format_duration(took)}: {_totals(summary)}")
+    def run_completed(self, summary: RunSummary, took: timedelta, rerun: bool = False) -> None:
+        if rerun:
+            # A rerun's summary is the run it completes, its own totals added in.
+            self._info(
+                f"its failed sources ran again in {format_duration(took)}; "
+                f"the run now: {_totals(summary)}"
+            )
+        else:
+            self._info(f"completed in {format_duration(took)}: {_totals(summary)}")
 
     def run_failed(self, error: str, took: timedelta) -> None:
         self._info(f"failed after {format_duration(took)}: {error}")
@@ -97,8 +107,13 @@ class RunLog:
     def run_stopped(self, cost_usd: float, took: timedelta) -> None:
         self._info(f"stopped by its user after {format_duration(took)}, ${cost_usd:.2f} spent")
 
-    def run_paused(self, cost_usd: float, took: timedelta) -> None:
+    def run_paused(self, cost_usd: float, took: timedelta, taken_up: bool = True) -> None:
+        what_next = (
+            "the next start of the API takes it up"
+            if taken_up
+            else "a rerun is never taken up: its sources can run again"
+        )
         self._info(
             f"paused for a restart after {format_duration(took)}, ${cost_usd:.2f} spent here; "
-            "the next start of the API takes it up"
+            + what_next
         )

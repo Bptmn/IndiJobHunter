@@ -137,6 +137,19 @@ class PostgresResultsSink:
                 (Jsonb(step_seconds), run_id),
             )
 
+    def record_rerun_ended(self, run_id: str, summary: RunSummary) -> None:
+        """Write the summary of a completed run whose failed sources a rerun read again, and that
+        did not complete (`RunSummary.with_rerun_ended`): stopped, with what it spent, or failed.
+        A rerun that completed writes its summary as any run does (`emit`)."""
+        with psycopg.connect(self.conninfo) as connection:
+            connection.execute(
+                """
+                update app.runs set summary = %s
+                where run_id = %s and state = 'completed'
+                """,
+                (Jsonb(summary.model_dump(mode="json")), run_id),
+            )
+
     def record_running_run(self, run_id: str, started_at: datetime) -> None:
         """Record a run whose graph starts (or starts again after a restart), so a restart of the
         API takes it up; `started_at` is its trace's start, the run's own."""

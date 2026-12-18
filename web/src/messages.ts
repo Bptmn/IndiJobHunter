@@ -304,6 +304,21 @@ export const messages = {
     // Its user asked to stop it: it ends at its next step.
     stopping: "Stopping the run…",
     failedSources: (names: string) => `Failed sources: ${names}`,
+    // Reading again the failed sources of the latest run, whose figures it then completes.
+    rerun: (names: string) => `Run ${names} again`,
+    rerunning: (names: string) => `Running ${names} again…`,
+    // How the latest run of the failed sources again ended, after when it ended ("today at 10:12").
+    rerunEnded: {
+      when: (day: string, time: string) => `${day} at ${time}`,
+      completed: (names: string, when: string, found: number, qualified: number) =>
+        found === 0
+          ? `${names} run again ${when}: no new offer`
+          : `${names} run again ${when}: ${found} new ${found === 1 ? "offer" : "offers"}, ${qualified} qualified`,
+      failedAgain: (names: string, when: string) => `${names} failed again ${when}`,
+      stopped: (names: string, when: string) => `You stopped running ${names} again ${when}`,
+      interrupted: (names: string, when: string) => `A restart cut running ${names} again short ${when}`,
+      failed: (names: string, when: string) => `Running ${names} again stopped on an error ${when}`,
+    },
     // The step running now, by the name of its graph node (docs/run-graph.md).
     stages: {
       summarize_triage: "learning from your triaged offers",
@@ -713,6 +728,9 @@ export const messages = {
     keywordYieldHint:
       "Offers qualified / offers found, on each site; an offer found on several sites or by several keywords counts for each.",
     sourceYieldHint: "Offers qualified / offers found; an offer found on several sites counts for each.",
+    // A run's failed sources read again: the run's figures include what they found and cost.
+    reruns: "Failed sources run again",
+    rerunsHint: "Their new offers and their cost count in this run's figures; its duration stays its own.",
   },
   pageError: {
     title: "This page could not be shown",
@@ -864,7 +882,7 @@ export const messages = {
         question: "Why is a source in error?",
         list: false,
         answer: [
-          "Its site refused the app for a while (too many requests, or an address it blocks), changed its pages so they can no longer be read, or was down. The run goes on with the other sources, and the next run tries this one again.",
+          "Its site refused the app for a while (too many requests, or an address it blocks), changed its pages so they can no longer be read, or was down. The run goes on with the other sources, and the next run tries this one again. The day of that run, the banner and History also offer to run it again sooner: it reads what it missed, and the run counts what it finds and costs.",
           "On a server, some sites refuse the address of a data centre: Upwork every time, LinkedIn by slowing it down. A proxy lets them through (below).",
           "An expired LinkedIn session does not fail the source: LinkedIn is then searched as a visitor, less precisely.",
           "A source in error run after run likely means its site changed: the app's logs say why, and an update of the app mends it.",

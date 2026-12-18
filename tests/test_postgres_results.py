@@ -32,6 +32,7 @@ from indijobhunter.memory_backends import hold_run_lock
 from indijobhunter.reporting.inbox import InboxFilters, PostgresInbox
 from indijobhunter.runner import RunnerError, RunOptions, run_watch_pass_with_parameters
 from indijobhunter.sinks.postgres_results import PostgresResultsSink
+from indijobhunter.sources.base import SourceError, SourceErrorKind
 
 ROOT = Path(__file__).parent.parent
 PARIS = ZoneInfo("Europe/Paris")
@@ -424,3 +425,69 @@ def test_the_latest_run_is_the_one_with_the_latest_news(database_url: str) -> No
     last = inbox.latest_run()
     assert last is not None
     assert (last.run_id, last.state) == (run_id, "failed")
+
+
+def test_a_rerun_completes_the_run_s_row_and_its_offers_stay_that_run_s(
+    store: PostgresParameterStore, profile: Profile
+) -> None:
+    """A run whose second source failed, then a run of that source again: one row, completed, its
+    totals added, the new offer written under that run, and its trace link searched for, as the
+    run now has two traces."""
+    database = store.conninfo
+    down = FakeSource("collective", error=SourceError(SourceErrorKind.ACCESS_DENIED, "refused"))
+    results = PostgresResultsSink(database, "manual")
+    first = run_watch_pass_with_parameters(
+        store.load_run_parameters(),
+        RunOptions(memory_in_database=True),
+        llm=realistic_llm(profile),
+        sources=[_source(), down],
+        extra_sinks=[results],
+    ).summary
+    assert first.failed_sources == ["collective"]
+    PostgresResultsSink(database, "scheduled").record_skipped_run("skipped: a run goes")
+    inbox = PostgresInbox(database)
+    latest = inbox.latest_ran_run()  # a skipped day aside
+    assert latest is not None and latest.run_id == first.run_id
+
+    back = FakeSource(
+        "collective",
+        [
+            RawItem(
+                source="collective",
+                native_id="c1",
+                url="https://www.collective.work/job/c1",
+                published_at=datetime.now(UTC),
+                title="Développeur LLM",
+                text="Développeur LLM. Mission longue.",
+                facts=SourceFacts(remote_policy=RemotePolicy.FULL_REMOTE, company="Gamma"),
+            )
+        ],
+    )
+    run_watch_pass_with_parameters(
+        store.load_run_parameters(),
+        RunOptions(memory_in_database=True, only_sources=["collective"], rerun_of=first),
+        llm=realistic_llm(profile),
+        sources=[back],
+        extra_sinks=[results],
+    )
+
+    rows = _rows(
+        database, "select run_id, state, finished_at from app.runs where state <> 'skipped'"
+    )
+    assert rows == [(UUID(first.run_id), "completed", first.finished_at)]
+    (stored,) = [run for run in inbox.list_run_history() if run.state == "completed"]
+    assert stored.summary is not None
+    assert stored.summary.failed_sources == []
+    assert stored.summary.offers_by_status["qualified"] == 2
+    assert [rerun.sources for rerun in stored.summary.reruns] == [["collective"]]
+    offers = _rows(database, "select first_run_id from app.offers")
+    assert offers == [(UUID(first.run_id),), (UUID(first.run_id),)]
+    assert inbox.run_started_at(first.run_id) is None  # two traces: searched for by offer
+
+    # A later rerun that did not complete writes the summary it was given, the row kept ended.
+    ended = stored.summary.with_rerun_ended(
+        ["collective"], datetime.now(UTC), datetime.now(UTC), "stopped", 0.01
+    )
+    results.record_rerun_ended(first.run_id, ended)
+    (again,) = [run for run in inbox.list_run_history() if run.state == "completed"]
+    assert again.summary == ended

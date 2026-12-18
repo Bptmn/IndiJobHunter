@@ -162,8 +162,37 @@ class TriageLearning(BaseModel):
     patterns: int  # the preferences learned: kept and dismissed patterns, mixed themes left out
 
 
+# How a run of a run's failed sources ended: it completed (its sources read, failed again or
+# not), its user stopped it, or it failed on an unexpected error.
+RerunOutcome = Literal["completed", "stopped", "interrupted", "failed"]
+
+
+def _added(left: dict[str, int], right: dict[str, int]) -> dict[str, int]:
+    return {key: left.get(key, 0) + right.get(key, 0) for key in {**left, **right}}
+
+
+class SourceRerun(BaseModel):
+    """A run of a run's failed sources again, which completes that run (`RunSummary.reruns`)."""
+
+    sources: list[str]  # the failed sources it read again
+    started_at: AwareDatetime
+    finished_at: AwareDatetime
+    outcome: RerunOutcome
+    failed_sources: list[str] = Field(
+        default_factory=list, description="Those of its sources that failed again."
+    )
+    new_offers: int = 0  # the new offers it judged, every status
+    qualified: int = 0
+    cost_usd: float | None = Field(
+        default=None,
+        description="What its LLM calls were billed, added to the run's cost; none when it "
+        "failed, as a failed run tells nothing of what it spent.",
+    )
+
+
 class RunSummary(BaseModel):
-    """Totals of one run: volumes per source and keyword, outcomes, costs, failures."""
+    """Totals of one run: volumes per source and keyword, outcomes, costs, failures. A run of
+    its failed sources again adds its own totals to them (`with_rerun`), under the same run."""
 
     run_id: str
     profile_key: str  # the profile's memory and outputs are under it (RunParameters)
@@ -204,6 +233,101 @@ class RunSummary(BaseModel):
     # as the API's process saw it go and wrote it once the run completed: empty for a run of the
     # CLI and for a run taken up after a restart, whose process saw only the branches left.
     step_seconds: dict[str, int] = Field(default_factory=dict)
+    # How many days back a source with no cursor read (`RunOptions.lookback_days`): a run of its
+    # failed sources again reads as far, a first run's included.
+    lookback_days: int = DEFAULT_LOOKBACK_DAYS
+    # The runs of its failed sources again, oldest first, whose totals are added to its own.
+    reruns: list[SourceRerun] = Field(default_factory=list)
+
+    def with_rerun(self, rerun: "RunSummary") -> "RunSummary":
+        """This run completed by `rerun`, a run of some of its failed sources again under its id:
+        its counts and costs added, the sources it read no longer failed unless they failed again,
+        and the rerun listed. Its start, end, step durations and triage summary stay this run's:
+        the rerun reads sites later, its time is its own (`reruns`)."""
+        read_again = set(rerun.items_by_source)
+        qualified = self.offers_by_status.get("qualified", 0)
+        qualified_again = rerun.offers_by_status.get("qualified", 0)
+        scored = [
+            (score, count)
+            for score, count in (
+                (self.average_score, qualified),
+                (rerun.average_score, qualified_again),
+            )
+            if score is not None and count > 0
+        ]
+        weight = sum(count for _, count in scored)
+        average = (
+            round(sum(score * count for score, count in scored) / weight, 1) if weight else None
+        )
+        keywords = self.search_keywords + [
+            keyword for keyword in rerun.search_keywords if keyword not in self.search_keywords
+        ]
+        entry = SourceRerun(
+            sources=sorted(read_again),
+            started_at=rerun.started_at,
+            finished_at=rerun.finished_at,
+            outcome="completed",
+            failed_sources=rerun.failed_sources,
+            new_offers=sum(rerun.offers_by_status.values()),
+            qualified=qualified_again,
+            cost_usd=rerun.total_cost_usd,
+        )
+        steps = {*self.stopped_by_step, *rerun.stopped_by_step}
+        cost_by_step = {
+            step: self.cost_by_step.get(step, 0.0) + rerun.cost_by_step.get(step, 0.0)
+            for step in {**self.cost_by_step, **rerun.cost_by_step}
+        }
+        return self.model_copy(
+            update={
+                "items_by_source": _added(self.items_by_source, rerun.items_by_source),
+                "qualified_by_source": _added(self.qualified_by_source, rerun.qualified_by_source),
+                "search_keywords": keywords,
+                "keywords_by_source": {**self.keywords_by_source, **rerun.keywords_by_source},
+                "offers_by_status": _added(self.offers_by_status, rerun.offers_by_status),
+                "average_score": average,
+                "merged_count": self.merged_count + rerun.merged_count,
+                "already_seen_count": self.already_seen_count + rerun.already_seen_count,
+                "stopped_by_step": {
+                    step: _added(
+                        self.stopped_by_step.get(step, {}), rerun.stopped_by_step.get(step, {})
+                    )
+                    for step in sorted(steps)
+                },
+                "failed_sources": sorted(
+                    (set(self.failed_sources) - read_again) | set(rerun.failed_sources)
+                ),
+                "cost_by_step": cost_by_step,
+                "total_cost_usd": self.total_cost_usd + rerun.total_cost_usd,
+                "reruns": [*self.reruns, entry],
+            }
+        )
+
+    def with_rerun_ended(
+        self,
+        sources: list[str],
+        started_at: AwareDatetime,
+        finished_at: AwareDatetime,
+        outcome: Literal["stopped", "interrupted", "failed"],
+        cost_usd: float | None,
+    ) -> "RunSummary":
+        """This run with a rerun of `sources` that did not complete: its user stopped it, or a
+        restart of the API interrupted it, whose LLM calls' cost is added to the run's, or it
+        failed. Its sources stay failed; what it committed is nothing (a run commits at its
+        end)."""
+        entry = SourceRerun(
+            sources=sorted(sources),
+            started_at=started_at,
+            finished_at=finished_at,
+            outcome=outcome,
+            failed_sources=sorted(sources),
+            cost_usd=cost_usd,
+        )
+        return self.model_copy(
+            update={
+                "total_cost_usd": self.total_cost_usd + (cost_usd or 0.0),
+                "reruns": [*self.reruns, entry],
+            }
+        )
 
 
 class RunResult(BaseModel):

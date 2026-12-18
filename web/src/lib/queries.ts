@@ -255,6 +255,17 @@ export function useStopRun() {
   });
 }
 
+/** Run again the failed sources of the latest run that ran, while no run goes: its status is that
+ * run's, going while they are read, then completed with what they found. Refused too, the banner's
+ * run and the history are asked again. */
+export function useRerunFailedSources() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (runId: string) => unwrap(api.POST("/runs/{run_id}/rerun", { params: { path: { run_id: runId } } })),
+    onSettled: () => Promise.all([keys.lastRun, keys.runHistory].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}
+
 /** Called when a run qualifies an offer, and when it ends: its offers appear, and the sites it read
  * end a fresh start (the banner follows the last run on its own). */
 export function useRefreshAfterRun() {
@@ -471,6 +482,12 @@ export function useRunHistory() {
     queryKey: keys.runHistory,
     queryFn: () => unwrap(api.GET("/run-history", { params: { query: { limit: 30 } } })),
   });
+}
+
+/** Read the history again: once a run ends, a rerun having changed the row of the run it completed. */
+export function useRefreshRunHistory() {
+  const queryClient = useQueryClient();
+  return useCallback(() => queryClient.invalidateQueries({ queryKey: keys.runHistory }), [queryClient]);
 }
 
 /** The sources of the deployment with their name and logo: the interface knows none itself. */

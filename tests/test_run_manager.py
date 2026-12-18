@@ -13,14 +13,17 @@ import pytest
 from indijobhunter.api.run_manager import (
     UNEXPECTED_ERROR_MESSAGE,
     ApiRestartingError,
+    NothingToRunAgainError,
     RunAlreadyActiveError,
     RunAlreadyOverError,
     RunManager,
     RunNotFoundError,
     RunRecord,
+    rerun_options,
 )
 from indijobhunter.config.errors import ConfigError
 from indijobhunter.domain.output import RunResult, RunSummary, TriageLearning
+from indijobhunter.reporting.inbox import StoredRun
 from indijobhunter.runner import (
     RunnerError,
     RunNotResumableError,
@@ -129,6 +132,7 @@ class EndedRuns:
         self.failed: list[tuple[str, str]] = []
         self.stopped: list[tuple[str, float]] = []
         self.step_seconds: list[tuple[str, dict[str, int]]] = []
+        self.reruns_ended: list[tuple[str, RunSummary]] = []
 
     def record_running_run(self, run_id: str, started_at: datetime) -> None:
         self.running.append((run_id, started_at))
@@ -147,6 +151,9 @@ class EndedRuns:
 
     def record_step_seconds(self, run_id: str, step_seconds: dict[str, int]) -> None:
         self.step_seconds.append((run_id, step_seconds))
+
+    def record_rerun_ended(self, run_id: str, summary: RunSummary) -> None:
+        self.reruns_ended.append((run_id, summary))
 
 
 def test_a_run_that_fails_once_started_is_kept_with_a_fixed_message(runs: GatedRuns) -> None:
@@ -600,3 +607,169 @@ def test_a_failed_deletion_forgets_no_run(runs: GatedRuns) -> None:
     with pytest.raises(RuntimeError):
         manager.delete_all_data_while_idle(fail)
     assert [status.run_id for status in manager.runs()] == [ended.run_id]
+
+
+# A run of a run's failed sources again ----------------------------------------------------
+
+
+def _ended_with_failures(run_id: str = "019b0000-0000-7000-8000-0000000000a1") -> RunSummary:
+    start = datetime.now(UTC) - timedelta(hours=2)
+    return _completed_summary(run_id).model_copy(
+        update={
+            "started_at": start,
+            "finished_at": start + timedelta(minutes=9),
+            "items_by_source": {"free_work": 4, "upwork": 0},
+            "failed_sources": ["upwork"],
+            "total_cost_usd": 0.05,
+            "step_seconds": {"collect_offers": 300},
+        }
+    )
+
+
+def _rerun_of(first: RunSummary) -> RunOptions:
+    return RunOptions(only_sources=["upwork"], rerun_of=first)
+
+
+class CompletedRerun:
+    """A rerun double that reports its collection, then completes the run it reads again."""
+
+    def __call__(self, parameters: Any, options: RunOptions, **callbacks: Any) -> Any:
+        assert options.rerun_of is not None
+        start = datetime.now(UTC)
+        callbacks["on_run_started"](options.run_id, start)
+        for event, after in (("started", 0), ("finished", 3)):
+            callbacks["on_stage_progress"](_stage_progress("collect_offers", event, start, after))
+        rerun = _completed_summary(options.run_id or "").model_copy(
+            update={"started_at": start, "items_by_source": {"upwork": 6}, "total_cost_usd": 0.01}
+        )
+        return RunResult(summary=options.rerun_of.with_rerun(rerun), offers=[])
+
+
+def test_a_rerun_stands_for_the_run_it_completes_and_keeps_its_row_ended(
+    runs: GatedRuns,
+) -> None:
+    first = _ended_with_failures()
+    manager = RunManager(runs)
+    sink = EndedRuns()
+    going = manager.start_run(_parameters("alice"), _rerun_of(first), [sink])
+    assert (going.run_id, going.state, going.rerun_sources) == (first.run_id, "running", ["upwork"])
+    assert going.started_at == first.started_at  # the run's, not the rerun's
+    assert sink.running == []  # its row stays ended: a restart never takes it up
+    runs.end(first.run_id)
+    _wait_until(lambda: sink.reruns_ended != [])
+    (status,) = manager.runs()
+    assert (status.state, status.error, status.rerun_sources) == ("completed", None, [])
+    assert (status.started_at, status.finished_at) == (first.started_at, first.finished_at)
+    assert status.summary is not None
+    (entry,) = status.summary.reruns
+    assert (entry.outcome, entry.cost_usd, entry.sources) == ("failed", None, ["upwork"])
+    assert sink.failed == []
+    assert sink.reruns_ended == [(first.run_id, status.summary)]
+
+
+def test_a_completed_rerun_keeps_the_run_s_step_durations() -> None:
+    first = _ended_with_failures()
+    manager = RunManager(CompletedRerun())
+    sink = EndedRuns()
+    manager.start_run(_parameters("alice"), _rerun_of(first), [sink])
+    _wait_until(lambda: manager.runs()[0].state == "completed")
+    (status,) = manager.runs()
+    assert status.summary is not None
+    assert status.summary.failed_sources == []
+    assert status.summary.step_seconds == {"collect_offers": 300}
+    assert status.summary.total_cost_usd == pytest.approx(0.06)
+    # Its outputs wrote it as they write any run (emit): nothing more to write, nor durations.
+    assert (sink.step_seconds, sink.reruns_ended, sink.running) == ([], [], [])
+
+
+def test_a_stopped_rerun_adds_what_it_spent_and_leaves_the_run_completed(
+    runs: GatedRuns,
+) -> None:
+    first = _ended_with_failures()
+    manager = RunManager(runs)
+    sink = EndedRuns()
+    manager.start_run(_parameters("alice"), _rerun_of(first), [sink])
+    manager.stop_run(first.run_id)
+    _wait_until(lambda: sink.reruns_ended != [])
+    (status,) = manager.runs()
+    assert status.state == "completed"
+    assert sink.stopped == []
+    (_, written) = sink.reruns_ended[0]
+    assert written.total_cost_usd == pytest.approx(0.30)
+    assert [(e.outcome, e.cost_usd) for e in written.reruns] == [("stopped", 0.25)]
+    assert written.failed_sources == ["upwork"]
+
+
+def test_a_rerun_paused_for_a_restart_is_not_taken_up_and_adds_what_it_spent(
+    runs: GatedRuns,
+) -> None:
+    first = _ended_with_failures()
+    manager = RunManager(runs)
+    sink = EndedRuns()
+    manager.start_run(_parameters("alice"), _rerun_of(first), [sink])
+    assert manager.pause_runs_for_restart(wait_seconds=WAIT) == [first.run_id]
+    (status,) = manager.runs()
+    assert status.state == "completed"
+    (_, written) = sink.reruns_ended[0]
+    assert written == status.summary
+    assert [(e.outcome, e.cost_usd) for e in written.reruns] == [("interrupted", 0.1)]
+    assert written.total_cost_usd == pytest.approx(0.15)
+    assert written.failed_sources == ["upwork"]  # offered again
+    assert (sink.running, sink.stopped, sink.failed) == ([], [], [])
+
+
+def test_a_rerun_read_before_another_rerun_of_the_run_ended_is_refused(
+    runs: GatedRuns,
+) -> None:
+    first = _ended_with_failures()
+    manager = RunManager(runs)
+    manager.start_run(_parameters("alice"), _rerun_of(first), [EndedRuns()])
+    runs.end(first.run_id)
+    _wait_until(lambda: manager.runs()[0].rerun_sources == [])
+    # A second click made from the run as read before the first rerun ended.
+    with pytest.raises(NothingToRunAgainError):
+        manager.start_run(_parameters("alice"), _rerun_of(first), [EndedRuns()])
+    assert runs.started == [first.run_id]
+
+
+def test_a_rerun_refused_before_its_graph_gives_the_run_its_record_back(
+    runs: GatedRuns,
+) -> None:
+    manager = RunManager(runs)
+    ended = manager.start_run(_parameters("alice"), RunOptions())
+    runs.end(ended.run_id)
+    _wait_until(lambda: manager.runs()[0].state == "failed")
+    stored = manager.runs()[0].summary
+    first = _ended_with_failures(ended.run_id)
+    runs.fail_before_graph.add("bob")
+    with pytest.raises(ConfigError):
+        manager.start_run(_parameters("bob"), _rerun_of(first), [EndedRuns()])
+    (status,) = manager.runs()
+    assert (status.run_id, status.state, status.summary) == (ended.run_id, "failed", stored)
+
+
+def test_only_the_latest_run_that_ran_offers_its_failed_sources_still_switched_on() -> None:
+    first = _ended_with_failures()
+    stored = StoredRun(
+        run_id=first.run_id,
+        state="completed",
+        started_at=first.started_at,
+        finished_at=first.finished_at,
+        summary=first.model_copy(update={"failed_sources": ["linkedin", "upwork"]}),
+    )
+    # The day the run ended starts before its end; the next day, after it.
+    its_day = first.finished_at - timedelta(hours=1)
+    next_day = first.finished_at + timedelta(hours=1)
+    options = rerun_options(first.run_id, stored, ["free_work", "upwork"], its_day)
+    assert options.only_sources == ["upwork"]
+    assert options.rerun_of == stored.summary
+    refused = [
+        ("019b0000-0000-7000-8000-0000000000ff", stored, ["upwork"], its_day),  # not the latest
+        (first.run_id, None, ["upwork"], its_day),
+        (first.run_id, stored, ["free_work"], its_day),  # its failed sources switched off since
+        (first.run_id, stored.model_copy(update={"state": "stopped"}), ["upwork"], its_day),
+        (first.run_id, stored, ["upwork"], next_day),  # the next run reads them
+    ]
+    for run_id, latest, switched_on, today_starts_at in refused:
+        with pytest.raises(NothingToRunAgainError):
+            rerun_options(run_id, latest, switched_on, today_starts_at)

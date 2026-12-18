@@ -778,13 +778,77 @@
         }
       }
     },
+    "/runs/{run_id}/rerun": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Rerun Failed Sources",
+        "description": "Run again the failed sources of the latest run that ran, those still switched on, under its\nid: the new offers go through every step, and the run's row gets what it found and cost\n(`RunSummary.with_rerun`). Its status is that run's, going while the sources are read. A\nconflict for another run, one that ended before today (the next run reads its failed sources\nfrom where they failed), one with no failed source left, or while a run goes.",
+        "operationId": "rerun_failed_sources_runs__run_id__rerun_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "A run is in progress, or the API is restarting.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/last-run": {
       "get": {
         "tags": [
           "runs"
         ],
         "summary": "Read Last Run",
-        "description": "The run going, or else the one with the latest news, among those this process knows and\nthe one stored with the latest news (`RunManager.last_run`); none before the first run.",
+        "description": "The run going, or else the one with the latest news, among those this process knows and\nthe one stored with the latest news (`RunManager.last_run`); none before the first run. A\ncompleted run that is the latest to have run offers its failed sources to run again, on the\nday it ended.",
         "operationId": "read_last_run_last_run_get",
         "responses": {
           "200": {
@@ -1531,7 +1595,7 @@
           "inbox"
         ],
         "summary": "List Run History",
-        "description": "The runs, newest first: trigger, outcome, totals and the average score of the\noffers each one qualified.",
+        "description": "The runs, newest first: trigger, outcome, totals and the average score of the\noffers each one qualified; the latest run that ran, once completed and while no run goes,\nwith the failed sources it offers to run again, on the day it ended.",
         "operationId": "list_run_history_run_history_get",
         "parameters": [
           {
@@ -3207,6 +3271,14 @@
             "title": "Resumed",
             "default": false
           },
+          "rerun_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rerun Sources",
+            "default": []
+          },
           "summary": {
             "anyOf": [
               {
@@ -3227,6 +3299,15 @@
               }
             ],
             "title": "Error"
+          },
+          "sources_to_run_again": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources To Run Again",
+            "description": "The failed sources a run of them again would read, offered on the latest run that completed, on the day it ended, while no run goes (`POST /runs/{run_id}/rerun`).",
+            "default": []
           }
         },
         "type": "object",
@@ -3921,6 +4002,15 @@
             ],
             "title": "Cost Usd",
             "description": "What a stopped run cost before it stopped; a completed run's cost is in its summary."
+          },
+          "sources_to_run_again": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources To Run Again",
+            "description": "The failed sources a run of them again would read: offered on the latest run that ran, once it completed (`POST /runs/{run_id}/rerun`).",
+            "default": []
           }
         },
         "type": "object",
@@ -4015,6 +4105,14 @@
             "title": "Resumed",
             "description": "Taken up after a restart of the API: the steps it went through before are not shown again.",
             "default": false
+          },
+          "rerun_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rerun Sources",
+            "description": "While it goes, the failed sources of an ended run it reads again under that run's id, whose start, end and summary it shows; empty for a run of its own."
           },
           "summary": {
             "anyOf": [
@@ -4165,6 +4263,18 @@
             },
             "type": "object",
             "title": "Step Seconds"
+          },
+          "lookback_days": {
+            "type": "integer",
+            "title": "Lookback Days",
+            "default": 1
+          },
+          "reruns": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRerun"
+            },
+            "type": "array",
+            "title": "Reruns"
           }
         },
         "type": "object",
@@ -4188,7 +4298,7 @@
           "triage_learning"
         ],
         "title": "RunSummary",
-        "description": "Totals of one run: volumes per source and keyword, outcomes, costs, failures."
+        "description": "Totals of one run: volumes per source and keyword, outcomes, costs, failures. A run of\nits failed sources again adds its own totals to them (`with_rerun`), under the same run."
       },
       "ScoreResult": {
         "properties": {
@@ -4672,6 +4782,76 @@
         ],
         "title": "SourceOption",
         "description": "One option of a source, set on the Sources page: a number between its bounds, under\n`sources.<source>.<name>` of the settings."
+      },
+      "SourceRerun": {
+        "properties": {
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Finished At"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "stopped",
+              "interrupted",
+              "failed"
+            ],
+            "title": "Outcome"
+          },
+          "failed_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed Sources",
+            "description": "Those of its sources that failed again."
+          },
+          "new_offers": {
+            "type": "integer",
+            "title": "New Offers",
+            "default": 0
+          },
+          "qualified": {
+            "type": "integer",
+            "title": "Qualified",
+            "default": 0
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd",
+            "description": "What its LLM calls were billed, added to the run's cost; none when it failed, as a failed run tells nothing of what it spent."
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources",
+          "started_at",
+          "finished_at",
+          "outcome"
+        ],
+        "title": "SourceRerun",
+        "description": "A run of a run's failed sources again, which completes that run (`RunSummary.reruns`)."
       },
       "SourceStatus": {
         "properties": {

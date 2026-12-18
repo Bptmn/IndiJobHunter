@@ -194,6 +194,18 @@ Signed in, each card of LinkedIn's search states the offer's work mode, which th
 
 LinkedIn stays read by its own module rather than through a paid Apify actor, surveyed from 2026-11-10 to 23 ($1.68 billed in all): most actors read the guest search and turn the work-mode filter into a word of the query; the one that reads LinkedIn's own work mode passed the filter to LinkedIn's search, which no longer applies it, and charged each copy another keyword or place brought again (55 % of its items); at production's volume it would have cost about $1 a day, more than a run's models, for offers the signed-in search reads for nothing.
 
+### A failed source runs again within its run
+
+*2026-12-18.*
+
+The failed sources of the latest run can run again from the banner and History, and that run's row takes what they found and cost, rather than a row of their own (the author's wish): History stays one line per run, its cost the day's. A source that fails keeps its cursor, so a run of it alone reads the window it missed, from its cursor or, with none, the window counted from the run's start, a week back at most as for any run; the rerun is the run graph over those sources, under the run's id (`RunOptions.rerun_of`), its summary added to the run's (`RunSummary.with_rerun`), the run's start, end and step durations kept, each rerun listed with its own (`reruns`).
+
+- **The latest run that ran only, on the day it ended**: a later run read the source from its cursor, so an older run's window holds nothing left to read; a source switched off since is not read. An offer is dated by the end of the run that found it, which makes it new that day only and starts its archive clock: found by a rerun days later, it would be neither new nor, past the archive's delay, in the inbox at all. After that day, the next run reads the failed source from its cursor, so a rerun would only bring its offers sooner; a date of its own on each offer was set aside, a migration for that.
+- **No migration**: what the rerun adds goes into the summary's JSON, as fields with their defaults (`reruns`, `lookback_days`), and the row's columns keep their meaning.
+- **Not taken up after a restart**: the row stays `completed` while the rerun goes, so a restart cannot mistake it for a whole run to take up, which would read every source again; cut short, the rerun adds only an entry and what it spent, and its sources are offered again. Taking it up would need its sources on the row, a migration, for a run of a few minutes that merges wait for anyway.
+- **Its own trace**: the run's trace has the run's id, as a resumed part has a trace of its own; an offer's link searches the project for a run with more than one trace.
+- **Set aside**: a row of its own, linked to the run (`retry_of`), merged into one line when read: a migration, and a database saying something else than the interface; and a row of its own shown under the run, the fallback asked for only if the run's row could not take it.
+
 ### The collection window
 
 *2026-10-21, last changed 2026-11-30.*

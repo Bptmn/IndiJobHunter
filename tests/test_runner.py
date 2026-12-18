@@ -240,7 +240,11 @@ def test_the_graph_runs_under_the_run_trace_with_bounded_concurrency() -> None:
     assert build_run_config() == {"run_name": "run_graph", "max_concurrency": MAX_CONCURRENCY}
 
 
-def _traced_run(profile: Profile, **kwargs: Any) -> tuple[str, list[str | None], MagicMock]:
+def _traced_run(
+    profile: Profile,
+    options: RunOptions = RunOptions(),  # noqa: B008
+    **kwargs: Any,
+) -> tuple[str, list[str | None], MagicMock]:
     """Run once traced into a fake LangSmith client; the run id, the span each LLM call ran in,
     and the client."""
     llm = realistic_llm(profile)
@@ -255,7 +259,7 @@ def _traced_run(profile: Profile, **kwargs: Any) -> tuple[str, list[str | None],
         llm.handlers[step] = answer_and_record
     client = MagicMock(spec=Client)
     with tracing_context(enabled=True, client=client):
-        run_id = _run(profile, llm=llm, **kwargs).run_id
+        run_id = _run(profile, options, llm=llm, **kwargs).run_id
     return run_id, spans_seen_by_llm, client
 
 
@@ -881,3 +885,22 @@ def test_two_profile_keys_never_share_offers(profile: Profile) -> None:
     assert run_for("bob") == 1  # another profile, its own memory: the offer is new to it
     assert run_for("alice") == 0  # already seen by this memory
     assert store.search(("example", "seen_offers")) == []
+
+
+def test_a_rerun_goes_in_a_trace_of_its_own_under_the_run_s_id(profile: Profile) -> None:
+    """The run it completes has the trace of its id: a rerun's trace is one of its own, which
+    names that run in its metadata, as a run taken up after a restart does."""
+    first = _run(profile)
+    stored = first.model_copy(update={"failed_sources": ["free_work"]})
+    options = RunOptions(only_sources=["free_work"], rerun_of=stored)
+    run_id, _, client = _traced_run(profile, options=options)
+    assert run_id == first.run_id
+    roots = [
+        call.kwargs
+        for call in client.method_calls
+        if call[0] == "create_run" and call.kwargs.get("parent_run_id") is None
+    ]
+    (root,) = roots
+    assert str(root["id"]) != first.run_id
+    assert root["extra"]["metadata"]["run_id"] == first.run_id
+    assert root["extra"]["metadata"]["rerun"] is True

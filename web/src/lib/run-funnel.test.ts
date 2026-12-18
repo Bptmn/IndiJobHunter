@@ -25,6 +25,7 @@ const summary = {
   failed_sources: [],
   cost_by_step: {},
   total_cost_usd: 0.25,
+  lookback_days: 1,
   triage_learning: { outcome: "too_few", decisions: 0, patterns: 0 },
 } satisfies Schemas["RunSummary"];
 
