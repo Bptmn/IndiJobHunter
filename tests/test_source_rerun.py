@@ -168,7 +168,9 @@ def test_a_rerun_completes_the_run_under_its_id(profile: Profile, settings: Sett
         "free_work", [fw_item("101", "Ingénieur IA Agents", "ACME", AGENTS_SLUG, 30)]
     )
     down = FakeSource("other_source", error=SourceError(SourceErrorKind.ACCESS_DENIED, "refused"))
-    first = run_context(profile, settings, {"free_work": free_work, "other_source": down})
+    first = run_context(
+        profile, settings, {"free_work": free_work, "other_source": down}, lookback_days=2
+    )
     run(graph, first)
     first_summary = run_summary(emitted_events(first))
     assert first_summary.failed_sources == ["other_source"]
@@ -209,6 +211,9 @@ def test_a_rerun_completes_the_run_under_its_id(profile: Profile, settings: Sett
     assert entry.outcome == "completed"
     assert entry.started_at == STARTED_AT + timedelta(hours=1)
     assert Memory(store, PROFILE_KEY).get_cursor("other_source") == cursor
+    # With nothing read yet, the source reads the window the run would have read, counted from
+    # the run's start, not the rerun's.
+    assert back.fetch_calls == [STARTED_AT - timedelta(days=2)]
 
 
 def test_a_rerun_takes_the_run_s_id_and_how_far_back_it_read() -> None:

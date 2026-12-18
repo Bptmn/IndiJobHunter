@@ -4794,6 +4794,7 @@
             "enum": [
               "completed",
               "stopped",
+              "interrupted",
               "failed"
             ],
             "title": "Outcome"

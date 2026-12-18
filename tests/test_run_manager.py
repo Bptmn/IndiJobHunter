@@ -700,7 +700,7 @@ def test_a_stopped_rerun_adds_what_it_spent_and_leaves_the_run_completed(
     assert written.failed_sources == ["upwork"]
 
 
-def test_a_rerun_paused_for_a_restart_is_not_taken_up_and_changes_nothing(
+def test_a_rerun_paused_for_a_restart_is_not_taken_up_and_adds_what_it_spent(
     runs: GatedRuns,
 ) -> None:
     first = _ended_with_failures()
@@ -709,8 +709,43 @@ def test_a_rerun_paused_for_a_restart_is_not_taken_up_and_changes_nothing(
     manager.start_run(_parameters("alice"), _rerun_of(first), [sink])
     assert manager.pause_runs_for_restart(wait_seconds=WAIT) == [first.run_id]
     (status,) = manager.runs()
-    assert (status.state, status.summary) == ("completed", first)
-    assert (sink.running, sink.reruns_ended, sink.stopped, sink.failed) == ([], [], [], [])
+    assert status.state == "completed"
+    (_, written) = sink.reruns_ended[0]
+    assert written == status.summary
+    assert [(e.outcome, e.cost_usd) for e in written.reruns] == [("interrupted", 0.1)]
+    assert written.total_cost_usd == pytest.approx(0.15)
+    assert written.failed_sources == ["upwork"]  # offered again
+    assert (sink.running, sink.stopped, sink.failed) == ([], [], [])
+
+
+def test_a_rerun_read_before_another_rerun_of_the_run_ended_is_refused(
+    runs: GatedRuns,
+) -> None:
+    first = _ended_with_failures()
+    manager = RunManager(runs)
+    manager.start_run(_parameters("alice"), _rerun_of(first), [EndedRuns()])
+    runs.end(first.run_id)
+    _wait_until(lambda: manager.runs()[0].rerun_sources == [])
+    # A second click made from the run as read before the first rerun ended.
+    with pytest.raises(NothingToRunAgainError):
+        manager.start_run(_parameters("alice"), _rerun_of(first), [EndedRuns()])
+    assert runs.started == [first.run_id]
+
+
+def test_a_rerun_refused_before_its_graph_gives_the_run_its_record_back(
+    runs: GatedRuns,
+) -> None:
+    manager = RunManager(runs)
+    ended = manager.start_run(_parameters("alice"), RunOptions())
+    runs.end(ended.run_id)
+    _wait_until(lambda: manager.runs()[0].state == "failed")
+    stored = manager.runs()[0].summary
+    first = _ended_with_failures(ended.run_id)
+    runs.fail_before_graph.add("bob")
+    with pytest.raises(ConfigError):
+        manager.start_run(_parameters("bob"), _rerun_of(first), [EndedRuns()])
+    (status,) = manager.runs()
+    assert (status.run_id, status.state, status.summary) == (ended.run_id, "failed", stored)
 
 
 def test_only_the_latest_run_that_ran_offers_its_failed_sources_still_switched_on() -> None:

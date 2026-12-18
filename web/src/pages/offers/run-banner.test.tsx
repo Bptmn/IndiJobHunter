@@ -312,7 +312,7 @@ describe("the run banner", () => {
         reruns: [{ sources: ["codeur"], started_at: now, finished_at: now, outcome: "completed", failed_sources: [], new_offers: 3, qualified: 1, cost_usd: 0.01 }],
       },
     });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("codeur run again at"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("codeur run again today at"));
     expect(screen.getByRole("status").textContent).toContain("3 new offers, 1 qualified");
   });
 });

@@ -173,7 +173,7 @@ describe("the run history", () => {
 
     fireEvent.click(within(row).getByRole("button", { name: text.details }));
     expect(within(row).getByText(text.reruns)).toBeTruthy();
-    expect(within(row).getByText(/source-b failed again at/)).toBeTruthy();
+    expect(within(row).getByText(/source-b failed again 3 Nov at/)).toBeTruthy();
   });
 
   it("says which failed sources run again while they go, and offers no button", async () => {

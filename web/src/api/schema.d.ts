@@ -1895,7 +1895,7 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "completed" | "stopped" | "failed";
+            outcome: "completed" | "stopped" | "interrupted" | "failed";
             /**
              * Failed Sources
              * @description Those of its sources that failed again.

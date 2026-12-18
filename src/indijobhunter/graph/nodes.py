@@ -213,13 +213,15 @@ def plan_collection(state: RunState, runtime: Runtime[RunContext]) -> RunState: 
     when the run's keywords differ from those it last read it with, as offers matching only a new
     keyword may predate its cursor. No source reads further back than `MAX_LOOKBACK_DAYS`, even
     from a cursor left by a run weeks ago: a run after a long pause costs at most a first run of
-    that many days.
+    that many days. A run of an ended run's failed sources again counts the lookback window from
+    that run's start, so a source with nothing read yet reads what that run would have read.
     """
     runtime.context.raise_if_stopped_or_paused()
     ctx = runtime.context
     memory = _memory_of_run(runtime)
     fingerprint = ctx.profile.fingerprint()
-    lookback_since = ctx.started_at - timedelta(days=ctx.lookback_days)
+    window_ends = ctx.rerun_of.started_at if ctx.rerun_of is not None else ctx.started_at
+    lookback_since = window_ends - timedelta(days=ctx.lookback_days)
     oldest_since = ctx.started_at - timedelta(days=MAX_LOOKBACK_DAYS)
     plan: dict[str, datetime] = {}
     for name in sorted(ctx.sources):

@@ -299,15 +299,17 @@ export const messages = {
     // Reading again the failed sources of the latest run, whose figures it then completes.
     rerun: (names: string) => `Run ${names} again`,
     rerunning: (names: string) => `Running ${names} again…`,
-    // How the latest run of the failed sources again ended, after its time.
+    // How the latest run of the failed sources again ended, after when it ended ("today at 10:12").
     rerunEnded: {
-      completed: (names: string, time: string, found: number, qualified: number) =>
+      when: (day: string, time: string) => `${day} at ${time}`,
+      completed: (names: string, when: string, found: number, qualified: number) =>
         found === 0
-          ? `${names} run again at ${time}: no new offer`
-          : `${names} run again at ${time}: ${found} new ${found === 1 ? "offer" : "offers"}, ${qualified} qualified`,
-      failedAgain: (names: string, time: string) => `${names} failed again at ${time}`,
-      stopped: (names: string, time: string) => `You stopped running ${names} again at ${time}`,
-      failed: (names: string, time: string) => `Running ${names} again stopped on an error at ${time}`,
+          ? `${names} run again ${when}: no new offer`
+          : `${names} run again ${when}: ${found} new ${found === 1 ? "offer" : "offers"}, ${qualified} qualified`,
+      failedAgain: (names: string, when: string) => `${names} failed again ${when}`,
+      stopped: (names: string, when: string) => `You stopped running ${names} again ${when}`,
+      interrupted: (names: string, when: string) => `A restart cut running ${names} again short ${when}`,
+      failed: (names: string, when: string) => `Running ${names} again stopped on an error ${when}`,
     },
     // The step running now, by the name of its graph node (docs/run-graph.md).
     stages: {

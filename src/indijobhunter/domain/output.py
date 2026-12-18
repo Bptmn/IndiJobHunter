@@ -164,7 +164,7 @@ class TriageLearning(BaseModel):
 
 # How a run of a run's failed sources ended: it completed (its sources read, failed again or
 # not), its user stopped it, or it failed on an unexpected error.
-RerunOutcome = Literal["completed", "stopped", "failed"]
+RerunOutcome = Literal["completed", "stopped", "interrupted", "failed"]
 
 
 def _added(left: dict[str, int], right: dict[str, int]) -> dict[str, int]:
@@ -307,12 +307,13 @@ class RunSummary(BaseModel):
         sources: list[str],
         started_at: AwareDatetime,
         finished_at: AwareDatetime,
-        outcome: Literal["stopped", "failed"],
+        outcome: Literal["stopped", "interrupted", "failed"],
         cost_usd: float | None,
     ) -> "RunSummary":
-        """This run with a rerun of `sources` that did not complete: its user stopped it, whose
-        LLM calls' cost is added to the run's, or it failed. Its sources stay failed; what it
-        committed is nothing (a run commits at its end)."""
+        """This run with a rerun of `sources` that did not complete: its user stopped it, or a
+        restart of the API interrupted it, whose LLM calls' cost is added to the run's, or it
+        failed. Its sources stay failed; what it committed is nothing (a run commits at its
+        end)."""
         entry = SourceRerun(
             sources=sorted(sources),
             started_at=started_at,

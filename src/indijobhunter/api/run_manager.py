@@ -212,6 +212,13 @@ class NothingToRunAgainError(RunnerError):
         )
 
 
+def _ran_again_since(known: "RunRecord | None", read: RunSummary) -> bool:
+    """Whether this process ended a rerun of the run after `read`, the run's summary as a caller
+    read it: its record then holds more reruns than that summary."""
+    summary = known.summary if known is not None else None
+    return summary is not None and len(summary.reruns) > len(read.reruns)
+
+
 def sources_to_run_again(
     state: StoredRunState, summary: RunSummary | None, switched_on: list[str]
 ) -> list[str]:
@@ -535,6 +542,11 @@ class RunManager:
                 raise ApiRestartingError()
             if self._active is not None:
                 raise RunAlreadyActiveError(self._active.run_id)
+            replaced = self._runs.get(run_id)
+            if options.rerun_of is not None and _ran_again_since(replaced, options.rerun_of):
+                # Another rerun of the run ended since the caller read it: this one would write
+                # the run over what that one added.
+                raise NothingToRunAgainError()
             self._active = record
             self._runs[run_id] = record
             self._drop_oldest_finished_runs()
@@ -549,7 +561,11 @@ class RunManager:
         record.announced.wait()
         if not record.graph_started and record.error is not None:
             with self._lock:
-                self._runs.pop(run_id, None)
+                # A rerun refused gives the run it stood for its own record back.
+                if replaced is not None:
+                    self._runs[run_id] = replaced
+                else:
+                    self._runs.pop(run_id, None)
             raise record.error
         return record.status()
 
@@ -600,23 +616,30 @@ class RunManager:
             elif not _is_expected(exc):
                 logger.exception("run %s failed", record.run_id)
         finally:
+            # A rerun that did not complete writes how it ended before it frees the place, so the
+            # next rerun of the same run reads the run with it.
+            completed = self._end_of_rerun(record, error) if result is None else None
+            if record.rerun_of is not None:
+                # Known before the place is free, for the next rerun to see it ran
+                # (`_ran_again_since`).
+                record.summary = result.summary if result is not None else completed
             # Free the place before marking the run finished, so that a client told the run is
             # over can start the next one at once.
             with self._lock:
                 if self._active is record:
                     self._active = None
-            completed = self._end_of_rerun(record, error) if result is None else None
             record.finish(result, error, completed)
             took = (record.finished_at or record.graph_started_at) - record.graph_started_at
             if result is not None:
-                record.log.run_completed(result.summary, took)
+                record.log.run_completed(result.summary, took, rerun=record.rerun_of is not None)
             elif isinstance(error, RunStoppedError):
                 record.log.run_stopped(error.cost_usd, took)
                 if record.rerun_of is None:
                     self._record_stop(record, error.cost_usd)
             elif isinstance(error, RunPausedError):
-                # Its row stays running: the next start of the API takes it up.
-                record.log.run_paused(error.cost_usd, took)
+                # Its row stays running: the next start of the API takes it up; a rerun's stays
+                # the run it completes, ended.
+                record.log.run_paused(error.cost_usd, took, taken_up=record.rerun_of is None)
             elif isinstance(error, RunNotResumableError):
                 # The process it comes from ended it and wrote how: nothing to add, and the
                 # banner reads that row rather than this record.
@@ -632,19 +655,21 @@ class RunManager:
 
     def _end_of_rerun(self, record: RunRecord, error: BaseException | None) -> RunSummary | None:
         """For a rerun that did not complete once its graph started, the run it completes with
-        how it ended, written to its row: stopped, with what it spent, or failed. A rerun refused
-        before its graph, or paused by a restart, adds nothing: the run stays as it was."""
+        how it ended, written to its row: stopped by its user or interrupted by a restart, with
+        what it spent, or failed. A rerun refused before its graph adds nothing. One interrupted
+        is never taken up: its sources stay failed, offered again."""
         if record.rerun_of is None or not record.graph_started or error is None:
             return None
-        if isinstance(error, RunPausedError | RunNotResumableError):
+        if isinstance(error, RunNotResumableError):
             return record.rerun_of
-        stopped = isinstance(error, RunStoppedError)
+        outcome: Literal["stopped", "interrupted", "failed"] = "failed"
+        cost_usd: float | None = None
+        if isinstance(error, RunStoppedError):
+            outcome, cost_usd = "stopped", error.cost_usd
+        elif isinstance(error, RunPausedError):
+            outcome, cost_usd = "interrupted", error.cost_usd
         summary = record.rerun_of.with_rerun_ended(
-            record.rerun_sources,
-            record.graph_started_at,
-            datetime.now(UTC),
-            "stopped" if stopped else "failed",
-            error.cost_usd if isinstance(error, RunStoppedError) else None,
+            record.rerun_sources, record.graph_started_at, datetime.now(UTC), outcome, cost_usd
         )
         self._record(
             record, "rerun's end", lambda sink: sink.record_rerun_ended(record.run_id, summary)
