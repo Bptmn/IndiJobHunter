@@ -36,6 +36,7 @@ const completedRun = {
     failed_sources: [],
     cost_by_step: {},
     total_cost_usd: 0.25,
+    lookback_days: 1,
     triage_learning: { outcome: "learned", decisions: 24, patterns: 6 },
     average_score: 61.5,
   },

@@ -124,6 +124,10 @@ class RunOptions:
     # changed meanwhile).
     resume: bool = False
     started_at: datetime | None = None
+    # Read again `only_sources`, some of the failed sources of the ended run this summary is
+    # of, under its id: the run completes it (`RunSummary.with_rerun`), reading back as far as
+    # it did. Its trace is one of its own, and so is its start.
+    rerun_of: RunSummary | None = None
 
     def __post_init__(self) -> None:
         if self.limit is not None:
@@ -132,6 +136,13 @@ class RunOptions:
             if self.run_id is None or self.started_at is None:
                 raise ValueError("a run taken up again keeps its id and its start")
             self.memory_in_database = True
+        if self.rerun_of is not None:
+            if self.resume or self.dry_run or not self.only_sources:
+                raise ValueError("a rerun reads some failed sources again, for good, at once")
+            if self.run_id not in (None, self.rerun_of.run_id):
+                raise ValueError("a rerun keeps the id of the run it completes")
+            self.run_id = self.rerun_of.run_id
+            self.lookback_days = self.rerun_of.lookback_days
 
 
 class _GuardedSink:
@@ -553,6 +564,7 @@ def run_watch_pass_with_parameters(
             limit=options.limit,
             only_sources=options.only_sources,
             resumed=options.resume,
+            rerun=options.rerun_of is not None,
         )
         paused = False
         try:
@@ -574,6 +586,7 @@ def run_watch_pass_with_parameters(
                     dry_run=options.dry_run,
                     limit=options.limit,
                     lookback_days=options.lookback_days,
+                    rerun_of=options.rerun_of,
                     recent_triage=parameters.recent_triage,
                     stop_requested=stop_requested,
                     pause_requested=pause_requested,

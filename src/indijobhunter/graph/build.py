@@ -287,6 +287,7 @@ def start_run_trace(
     limit: int | None = None,
     only_sources: list[str] | None = None,
     resumed: bool = False,
+    rerun: bool = False,
 ) -> trace:
     """The LangSmith trace of one run, which holds the whole run: its graph, each source, each
     offer's stages and their LLM calls. LangSmith counts its quota in traces, so a run is one.
@@ -294,7 +295,8 @@ def start_run_trace(
     The run id is the trace's id and the trace's start is the run's (`started_at`), so a run
     finds its trace, and the run's options are its metadata. A run taken up after a restart
     (`resumed`) goes on in a trace of its own, with the run id in its metadata: the first one
-    ended when the run paused, and LangSmith takes a trace's start from its first write.
+    ended when the run paused, and LangSmith takes a trace's start from its first write. So does a
+    run of an ended run's failed sources again (`rerun`), under that run's id.
     Untraced (tracing off), it is a context with no current span, so nothing inside it is traced
     either.
     """
@@ -309,13 +311,15 @@ def start_run_trace(
         metadata["only_sources"] = ",".join(only_sources)
     if resumed:
         metadata["resumed"] = True
+    if rerun:
+        metadata["rerun"] = True
     # A client the caller set in the tracing context (the tests') is kept; untraced, none is built.
     keep_context = get_tracing_context()["client"] is not None or not tracing_is_enabled()
     client = None if keep_context else _client_recording_lengths()
     return trace(
         name=RUN_NAME,
         run_type="chain",
-        run_id=uuid7() if resumed else UUID(run_id),
+        run_id=uuid7() if resumed or rerun else UUID(run_id),
         inputs={"search_keywords": search_keywords, "sources": sorted(source_names)},
         tags=["indijobhunter", f"profile:{profile_key}"],
         metadata=metadata,

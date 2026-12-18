@@ -28,8 +28,10 @@ from indijobhunter.api.models import (
     Responses,
 )
 from indijobhunter.api.offer_deletion import StoredOffers, delete_offers, read_stored_offers
+from indijobhunter.api.run_manager import mark_sources_to_run_again
 from indijobhunter.api.services import Parameters, Services, refuse_on_a_demo
 from indijobhunter.api.trace_links import offer_trace_url
+from indijobhunter.config.settings import available_sources
 from indijobhunter.domain.items import RemotePolicy
 from indijobhunter.domain.triage import DismissalReason
 from indijobhunter.reporting.inbox import (
@@ -355,8 +357,15 @@ def delete_stored(
 @router.get("/run-history", response_model=list[RunHistoryEntry], responses=INVALID)
 def list_run_history(
     inbox: InboxStore,
+    parameters: Parameters,
+    services: Services,
     limit: Annotated[int, Query(ge=1, le=MAX_HISTORY_RUNS)] = 30,
 ) -> list[RunHistoryEntry]:
     """The runs, newest first: trigger, outcome, totals and the average score of the
-    offers each one qualified."""
-    return inbox.list_run_history(limit)
+    offers each one qualified; the latest run that ran, once completed and while no run goes,
+    with the failed sources it offers to run again."""
+    return mark_sources_to_run_again(
+        inbox.list_run_history(limit),
+        available_sources(parameters.load_settings()),
+        run_going=services.runs.is_run_going(),
+    )

@@ -534,6 +534,19 @@ class StoredRun(BaseModel):
     error: str | None = None
 
 
+def _stored_run(row: tuple[Any, ...]) -> StoredRun:
+    """A run read back from `run_id, state, started_at, finished_at, summary, error`."""
+    run_id, state, started_at, finished_at, summary, error = row
+    return StoredRun(
+        run_id=str(run_id),
+        state=state,
+        started_at=started_at,
+        finished_at=finished_at,
+        summary=RunSummary.model_validate(summary) if summary is not None else None,
+        error=error,
+    )
+
+
 class RunHistoryEntry(BaseModel):
     """One run as the history lists it: how it started and ended, and its totals, with the average
     score of the offers it qualified, which its summary kept when it ended."""
@@ -548,6 +561,11 @@ class RunHistoryEntry(BaseModel):
     cost_usd: float | None = Field(
         description="What a stopped run cost before it stopped; a completed run's cost is in "
         "its summary."
+    )
+    sources_to_run_again: list[str] = Field(
+        default=[],
+        description="The failed sources a run of them again would read: offered on the latest "
+        "run that ran, once it completed (`POST /runs/{run_id}/rerun`).",
     )
 
 
@@ -777,11 +795,13 @@ class PostgresInbox:
     def run_started_at(self, run_id: str) -> datetime | None:
         """When the run `run_id` started (its LangSmith trace's start); None for a run
         that does not exist, and for one a restart took up, whose second part has a trace
-        of its own (the link then searches the project for the offer)."""
+        of its own (the link then searches the project for the offer), or whose failed sources
+        ran again, each time in a trace of its own too."""
         rows = self._rows(
             """
             select started_at from app.runs
             where run_id = %(run)s and resumes = 0
+              and coalesce(jsonb_array_length(summary -> 'reruns'), 0) = 0
             """,
             {"run": run_id},
         )
@@ -800,17 +820,22 @@ class PostgresInbox:
             """,
             {},
         )
-        if not rows:
-            return None
-        run_id, state, started_at, finished_at, summary, error = rows[0]
-        return StoredRun(
-            run_id=str(run_id),
-            state=state,
-            started_at=started_at,
-            finished_at=finished_at,
-            summary=RunSummary.model_validate(summary) if summary is not None else None,
-            error=error,
+        return _stored_run(rows[0]) if rows else None
+
+    def latest_ran_run(self) -> StoredRun | None:
+        """The latest run that started, a skipped day aside: the one whose failed sources may run
+        again, as no run read them since (`POST /runs/{run_id}/rerun`); None before the first."""
+        rows = self._rows(
+            """
+            select run_id, state, started_at, finished_at, summary, error
+            from app.runs
+            where state <> 'skipped'
+            order by started_at desc
+            limit 1
+            """,
+            {},
         )
+        return _stored_run(rows[0]) if rows else None
 
     def list_run_history(self, limit: int = 30) -> list[RunHistoryEntry]:
         """The runs, newest first."""

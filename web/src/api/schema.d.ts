@@ -268,6 +268,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{run_id}/rerun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rerun Failed Sources
+         * @description Run again the failed sources of the latest run that ran, those still switched on, under its
+         *     id: the new offers go through every step, and the run's row gets what it found and cost
+         *     (`RunSummary.with_rerun`). Its status is that run's, going while the sources are read. A
+         *     conflict for another run, one with no failed source left, or while a run goes.
+         */
+        post: operations["rerun_failed_sources_runs__run_id__rerun_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/last-run": {
         parameters: {
             query?: never;
@@ -278,7 +301,8 @@ export interface paths {
         /**
          * Read Last Run
          * @description The run going, or else the one with the latest news, among those this process knows and
-         *     the one stored with the latest news (`RunManager.last_run`); none before the first run.
+         *     the one stored with the latest news (`RunManager.last_run`); none before the first run. A
+         *     completed run that is the latest to have run offers its failed sources to run again.
          */
         get: operations["read_last_run_last_run_get"];
         put?: never;
@@ -464,7 +488,8 @@ export interface paths {
         /**
          * List Run History
          * @description The runs, newest first: trigger, outcome, totals and the average score of the
-         *     offers each one qualified.
+         *     offers each one qualified; the latest run that ran, once completed and while no run goes,
+         *     with the failed sources it offers to run again.
          */
         get: operations["list_run_history_run_history_get"];
         put?: never;
@@ -1179,9 +1204,20 @@ export interface components {
              * @default false
              */
             resumed: boolean;
+            /**
+             * Rerun Sources
+             * @default []
+             */
+            rerun_sources: string[];
             summary?: components["schemas"]["RunSummary"] | null;
             /** Error */
             error?: string | null;
+            /**
+             * Sources To Run Again
+             * @description The failed sources a run of them again would read, offered on the latest run that completed while no run goes (`POST /runs/{run_id}/rerun`).
+             * @default []
+             */
+            sources_to_run_again: string[];
         };
         /**
          * LinkedinImport
@@ -1479,6 +1515,12 @@ export interface components {
              * @description What a stopped run cost before it stopped; a completed run's cost is in its summary.
              */
             cost_usd: number | null;
+            /**
+             * Sources To Run Again
+             * @description The failed sources a run of them again would read: offered on the latest run that ran, once it completed (`POST /runs/{run_id}/rerun`).
+             * @default []
+             */
+            sources_to_run_again: string[];
         };
         /**
          * RunStart
@@ -1532,13 +1574,19 @@ export interface components {
              * @default false
              */
             resumed: boolean;
+            /**
+             * Rerun Sources
+             * @description While it goes, the failed sources of an ended run it reads again under that run's id, whose start, end and summary it shows; empty for a run of its own.
+             */
+            rerun_sources?: string[];
             summary?: components["schemas"]["RunSummary"] | null;
             /** Error */
             error?: string | null;
         };
         /**
          * RunSummary
-         * @description Totals of one run: volumes per source and keyword, outcomes, costs, failures.
+         * @description Totals of one run: volumes per source and keyword, outcomes, costs, failures. A run of
+         *     its failed sources again adds its own totals to them (`with_rerun`), under the same run.
          */
         RunSummary: {
             /** Run Id */
@@ -1602,6 +1650,13 @@ export interface components {
             step_seconds?: {
                 [key: string]: number;
             };
+            /**
+             * Lookback Days
+             * @default 1
+             */
+            lookback_days: number;
+            /** Reruns */
+            reruns?: components["schemas"]["SourceRerun"][];
         };
         /**
          * ScoreResult
@@ -1818,6 +1873,49 @@ export interface components {
              * @description What the option changes for the user.
              */
             hint: string;
+        };
+        /**
+         * SourceRerun
+         * @description A run of a run's failed sources again, which completes that run (`RunSummary.reruns`).
+         */
+        SourceRerun: {
+            /** Sources */
+            sources: string[];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "completed" | "stopped" | "failed";
+            /**
+             * Failed Sources
+             * @description Those of its sources that failed again.
+             */
+            failed_sources?: string[];
+            /**
+             * New Offers
+             * @default 0
+             */
+            new_offers: number;
+            /**
+             * Qualified
+             * @default 0
+             */
+            qualified: number;
+            /**
+             * Cost Usd
+             * @description What its LLM calls were billed, added to the run's cost; none when it failed, as a failed run tells nothing of what it spent.
+             */
+            cost_usd?: number | null;
         };
         /**
          * SourceStatus
@@ -2803,6 +2901,55 @@ export interface operations {
                 };
             };
             /** @description The run is already over. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    rerun_failed_sources_runs__run_id__rerun_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStatus"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A run is in progress, or the API is restarting. */
             409: {
                 headers: {
                     [name: string]: unknown;

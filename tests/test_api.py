@@ -38,9 +38,10 @@ from indijobhunter.config.profile import Profile
 from indijobhunter.config.settings import default_settings
 from indijobhunter.domain.items import RawItem, RemotePolicy, SourceFacts
 from indijobhunter.domain.output import OfferEvent, QualifiedOffer, RunSummary
-from indijobhunter.reporting.inbox import StoredRun
+from indijobhunter.reporting.inbox import RunHistoryEntry, StoredRun
 from indijobhunter.runner import run_watch_pass_with_parameters
 from indijobhunter.sources import SOURCE_REGISTRY
+from indijobhunter.sources.base import SourceError, SourceErrorKind
 
 ROOT = Path(__file__).parent.parent
 EXAMPLE_PROFILE = ROOT / "profiles" / "example.profile.yaml"
@@ -819,6 +820,7 @@ def test_openapi_documents_every_route(services: ApiServices) -> None:
         "/onboarding",
         "/runs",
         "/runs/{run_id}/stop",
+        "/runs/{run_id}/rerun",
         "/last-run",
         "/offers",
         "/offers/{offer_id}",
@@ -898,3 +900,135 @@ def test_only_the_latest_runs_are_kept_in_the_process(services: ApiServices) -> 
     second = _finished_run(client)["run_id"]
     assert services.runs.find_run(first) is None
     assert services.runs.find_run(second) is not None
+
+
+# Running a run's failed sources again -------------------------------------------------------
+
+
+class StoredRuns(SimpleNamespace):
+    """The runs stored, as the database keeps them: the latest run and its history."""
+
+    def __init__(self) -> None:
+        super().__init__(stored=None)
+
+    def latest_run(self) -> StoredRun | None:
+        return self.stored
+
+    def latest_ran_run(self) -> StoredRun | None:
+        return self.stored
+
+    def list_run_history(self, limit: int) -> list[Any]:
+        if self.stored is None:
+            return []
+        return [RunHistoryEntry(**self.stored.model_dump(), trigger="manual", cost_usd=None)]
+
+
+def test_a_failed_source_runs_again_and_completes_its_run(
+    store: FileParameterStore, profile: Profile
+) -> None:
+    """Collective fails, Free-Work reads its offers; Collective back, the run of it again reads
+    only it, under the first run's id, and that run's row gets what it found."""
+    free_work = FakeSource("free_work", [_offer("101", "Ingénieur IA Agents", 3)])
+    collective = FakeSource(
+        "collective", error=SourceError(SourceErrorKind.ACCESS_DENIED, "refused")
+    )
+    memory = InMemoryStore()
+
+    def run(parameters: Any, options: Any, **callbacks: Any) -> Any:
+        sources = [
+            source
+            for source in (free_work, collective)
+            if not options.only_sources or source.name in options.only_sources
+        ]
+        return run_watch_pass_with_parameters(
+            parameters,
+            options,
+            llm=realistic_llm(profile),
+            sources=sources,
+            sinks=[],
+            store=memory,
+            **callbacks,
+        )
+
+    stored = StoredRuns()
+    services = _services(store, runs=RunManager(run), inbox=stored)
+    client = _client(services)
+    first = _finished_run(client)
+    assert first["summary"]["failed_sources"] == ["collective"]
+    # The banner and the history offer it once the run is stored as the latest that ran.
+    stored.stored = StoredRun(
+        **{k: first[k] for k in ("run_id", "state", "started_at")},
+        finished_at=first["finished_at"],
+        summary=RunSummary.model_validate(first["summary"]),
+    )
+    assert client.get("/last-run").json()["sources_to_run_again"] == ["collective"]
+    (row,) = client.get("/run-history").json()
+    assert row["sources_to_run_again"] == ["collective"]
+
+    collective.error = None
+    collective.items = [
+        _offer("201", "Développeur LLM", 2).model_copy(update={"source": "collective"})
+    ]
+    free_work.fetch_calls.clear()
+    started = client.post(f"/runs/{first['run_id']}/rerun")
+    assert started.status_code == 202, started.text
+    assert started.json()["run_id"] == first["run_id"]
+    assert started.json()["rerun_sources"] == ["collective"]
+    status = _wait_for_end(client, first["run_id"])
+
+    assert free_work.fetch_calls == []  # only the failed source is read again
+    assert (status["state"], status["started_at"]) == ("completed", first["started_at"])
+    summary = status["summary"]
+    assert summary["failed_sources"] == []
+    assert summary["items_by_source"] == {"free_work": 1, "collective": 1}
+    assert summary["offers_by_status"]["qualified"] == 2
+    (rerun,) = summary["reruns"]
+    assert (rerun["sources"], rerun["outcome"], rerun["qualified"]) == (
+        ["collective"],
+        "completed",
+        1,
+    )
+
+
+def test_a_run_s_failed_sources_run_again_only_when_it_is_the_latest_and_none_goes(
+    store: FileParameterStore, source: BlockingSource, services: ApiServices
+) -> None:
+    stored = StoredRuns()
+    services.inbox = stored  # type: ignore[assignment]
+    client = _client(services)
+    run_id = "019b0000-0000-7000-8000-0000000000a1"
+    assert client.post(f"/runs/{run_id}/rerun").status_code == 409  # no run yet
+    now = datetime.now(UTC)
+    summary = RunSummary.model_validate(
+        {
+            "run_id": run_id,
+            "profile_key": "me",
+            "started_at": now,
+            "finished_at": now,
+            "dry_run": False,
+            "items_by_source": {"collective": 0},
+            "qualified_by_source": {},
+            "search_keywords": [],
+            "keywords_by_source": {},
+            "offers_by_status": {},
+            "merged_count": 0,
+            "already_seen_count": 0,
+            "stopped_by_step": {},
+            "failed_sources": ["collective"],
+            "cost_by_step": {},
+            "total_cost_usd": 0.0,
+            "triage_learning": {"outcome": "too_few", "decisions": 0, "patterns": 0},
+        }
+    )
+    stored.stored = StoredRun(
+        run_id=run_id, state="completed", started_at=now, finished_at=now, summary=summary
+    )
+    assert client.post(f"/runs/{uuid4()}/rerun").status_code == 409  # not the latest
+    # While a run goes, none is offered, and none starts.
+    source.release.clear()
+    going = client.post("/runs", json={}).json()["run_id"]
+    (row,) = client.get("/run-history").json()
+    assert row["sources_to_run_again"] == []
+    assert client.post(f"/runs/{run_id}/rerun").status_code == 409
+    source.release.set()
+    _wait_for_end(client, going)

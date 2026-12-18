@@ -169,6 +169,9 @@ class RunContext:
     # How many days back a source with no cursor, or that reads its window again, reads
     # (`RunOptions.lookback_days`).
     lookback_days: int = DEFAULT_LOOKBACK_DAYS
+    # The summary of the ended run this one completes, reading again its failed sources under
+    # its id (`RunOptions.rerun_of`): `emit_and_commit` adds this run's totals to it.
+    rerun_of: RunSummary | None = None
     # The user's recent triage (`RunParameters.recent_triage`): empty for a CLI run.
     recent_triage: list[TriageDecision] = field(default_factory=list)
     # Set from another thread to stop the run, or to pause it for a restart of its process: each

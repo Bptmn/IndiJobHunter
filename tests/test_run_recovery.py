@@ -60,6 +60,8 @@ class RecordedRuns:
 
     def record_step_seconds(self, run_id: str, step_seconds: dict[str, int]) -> None: ...
 
+    def record_rerun_ended(self, run_id: str, summary: Any) -> None: ...
+
     def record_interrupted_run(self, run_id: str) -> None:
         self.interrupted.append(run_id)
 

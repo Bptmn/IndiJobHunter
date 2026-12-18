@@ -64,8 +64,11 @@ class RunLog:
     def _info(self, message: str) -> None:
         logger.info("run %s: %s", self._run_id, message)
 
-    def run_started(self, resumed: bool = False) -> None:
-        self._info("taken up after a restart" if resumed else "started")
+    def run_started(self, resumed: bool = False, rerun_sources: list[str] | None = None) -> None:
+        if rerun_sources:
+            self._info(f"started again for its failed sources: {', '.join(rerun_sources)}")
+        else:
+            self._info("taken up after a restart" if resumed else "started")
 
     def stage_started(self, node: str, at: datetime) -> None:
         # Every branch of a fan-out reports its start; the step starts with the first one.

@@ -818,6 +818,7 @@ def _build_run_summary(
         cost_by_step=dict(cost_by_step),
         total_cost_usd=sum(cost_by_step.values()),
         triage_learning=state["triage_learning"],
+        lookback_days=ctx.lookback_days,
     )
 
 
@@ -864,6 +865,10 @@ def emit_and_commit(state: RunState, runtime: Runtime[RunContext]) -> RunState:
     )
     failed_sources = sorted({failure.source for failure in failures})
     summary = _build_run_summary(ctx, state, results, failed_sources)
+    if ctx.rerun_of is not None:
+        # A run of an earlier run's failed sources again completes that run: the outputs keep
+        # one run, its totals with this one's added (`RunSummary.with_rerun`).
+        summary = ctx.rerun_of.with_rerun(summary)
     events.append(
         RunCompletedEvent(
             type="run_completed",
