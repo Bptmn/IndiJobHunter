@@ -38,10 +38,11 @@ const keys = {
  * A tab of the inbox: a status's current offers, or the archived offers of every status, a page at a
  * time (the API sends 50): `fetchNextPage` asks for the next one while the list holds more.
  */
-export function useInbox(tab: InboxTab, filters: InboxFilters) {
+/** The offers of a tab that pass the filters and hold the words of `search` (blank: every one). */
+export function useInbox(tab: InboxTab, filters: InboxFilters, search: string) {
   return useInfiniteQuery({
-    queryKey: [...keys.inbox, tab, filters],
-    // Another status or filter keeps the list and the counts on screen until its own arrive.
+    queryKey: [...keys.inbox, tab, filters, search],
+    // Another status, filter or search keeps the list and the counts on screen until its own arrive.
     placeholderData: keepPreviousData,
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
@@ -58,6 +59,7 @@ export function useInbox(tab: InboxTab, filters: InboxFilters) {
               pay: filters.pay,
               duration: filters.durations,
               source: filters.sources,
+              search: search || undefined,
               offset: pageParam,
             },
           },

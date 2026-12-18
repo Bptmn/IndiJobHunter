@@ -878,7 +878,7 @@
           "inbox"
         ],
         "summary": "List Offers",
-        "description": "The current offers with these tracking statuses that pass the filters, or their archived\nones, best score first, then newest, 50 at a time from `offset` (`INBOX_PAGE_SIZE`), with\nhow many the whole list holds; how many offers each tab holds with the filters applied (each\nstatus's current offers, and the archive); and, for each filter choice, how many offers of\nthe list asked for it would show. An offer left to review and scored below the user's\n`min_score_shown` is hidden, from the counts too.",
+        "description": "The current offers with these tracking statuses that pass the filters and hold the words\nsearched, or their archived ones, best score first, then newest, 50 at a time from `offset`\n(`INBOX_PAGE_SIZE`), with how many the whole list holds; how many offers each tab holds with\nthe filters and the search applied (each status's current offers, and the archive); and, for\neach filter choice, how many offers of the list asked for it would show. An offer left to\nreview and scored below the user's `min_score_shown` is hidden, from the counts too.",
         "operationId": "list_offers_offers_get",
         "parameters": [
           {
@@ -1044,6 +1044,19 @@
               "title": "Source"
             },
             "description": "Only the offers found on one of these sources."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Only the offers holding every word of it, each at the start of a word, case and accents ignored, in their title, company, location, skills or text; blank: every offer.",
+              "default": "",
+              "title": "Search"
+            },
+            "description": "Only the offers holding every word of it, each at the start of a word, case and accents ignored, in their title, company, location, skills or text; blank: every offer."
           },
           {
             "name": "offset",

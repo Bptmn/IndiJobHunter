@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -53,20 +53,36 @@ function detailOf(offerId: string) {
   };
 }
 
-function renderInbox(answer: (request: Request) => Response | Promise<Response> = answerInbox) {
+function renderInbox(answer: (request: Request) => Response | Promise<Response> = answerInbox, entries = ["/offers"]) {
   offers = offers.map((offer) => ({ ...offer, is_new: true }));
   answerApi(answer);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        <MemoryRouter initialEntries={["/offers"]}>
+        <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
           <OffersPage />
+          <Elsewhere />
         </MemoryRouter>
       </TooltipProvider>
     </QueryClientProvider>,
   );
   return client;
+}
+
+/** What the app around the page does: its address, the menu's link to Offers, the browser's back. */
+function Elsewhere() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <p data-testid="address">{`${location.pathname}${location.search}`}</p>
+      <Link to="/offers">Menu offers</Link>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Browser back
+      </button>
+    </>
+  );
 }
 
 /** The fake API's answers: the inbox, each offer, and what the page reads beside them. */
@@ -496,5 +512,148 @@ describe("a fresh start", () => {
     renderInbox(answerFresh(true, { run_id: "r1", state: "running", started_at: published, stage: "qualify_offer", stages: [] }));
     await screen.findByText(messages.run.running);
     expect(screen.queryByRole("region", { name: text.title })).toBeNull();
+  });
+});
+
+describe("the search", () => {
+  // The fake API keeps the offers whose title holds the words searched.
+  function answerSearch(request: Request): Response | Promise<Response> {
+    const url = new URL(request.url);
+    const words = (url.searchParams.get("search") ?? "").toLowerCase();
+    if (url.pathname !== "/offers" || !words) return answerInbox(request);
+    const found = offers.filter((offer) => offer.title.toLowerCase().includes(words));
+    return json({
+      offers: found,
+      total: found.length,
+      counts: { to_review: found.length, interested: 0, applied: 0, dismissed: 0, archived: 0 },
+      filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] },
+    });
+  }
+  const searched = () =>
+    sentRequests.filter((request) => new URL(request.url).pathname === "/offers").map((request) => new URL(request.url).searchParams.get("search"));
+  const text = messages.offers.search;
+
+  it("opens a field under the toolbar, the button green, and the list follows each key", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    const toggle = screen.getByRole("button", { name: text.button });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const field = screen.getByRole("searchbox", { name: text.label });
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute("placeholder")).toBe(text.placeholder(messages.trackingStatus.to_review));
+
+    fireEvent.change(field, { target: { value: "s" } });
+    await waitFor(() => expect(searched()).toContain("s"));
+    fireEvent.change(field, { target: { value: "sec " } });
+    await waitFor(() => expect(searched()).toContain("sec"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /First offer/ })).toBeNull());
+    expect(screen.getByRole("button", { name: /Second offer/ })).toBeTruthy();
+  });
+
+  it("clears its search when the button closes it, so nothing stays hidden out of sight", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    const toggle = screen.getByRole("button", { name: text.button });
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByRole("searchbox", { name: text.label }), { target: { value: "second" } });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /First offer/ })).toBeNull());
+
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+    await screen.findByRole("button", { name: /First offer/ });
+    expect(searched().at(-1)).toBeNull();
+  });
+
+  it("says when nothing matches, with a button that clears the search", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    fireEvent.click(screen.getByRole("button", { name: text.button }));
+    fireEvent.change(screen.getByRole("searchbox", { name: text.label }), { target: { value: "blockchain" } });
+    await screen.findByText(text.empty("blockchain"));
+    // The tab is not "All reviewed": the search found nothing in it.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.pages.offers);
+    // The field's ✕ and the button under the empty list both clear it: the latter has its words.
+    const clearUnder = screen.getAllByRole("button", { name: text.clear }).find((button) => button.textContent === text.clear);
+    fireEvent.click(clearUnder!);
+    await screen.findByRole("button", { name: /First offer/ });
+    expect((screen.getByRole("searchbox", { name: text.label }) as HTMLInputElement).value).toBe("");
+  });
+
+  it("clears on Escape, then closes and gives the focus back to the button", async () => {
+    renderInbox(answerSearch);
+    await screen.findByRole("button", { name: /First offer/ });
+    const toggle = screen.getByRole("button", { name: text.button });
+    fireEvent.click(toggle);
+    const field = screen.getByRole("searchbox", { name: text.label });
+    fireEvent.change(field, { target: { value: "second" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect((field as HTMLInputElement).value).toBe("");
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  const address = () => screen.getByTestId("address").textContent ?? "";
+
+  it("opens with the search of the address, its field open without taking the focus", async () => {
+    renderInbox(answerSearch, ["/offers?search=second"]);
+    await screen.findByRole("button", { name: /Second offer/ });
+    expect(screen.queryByRole("button", { name: /First offer/ })).toBeNull();
+    const field = screen.getByRole("searchbox", { name: text.label }) as HTMLInputElement;
+    expect(field.value).toBe("second");
+    expect(document.activeElement).not.toBe(field);
+    expect(screen.getByRole("button", { name: text.button }).getAttribute("aria-expanded")).toBe("true");
+    expect(searched()).toContain("second");
+  });
+
+  it("keeps its words through a change of tab, and replaces the address's entry at each key", async () => {
+    renderInbox(answerSearch, ["/elsewhere", "/offers"]);
+    await screen.findByRole("button", { name: /First offer/ });
+    fireEvent.click(screen.getByRole("button", { name: text.button }));
+    const field = screen.getByRole("searchbox", { name: text.label });
+    fireEvent.change(field, { target: { value: "s" } });
+    fireEvent.change(field, { target: { value: "se" } });
+    await waitFor(() => expect(address()).toBe("/offers?search=se"));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(messages.trackingStatus.interested) }));
+    await waitFor(() => expect(address()).toBe("/offers?search=se&status=interested"));
+    // Back: past the tab, then straight out of the page, no entry left per key typed.
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+    await waitFor(() => expect(address()).toBe("/offers?search=se"));
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+    await waitFor(() => expect(address()).toBe("/elsewhere"));
+  });
+
+  it("follows the address when it changes elsewhere: the menu's Offers, the browser's back", async () => {
+    renderInbox(answerSearch, ["/offers?search=second", "/offers"]);
+    await screen.findByRole("button", { name: /First offer/ });
+    expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+    const field = (await screen.findByRole("searchbox", { name: text.label })) as HTMLInputElement;
+    expect(field.value).toBe("second");
+    await waitFor(() => expect(screen.queryByRole("button", { name: /First offer/ })).toBeNull());
+
+    fireEvent.click(screen.getByRole("link", { name: "Menu offers" }));
+    await waitFor(() => expect(screen.queryByRole("searchbox", { name: text.label })).toBeNull());
+    await screen.findByRole("button", { name: /First offer/ });
+    expect(searched().at(-1)).toBeNull();
+  });
+
+  it("titles the page with its name when the filters empty the list, not \"All reviewed\"", async () => {
+    renderInbox((request) => {
+      const url = new URL(request.url);
+      if (url.pathname !== "/offers" || !url.searchParams.has("work_mode")) return answerInbox(request);
+      return json({
+        offers: [],
+        total: 0,
+        counts: { to_review: 0, interested: 0, applied: 0, dismissed: 0, archived: 0 },
+        filter_counts: { period: {}, work_mode: {}, country: [], contract: {}, pay: {}, source: [] },
+      });
+    }, ["/offers?mode=hybrid"]);
+    await screen.findByText(messages.offers.emptyFiltered);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(messages.pages.offers);
   });
 });

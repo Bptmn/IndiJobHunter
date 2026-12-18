@@ -76,7 +76,7 @@ The app, from the first sign-in to the daily routine.
 
 3. **The first run.** That step, or "Run now" later, starts a run in the API's process (`POST /runs`, with the days chosen for the first). The banner polls `GET /last-run` every two seconds: the step running now and, under "See live details", the run's funnel, what each step kept or set aside, with each source's share. Each qualified offer reaches the inbox as soon as its way ends; "Stop the run" ends it at its next step, the offers shown staying.
 
-4. **Sorting the inbox.** The Offers page (`GET /offers`) lists the qualified offers above the user's lowest score, set from a button beside the filters on the To review tab, best first, 50 at a time, with a "New" mark and seven filters whose choices show how many offers each would leave. An offer shows its facts, its text, the sites that list it and its score per criterion with the reasons. The user sets its status (`PUT /offers/{offer_id}/tracking`): interested, applied, or dismissed with a reason in one click and an optional note. To apply, they can ask the AI for a draft of their message to the client, from their profile against the offer, kept with it for them to change and copy. Some days after a run found it (15 by default and at most), an offer moves to the Archived tab, except an application, which the user archives by hand.
+4. **Sorting the inbox.** The Offers page (`GET /offers`) lists the qualified offers above the user's lowest score, set from a button beside the filters on the To review tab, best first, 50 at a time, with a "New" mark, seven filters whose choices show how many offers each would leave, and a search by keywords that the list follows at each key. An offer shows its facts, its text, the sites that list it and its score per criterion with the reasons. The user sets its status (`PUT /offers/{offer_id}/tracking`): interested, applied, or dismissed with a reason in one click and an optional note. To apply, they can ask the AI for a draft of their message to the client, from their profile against the offer, kept with it for them to change and copy. Some days after a run found it (15 by default and at most), an offer moves to the Archived tab, except an application, which the user archives by hand.
 
 5. **The next run learns.** It starts by summing up the user's decisions of the last two weeks (`summarize_triage`, [how](#run-graph)), a hint the score reads; the funnel shows what was learned as its first step, live and in History.
 
@@ -203,7 +203,7 @@ The steps pass each offer on as Pydantic models of `domain/`, the common format 
 | Scored | `ScoreResult` | each criterion's rating 0 to 10 with its weight and explanation (work fit 4, skills 2, role and level 2, clarity 1), the 0-100 score weighed in code | `domain/results.py`, `analysis/criteria.py` |
 | Emitted | `QualifiedOffer` (`schema_version` 1.0) | `offer_id` (16 hex characters drawn from its strongest key), `run_id`, every source and its address, the candidate, `status`, `excluded_at`, each step's verdict, `unconfirmed_requirements`, costs | `domain/output.py` |
 | Stored | a row of `app.offers` | the latest `QualifiedOffer` as JSON, `score` and `published_at` for the order, the first and last run, and the user's decision: `tracking_status` (`to_review`, `interested`, `applied`, `dismissed`), its reason and note, `opened_at`, `archived_at` | `database/migrations/0001_schema.sql` |
-| Shown | `InboxOffer` | the facts merged (the extraction's, else the source's), the tracking status, `is_new`, `archived`, what the seven filters read | `reporting/inbox.py` |
+| Shown | `InboxOffer` | the facts merged (the extraction's, else the source's), the tracking status, `is_new`, `archived`, what the seven filters read, and what the search reads (kept, never sent) | `reporting/inbox.py` |
 
 **An example**, synthetic and abridged: a LinkedIn card as collected, then as emitted once qualified.
 
@@ -328,9 +328,9 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **The gates.** Any `401` brings back the sign-in page and clears the cached data (`SignedIn` in `web/src/app.tsx`). Without a profile, `ProfileGate` sends the user to the onboarding, four steps saved as they move on or back, then the first run's; until it ends, `OnboardingGate` opens the step the API keeps in place of any other page.
 - **Offers**, the main screen:
   - run now and the run's live funnel, and the latest run's failed sources run again, which completes that run; the statuses with their counts, then Archived;
-  - seven filters (period, work mode, country, contract, pay, duration, source), each choice with its count, and the order;
+  - seven filters (period, work mode, country, contract, pay, duration, source), each choice with its count, the order, and a search by keywords;
   - the list, 50 at a time, and the selected offer with its score explained, and the draft of an application to it, in a window: the AI writes it on request, the user formats, saves and copies it;
-  - status, filters and offer in the address; on a phone, the list and the offer take the screen in turn.
+  - status, filters, search and offer in the address; on a phone, the list and the offer take the screen in turn.
 - **The other pages**: Profile, Search criteria, Keywords and Sources ([parameters](#parameters)); History, the last 30 runs with their funnel, cost and duration; Settings; then, at the menu's foot, the FAQ (how a run works, what it costs, good practices, where the data goes) and Sign out.
 - **The folders**: `pages/` one per screen, `components/` what several screens share, `hooks/` the screens' behaviour, `lib/` the queries, formatting and session, `messages.ts` every visible text.
 - **Forms save themselves**: a choice at once, a free text with Save and Cancel once changed (`hooks/use-auto-save.ts`).
