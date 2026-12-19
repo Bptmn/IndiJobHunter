@@ -461,7 +461,7 @@ work_mode: {accepted: [full_remote], countries: [FR, "150"], residence_country: 
 
 - Sources as standalone modules, which read what a site shows its visitors; whoever runs the app weighs each site's terms and can switch its source off ([standalone](decisions.md#sources-as-standalone-modules)).
 - A site that refuses other clients read as a browser, by the project's own code (a browser imitated, a proxy) or through a paid scraping service's API ([which sites](decisions.md#which-sites-and-how-they-are-read)).
-- A refused request retried through the operator's proxy, so Upwork is one source wherever the app runs ([proxy](decisions.md#http_proxy-fallback-for-cloudflare-blocked-sources)).
+- A refused request retried through the operator's proxy, so a site that refuses a server's address stays one source wherever the app runs ([proxy](decisions.md#http_proxy-fallback-for-cloudflare-blocked-sources)).
 - LinkedIn signed in whenever the user gives a session ([LinkedIn signed in](decisions.md#linkedin-signed-in-whenever-the-user-gives-a-session)).
 - The collection window ([window](decisions.md#the-collection-window)).
 

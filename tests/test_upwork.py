@@ -348,7 +348,7 @@ def test_an_unreachable_site_is_a_network_error():
 
 
 def test_the_own_client_imitates_a_browser_fingerprint(monkeypatch):
-    """The one thing that gets the site to answer signed out: Safari's TLS and HTTP fingerprint."""
+    """The one thing that gets the site to answer signed out: Chrome's TLS and HTTP fingerprint."""
     built: dict[str, object] = {}
 
     def session(**kwargs):
@@ -357,7 +357,7 @@ def test_the_own_client_imitates_a_browser_fingerprint(monkeypatch):
 
     monkeypatch.setattr("indijobhunter.sources.upwork.curl_requests.Session", session)
     UpworkSource(UpworkOptions(), sleep=lambda _: None)  # no site given: it builds its own
-    assert built.get("impersonate") == "safari"
+    assert built.get("impersonate") == "chrome"
     # The first session reads directly, whatever proxy the environment names.
     assert "proxy" not in built and "proxies" not in built
     assert built.get("trust_env") is False
@@ -724,7 +724,7 @@ def test_the_own_client_uses_the_proxy_from_the_environment(monkeypatch):
     source = UpworkSource(UpworkOptions(), sleep=lambda _: None)
     # The initial session is built without a proxy (direct-first); the proxy is applied only
     # when switch_to_proxy is called on a Cloudflare block.
-    assert built[0].get("impersonate") == "safari"
+    assert built[0].get("impersonate") == "chrome"
     assert source._proxy == "socks5://proxy.test:1080"
 
 

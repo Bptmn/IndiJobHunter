@@ -4,8 +4,9 @@ Upwork is a marketplace of contract work: a client posts a mission and freelance
 offers are freelance gigs, many of them AI and automation work a small studio takes. Signed out,
 the site reads its listings from its own GraphQL search (`visitorJobSearchV1`, posted to
 `/api/graphql/v1?alias=visitorJobSearch`), and refuses a plain client with Cloudflare's check.
-This module therefore carries its own client, which imitates Safari's TLS and HTTP fingerprint
-through `curl_cffi` (`_CurlSite`): the route that passes signed out (measured on 2026-11-12).
+This module therefore carries its own client, which imitates Chrome's TLS and HTTP fingerprint
+through `curl_cffi` (`_CurlSite`): the route that passes signed out (measured on 2026-12-19, from a
+residential address and from a server's).
 
 A search takes free text (`userQuery`), `sort=recency` and pages of 10 to 50 jobs (`paging`), and
 answers each job's full description, its skills, pay, experience level and expected duration: a
@@ -90,9 +91,13 @@ REQUEST_DELAY_SECONDS = 3.0
 # HTTP 429 and 5xx are waited out for 15 seconds, then 45 (measured on 2026-11-12).
 RETRY_WAITS = (15.0, 45.0)
 REQUEST_TIMEOUT_SECONDS = 40.0
-# The fingerprint Safari's and Chrome's pass Cloudflare where an honest client's does not; Safari's
-# passes more reliably, as the projects that read Upwork note (measured on 2026-11-12).
-BROWSER = "safari"
+# The fingerprint that passes Cloudflare where an honest client's does not. Safari's passed from
+# 2026-11-12 and has met Cloudflare's check on every page since 2026-12-18, from both addresses
+# measured; Chrome's passes from a residential address and from a server's own (measured on
+# 2026-12-19, `docs/sources.md`, "The fingerprint, measured"). The alias follows the latest
+# Chrome `curl_cffi` imitates (`docs/decisions.md`, "HTTP_PROXY fallback for Cloudflare-blocked
+# sources").
+BROWSER = "chrome"
 _HIGHLIGHT = re.compile(r"H\^(.*?)\^H", re.DOTALL)
 # The fields the source reads, and only those: the answer is billed by its size.
 SEARCH_QUERY = """
@@ -170,7 +175,7 @@ class _Site(Protocol):
 
 
 class _CurlSite:
-    """Upwork read through `curl_cffi`, imitating Safari's TLS and HTTP fingerprint.
+    """Upwork read through `curl_cffi`, imitating Chrome's TLS and HTTP fingerprint.
 
     Cloudflare refuses a plain client signed out (HTTP 403, or a check, measured on 2026-11-12); a
     real browser's fingerprint passes, so the site answers this session as it answers a visitor.

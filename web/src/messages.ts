@@ -883,7 +883,7 @@ export const messages = {
         list: false,
         answer: [
           "Its site refused the app for a while (too many requests, or an address it blocks), changed its pages so they can no longer be read, or was down. The run goes on with the other sources, and the next run tries this one again. The day of that run, the banner and History also offer to run it again sooner: it reads what it missed, and the run counts what it finds and costs.",
-          "On a server, some sites refuse the address of a data centre: Upwork every time, LinkedIn by slowing it down. A proxy lets them through (below).",
+          "On a server, some sites refuse the address of a data centre, or slow it down, as LinkedIn does. A proxy lets them through (below).",
           "An expired LinkedIn session does not fail the source: LinkedIn is then searched as a visitor, less precisely.",
           "A source in error run after run likely means its site changed: the app's logs say why, and an update of the app mends it.",
         ],
@@ -893,7 +893,7 @@ export const messages = {
         question: "What are the proxy and the LinkedIn session for?",
         list: false,
         answer: [
-          "The proxy: on a server, a site may refuse the requests of the data centre's address. With a proxy of yours (HTTP_PROXY in the app's .env file), a refused request goes out again through it, from another address. A residential proxy that changes its address at each request suits it best. It is paid by the traffic: a site's requests go through it once that site refused the app's address, then for the rest of the run, which on a server is every Upwork request. At home, on a laptop, it is rarely needed.",
+          "The proxy: on a server, a site may refuse the requests of the data centre's address. With a proxy of yours (HTTP_PROXY in the app's .env file), a refused request goes out again through it, from another address. A residential proxy that changes its address at each request suits it best. It is paid by the traffic: a site's requests go through it once that site refused the app's address, then for the rest of the run. At home, on a laptop, it is rarely needed.",
           "The LinkedIn session: with your LinkedIn session in the app's .env file, LinkedIn's search states each offer's work mode, so the offers that do not fit yours are set aside before the AI reads them: more precise results, fewer offers to pay for. Without it, LinkedIn is searched as a visitor. LinkedIn's terms forbid automated collection: give it only if you accept that risk, or switch LinkedIn off in Sources.",
           "Both go in the app's .env file, never in the interface: the documentation says how.",
         ],
