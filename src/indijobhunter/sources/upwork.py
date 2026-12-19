@@ -92,9 +92,11 @@ REQUEST_DELAY_SECONDS = 3.0
 RETRY_WAITS = (15.0, 45.0)
 REQUEST_TIMEOUT_SECONDS = 40.0
 # The fingerprint that passes Cloudflare where an honest client's does not. Safari's passed from
-# 2026-11-12 and has met Cloudflare's check on every page since 2026-12-18, from any address;
-# Chrome's passes from a residential address and from a server's own (measured on 2026-12-19,
-# `docs/sources.md`, "Upwork"). The alias follows the latest Chrome `curl_cffi` imitates.
+# 2026-11-12 and has met Cloudflare's check on every page since 2026-12-18, from both addresses
+# measured; Chrome's passes from a residential address and from a server's own (measured on
+# 2026-12-19, `docs/sources.md`, "The fingerprint, measured"). The alias follows the latest
+# Chrome `curl_cffi` imitates (`docs/decisions.md`, "HTTP_PROXY fallback for Cloudflare-blocked
+# sources").
 BROWSER = "chrome"
 _HIGHLIGHT = re.compile(r"H\^(.*?)\^H", re.DOTALL)
 # The fields the source reads, and only those: the answer is billed by its size.

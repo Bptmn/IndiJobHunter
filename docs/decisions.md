@@ -160,7 +160,7 @@ Each source turns its site into a common format (`SourceFacts`) from the same `S
 
 ### HTTP_PROXY fallback for Cloudflare-blocked sources
 
-*2026-11-25, last changed 2026-11-30.*
+*2026-11-25, last changed 2026-12-19.*
 
 A site may refuse a server's data centre address where a residential one passes, as Cloudflare did for Upwork while the source imitated Safari ([how it works](sources.md#the-contract)).
 
@@ -170,6 +170,8 @@ A site may refuse a server's data centre address where a residential one passes,
 - **A client that switched stays on the proxy** for the rest of its run: going back to the direct address after each proxied request would cost a refused request for each page of a site that refuses the address for good, and Upwork's visitor token is bound to the address that fetched it.
 - **A fresh proxy session when the site refuses the proxy's address**, once per request, for every source (the shared client and Upwork's own): a residential proxy's addresses are shared and some are already flagged. On 2026-11-29 Cloudflare checked Upwork's warm-up page through the proxy too, failing the source for the run, where the same code had read 64 jobs through it the day before, and LinkedIn rate-limited the proxy's address seconds after that morning's switch. A new client opens new connections, which a rotating proxy serves from another address; once per request bounds the cost to one more refused answer, a small one, after which the usual rules apply. Upwork's search, whose token belongs to the refused session, is not sent again but fetches a token on the new one. A sticky session sends the second attempt from the address just refused.
 - **Upwork's refused search is retried once**, as its token is bound to the address that fetched it and a proxy that rotates per request (the default at most providers) refuses the search run from another address than the warm-up page: the retry costs one warm-up page, where giving up loses the source until the operator notices. A sticky session (one address for a set time) makes it rarer, but gives the fresh session above the address just refused.
+
+Upwork's source imitates `curl_cffi`'s `chrome` alias, its latest Chrome, rather than a pinned version (2026-12-19): Cloudflare checks a fingerprint it no longer trusts, as it began to check every Safari one, so the newest browser's is the likeliest to pass, and an update of `curl_cffi` brings it; a pinned one would age until refused. With it, a server's own address is served, so the proxy is a fallback for Upwork too ([measured](sources.md#the-fingerprint-measured)).
 
 One Upwork module, through the proxy once refused, rather than a second module reading the same search through a paid Apify actor for an app on a server: two modules for one site, an Apify account, a bill per job, and one query per collection that lost the site's broadening of a one-term keyword ([the route, measured](sources.md#upwork)). That reading gave up the client's country, spend, payment verification, reviews and the applicant count, which the signed-out search does not serve and no filter read.
 

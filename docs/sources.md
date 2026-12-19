@@ -327,20 +327,20 @@ A marketplace of contract work: a client posts a mission and freelancers apply, 
 
 ### The fingerprint, measured
 
-Safari's fingerprint passed from 2026-11-12. From the daily run of 2026-12-18, Cloudflare checked the warm-up page (HTTP 403, `cf-mitigated: challenge`) directly, through the proxy and through a fresh proxy session, so the source failed at its first request, with the same `curl_cffi` (0.17.0) as the day before, when it read 97 offers. Measured on 2026-12-19 signed out, `curl_cffi` 0.17.0, one warm-up page each, then a search of `python` (10 jobs) when it set the token, 3 seconds apart:
+Safari's fingerprint passed from 2026-11-12. From the daily run of 2026-12-18, Cloudflare checked the warm-up page (HTTP 403, `cf-mitigated: challenge`) directly, through the proxy and through a fresh proxy session, so the source failed at its first request, with the same `curl_cffi` (0.17.0) as the day before, when it read 97 offers. Measured on 2026-12-19 signed out, `curl_cffi` 0.17.0, one warm-up page each, then a search of `python` (10 jobs) when it set the token, 3 seconds apart; "challenged" is Cloudflare's check (HTTP 403, `cf-mitigated: challenge`), no token set:
 
 | Fingerprint (`impersonate`) | Residential address | The server's data centre address, no proxy |
 |---|---|---|
-| `safari`, `safari18_0`, `safari17_0`, `safari_ios` | checked | checked (`safari`) |
-| `edge` | checked | not measured |
-| `firefox` | token and search | checked |
+| `safari`, `safari18_0`, `safari17_0`, `safari_ios` | challenged | challenged (`safari`) |
+| `edge` | challenged | not measured |
+| `firefox` | token and search | challenged |
 | `chrome` (`chrome152`) | token and search | token and search |
 
 From the server's address with `chrome`, one token then 24 searches 3 seconds apart (12 keywords, pages at offsets 0 and 50) all answered HTTP 200 with 50 jobs, none checked. So the source imitates `chrome`, the alias `curl_cffi` points at its latest Chrome, and from that address it needs no proxy while Cloudflare serves it; the proxy fallback stays for a check.
 
 ### Its search, measured
 
-Measured on 2026-11-12 signed out, from a residential address, with `curl_cffi` imitating Safari, on `AI agent` unless said: its own query (`visitorJobSearchV1`), its parameters from the JavaScript bundle of the job search.
+Measured on 2026-11-12 signed out, from a residential address, with `curl_cffi` imitating Safari (not measured again with Chrome's fingerprint, whose answers the source reads the same way), on `AI agent` unless said: its own query (`visitorJobSearchV1`), its parameters from the JavaScript bundle of the job search.
 
 | Parameter | Values | Measured effect |
 |---|---|---|
