@@ -20,9 +20,9 @@ analysis filters on the profile's own terms anyway.
 
 The visitor token the search takes as a bearer is a cookie kept 24 hours, set by any public page
 (`WARM_UP_URL`); its absence, like Cloudflare's check, means the site refused this client. The
-pages are what Cloudflare checks, not the search: a page refused at the machine's address is read
+pages are what Cloudflare checks, not the search: a page blocked at the machine's address is read
 through up to ten proxy sessions, and the searches then leave from the machine's address with the
-token they set, which costs the proxy one page a collection. Pay is
+token it set, so the proxy carries only warm-up pages, one for each session tried. Pay is
 in US dollars (the marketplace's only currency) and becomes `SourceFacts` amounts, an hourly job's
 bounds or a fixed price as its budget, which the filters compare in euros before any LLM step and
 the inbox shows; a weekly retainer, which no field states, goes to `extra["pay_label"]` instead.
@@ -216,8 +216,9 @@ class _CurlSite:
         """Replace the current session with a new one routed through `proxy`.
 
         Called when a request is blocked (Cloudflare's check, HTTP 401 or 403) or refused for
-        now a third time in a row (HTTP 429) and a proxy is available, and once more when the
-        site refuses the proxy's address too. The old session
+        now a third time in a row (HTTP 429) and a proxy is available, and again when the site
+        refuses the proxy's address too: once for a search, up to nine times for the warm-up
+        page (`WARM_UP_PROXY_SESSIONS`). The old session
         is closed, its connections with it, so a rotating proxy serves the new one from another
         address; the new one starts with no cookies, so the visitor token is re-fetched.
         """
@@ -261,8 +262,9 @@ class UpworkSource(BaseSource):
         self._last_request_at: float | None = None  # for the pacing
         self._requests_sent = 0  # in the current collection, for the log of a switch to the proxy
         self._using_proxy = False  # set while the session goes through the proxy
-        # Set once a search is refused at the machine's address: the searches then stay on the
-        # proxy, where the warm-up page alone would otherwise hand them back to that address.
+        # Set once a search is refused at the machine's address, or any request refused there for
+        # now (a rate limit on the address, not a check of its pages): the searches then stay on
+        # the proxy, where a warm-up page blocked alone hands them back to that address.
         self._searches_need_the_proxy = False
 
     def fetch_offers(self, request: SearchRequest) -> FetchResult:
@@ -390,9 +392,10 @@ class UpworkSource(BaseSource):
     def _visitor_token(self) -> str:
         """The token the search takes as a bearer, set by any public page and kept 24 hours.
 
-        A warm-up page refused at the machine's address goes through up to ten proxy sessions;
-        the searches then go back to that address with the token, unless one was refused there,
-        which a token fetched through the proxy still serves (measured on 2026-12-20)."""
+        A warm-up page blocked at the machine's address goes through up to ten proxy sessions;
+        the searches then go back to that address with the token, which a token fetched through
+        the proxy still serves (measured on 2026-12-20), unless the address refused a search or
+        rate-limited a request."""
         if self._token is None:
             self._request("GET", WARM_UP_URL, proxy_sessions=WARM_UP_PROXY_SESSIONS)
             token = self._site.cookies.get(TOKEN_COOKIE)
@@ -478,11 +481,12 @@ class UpworkSource(BaseSource):
                         self._requests_sent,
                         "a new proxy session" if self._using_proxy else "the proxy",
                     )
+                    if token_bound or not blocked:
+                        self._searches_need_the_proxy = True
                     self._site.switch_to_proxy(self._proxy)
                     self._token = None
                     self._using_proxy = True
                     if token_bound:
-                        self._searches_need_the_proxy = True
                         raise SourceError(SourceErrorKind.ACCESS_DENIED, reason)
                     continue
                 if blocked:

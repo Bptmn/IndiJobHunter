@@ -784,6 +784,46 @@ def test_a_search_refused_at_the_machine_s_address_stays_on_the_proxy():
     assert len(proxy_site.switches) == 2
 
 
+def test_a_search_refused_everywhere_is_tried_three_times_at_most():
+    """The move to the proxy does not count against the search's one retry, and happens once:
+    one search at the machine's address, two through the proxy, then the source fails."""
+    direct: list[httpx.Request] = []
+    proxied: list[httpx.Request] = []
+
+    def searches_blocked(seen: list[httpx.Request]):
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return warm_up() if request.method == "GET" else httpx.Response(403)
+
+        return handler
+
+    source, proxy_site = make_source_with_proxy(searches_blocked(direct), searches_blocked(proxied))
+    with pytest.raises(SourceError) as error:
+        fetch(source)
+    assert error.value.kind is SourceErrorKind.ACCESS_DENIED
+    assert sum(1 for request in direct if request.method == "POST") == 1
+    assert sum(1 for request in proxied if request.method == "POST") == 2
+    assert proxy_site.back_to_direct == 0
+
+
+def test_a_warm_up_page_rate_limited_at_the_machine_s_address_keeps_the_searches_on_the_proxy():
+    """Three HTTP 429 in a row are a limit on the address, not a check of its pages: the
+    searches stay on the proxy rather than meet that limit again."""
+    direct: list[httpx.Request] = []
+
+    def rate_limited(request: httpx.Request) -> httpx.Response:
+        direct.append(request)
+        return httpx.Response(429)
+
+    sleeps: list[float] = []
+    proxy_site = _ProxySite(rate_limited, _proxied_search)
+    source = UpworkSource(UpworkOptions(), site=proxy_site, sleep=sleeps.append)
+    source._proxy = "socks5://proxy.test:1080"
+    assert len(fetch(source).items) == len(RESULTS)
+    assert [request.method for request in direct] == ["GET", "GET", "GET"]
+    assert proxy_site.back_to_direct == 0
+
+
 def test_no_proxy_configured_gives_access_denied_on_cloudflare():
     """No proxy set: Cloudflare block raises ACCESS_DENIED normally."""
 
@@ -896,7 +936,7 @@ def test_the_proxy_is_read_from_environment_at_source_construction(monkeypatch):
 
 
 def test_a_refused_search_fetches_a_fresh_token_and_retries_once():
-    """The token is fetched by one request and refused on another (a rotating proxy): the
+    """The token is fetched by one request and refused on another: the
     search fetches a fresh token and retries with it, without opening a new session."""
     requests: list[httpx.Request] = []
 
@@ -944,7 +984,7 @@ def test_a_refused_warm_up_page_is_not_retried():
 
 
 def test_a_search_blocked_directly_is_not_sent_again_with_the_direct_token():
-    """The token is bound to the session that fetched it: after the switch, the search's own
+    """A token another session fetched may be refused: after the switch, the search's own
     retry fetches one through the proxy instead of sending the direct session's, which the
     proxy's address would refuse."""
     proxied_requests: list[httpx.Request] = []
