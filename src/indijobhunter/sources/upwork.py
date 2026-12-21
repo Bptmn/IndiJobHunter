@@ -18,11 +18,9 @@ also takes the site's filters (job type, experience, workload, duration, hourly 
 client hires, contract to hire, category, skills); this source sends none of them, since the
 analysis filters on the profile's own terms anyway.
 
-The visitor token the search takes as a bearer is a cookie kept 24 hours, set by any public page
-(`WARM_UP_URL`); its absence, like Cloudflare's check, means the site refused this client. The
-pages are what Cloudflare checks, not the search: a page blocked at the machine's address is read
-through up to ten proxy sessions, and the searches then leave from the machine's address with the
-token it set, so the proxy carries only warm-up pages, one for each session tried. Pay is
+The visitor token the search takes as a bearer, valid 24 hours, is read once a collection from the
+address the site's own script asks it from (`TOKEN_URL`), with no page loaded: Cloudflare checks
+the site's pages, and let that address answer where it checked every page. Pay is
 in US dollars (the marketplace's only currency) and becomes `SourceFacts` amounts, an hourly job's
 bounds or a fixed price as its budget, which the filters compare in euros before any LLM step and
 the inbox shows; a weekly retainer, which no field states, goes to `extra["pay_label"]` instead.
@@ -83,19 +81,15 @@ DURATIONS = {
 _OFFER_URL = re.compile(r"^https?://(?:www\.)?upwork\.com/.*?~(\d+)(?:[/?#]|$)", re.IGNORECASE)
 SEARCH_URL = f"{SITE}/api/graphql/v1"
 SEARCH_ALIAS = "visitorJobSearch"
-# Any public page sets the visitor token cookie; this one is the search the site's own scraper
-# projects load first (measured on 2026-11-12: HTTP 200, the cookie, no `cf-mitigated`).
-WARM_UP_URL = f"{SITE}/nx/search/talent/?q=design"
-TOKEN_COOKIE = "UniversalSearchNuxt_vt"
-# The proxy sessions the warm-up page may go through, each a new address of a rotating proxy, where
-# any other request has two (the shared rule, `sources/http.py`). Cloudflare checks the site's
-# pages, not its search: on 2026-12-20 it checked every page from a server's address, with every
-# fingerprint, while the search answered there, and a fresh session of a rotating proxy passed
-# the warm-up page 11 times in 34 (`docs/sources.md`, "The fingerprint, measured"). At that rate
-# ten sessions all fail about once in fifty collections, where five failed one live collection.
-WARM_UP_PROXY_SESSIONS = 10
-# Any other request's: the proxy, then one fresh session once the site refuses its address too.
-PROXY_SESSIONS = 2
+# The visitor token's own address: the search's script posts to it when its token cookie is missing
+# and reads `accessToken` and `expiresIn` (86,400 s) from the answer (`visitorGqlTokenUrl` in the
+# page's config, read on 2026-12-21). That day Cloudflare checked every page from a server's address
+# and through a rotating proxy, and let this address answer the server's 38 times in 38 when the
+# request carried `Origin` or `Referer`, 2 times in 5 without (`docs/sources.md`, "The visitor
+# token, measured").
+TOKEN_URL = f"{SITE}/nx/search/api/visitor/gql-token"
+# Where the site's own requests come from, as its script sends them: the token and the search.
+SITE_HEADERS = {"Origin": SITE, "Referer": f"{SITE}/nx/search/jobs/"}
 # The search answers at most 50 jobs a page, 100 pages at most (measured on 2026-11-12).
 JOBS_PER_PAGE = 50
 # One request every 3 seconds: the search is behind Cloudflare, which a burst of requests trips.
@@ -168,16 +162,8 @@ class _Answer(Protocol):
     def json(self) -> Any: ...
 
 
-class _CookieJar(Protocol):
-    def get(self, name: str) -> str | None: ...
-
-
 class _Site(Protocol):
     """The site's HTTP session, as `curl_cffi` and `httpx` both offer it."""
-
-    cookies: _CookieJar
-
-    def get(self, url: str, *, timeout: float) -> _Answer: ...
 
     def post(
         self, url: str, *, json: Any, headers: Mapping[str, str], timeout: float
@@ -194,19 +180,11 @@ class _CurlSite:
 
     The session reads the site directly, whatever proxy the environment names (libcurl would
     read `HTTPS_PROXY` and `ALL_PROXY` on its own); it is recreated through the proxy only when the
-    site refuses it (`switch_to_proxy`), and directly again once the proxy has served the warm-up
-    page alone (`switch_to_direct`).
+    site refuses it (`switch_to_proxy`).
     """
-
-    cookies: _CookieJar
 
     def __init__(self) -> None:
         self._session: Any = curl_requests.Session(impersonate=BROWSER, trust_env=False)
-        self.cookies = self._session.cookies
-
-    def get(self, url: str, *, timeout: float) -> _Answer:
-        answer: _Answer = self._session.get(url, timeout=timeout)
-        return answer
 
     def post(self, url: str, *, json: Any, headers: Mapping[str, str], timeout: float) -> _Answer:
         answer: _Answer = self._session.post(url, json=json, headers=headers, timeout=timeout)
@@ -216,24 +194,15 @@ class _CurlSite:
         """Replace the current session with a new one routed through `proxy`.
 
         Called when a request is blocked (Cloudflare's check, HTTP 401 or 403) or refused for
-        now a third time in a row (HTTP 429) and a proxy is available, and again when the site
-        refuses the proxy's address too: once for a search, up to nine times for the warm-up
-        page (`WARM_UP_PROXY_SESSIONS`). The old session
+        now a third time in a row (HTTP 429) and a proxy is available, and once more when the
+        site refuses the proxy's address too. The old session
         is closed, its connections with it, so a rotating proxy serves the new one from another
-        address; the new one starts with no cookies, so the visitor token is re-fetched.
+        address; the visitor token is fetched again on it.
         """
         self._session.close()
         # `proxy` takes the URL; `proxies` takes a mapping per scheme, and a URL there fails at
         # the first request.
         self._session = curl_requests.Session(impersonate=BROWSER, proxy=proxy, trust_env=False)
-        self.cookies = self._session.cookies
-
-    def switch_to_direct(self) -> None:
-        """Replace the proxied session with a new direct one, once the proxy has served the
-        warm-up page: the searches leave from the machine's address, with the token read."""
-        self._session.close()
-        self._session = curl_requests.Session(impersonate=BROWSER, trust_env=False)
-        self.cookies = self._session.cookies
 
     def close(self) -> None:
         self._session.close()
@@ -261,11 +230,7 @@ class UpworkSource(BaseSource):
         self._pages_read = 0  # in the current collection
         self._last_request_at: float | None = None  # for the pacing
         self._requests_sent = 0  # in the current collection, for the log of a switch to the proxy
-        self._using_proxy = False  # set while the session goes through the proxy
-        # Set once a search is refused at the machine's address, or any request refused there for
-        # now (a rate limit on the address, not a check of its pages): the searches then stay on
-        # the proxy, where a warm-up page blocked alone hands them back to that address.
-        self._searches_need_the_proxy = False
+        self._using_proxy = False  # set once the session switches to the proxy
 
     def fetch_offers(self, request: SearchRequest) -> FetchResult:
         """Read one search per keyword; keep the jobs published since the cursor. A refusal that
@@ -326,33 +291,22 @@ class UpworkSource(BaseSource):
     def _search(self, keyword: str, offset: int) -> tuple[list[dict[str, Any]], int]:
         """One page of the site's search, and the total number of jobs it found.
 
-        The visitor token is fetched by one request, and the search, sent by others, may find
-        it refused (a token read through the proxy served searches from the machine's address on
-        2026-12-20). A refused search fetches a fresh token and retries once, on the session in
-        use: the same one, or the proxy session the refusal opened (`_request`). The refusal that
-        moves the searches from the machine's address to the proxy, once a run, is not counted,
-        so a search refused there still gets its retry through the proxy. A refusal before any
-        token was fetched is the warm-up page's, and propagates.
+        The visitor token is fetched by one request, and the search, sent by others, may find it
+        refused, as a search sent with another session's token may be. A refused search fetches a
+        fresh token and retries once, on the session in use: the same one, or the proxy session
+        the refusal opened (`_request`); a refusal of the token's own request propagates.
         """
-        retries_left = 1
-        while True:
-            token = self._visitor_token()  # a warm-up page that sets no token propagates at once
-            searches_needed_the_proxy = self._searches_need_the_proxy
-            try:
-                return self._search_page(keyword, offset, token)
-            except SourceError as exc:
-                if exc.kind is not SourceErrorKind.ACCESS_DENIED:
-                    raise
-                moved_to_the_proxy = self._searches_need_the_proxy and not searches_needed_the_proxy
-                if not moved_to_the_proxy:
-                    if not retries_left:
-                        raise
-                    retries_left -= 1
-                logger.info(
-                    "upwork: the search was refused (%s), fetching a fresh visitor token",
-                    exc.message,
-                )
-                self._token = None
+        token = self._visitor_token()  # a refused token request propagates at once
+        try:
+            return self._search_page(keyword, offset, token)
+        except SourceError as exc:
+            if exc.kind is not SourceErrorKind.ACCESS_DENIED:
+                raise
+            logger.info(
+                "upwork: the search was refused (%s), fetching a fresh visitor token", exc.message
+            )
+            self._token = None
+            return self._search_page(keyword, offset, self._visitor_token())
 
     def _search_page(
         self, keyword: str, offset: int, token: str
@@ -367,14 +321,12 @@ class UpworkSource(BaseSource):
             }
         }
         answer = self._request(
-            "POST",
             f"{SEARCH_URL}?alias={SEARCH_ALIAS}",
             json={"query": SEARCH_QUERY, "variables": variables},
             headers={
+                **SITE_HEADERS,
                 "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
-                "Origin": SITE,
-                "Referer": f"{SITE}/nx/search/jobs/",
             },
             token_bound=True,
         )
@@ -390,55 +342,37 @@ class UpworkSource(BaseSource):
             ) from exc
 
     def _visitor_token(self) -> str:
-        """The token the search takes as a bearer, set by any public page and kept 24 hours.
-
-        A warm-up page blocked at the machine's address goes through up to ten proxy sessions;
-        the searches then go back to that address with the token, which a token fetched through
-        the proxy still serves (measured on 2026-12-20), unless the address refused a search or
-        rate-limited a request."""
+        """The token the search takes as a bearer, valid 24 hours, asked from its own address
+        with an empty `POST`, as the site's script does when its token cookie is missing."""
         if self._token is None:
-            self._request("GET", WARM_UP_URL, proxy_sessions=WARM_UP_PROXY_SESSIONS)
-            token = self._site.cookies.get(TOKEN_COOKIE)
-            if not token:
+            answer = self._request(
+                TOKEN_URL, headers={**SITE_HEADERS, "Accept": "application/json"}
+            )
+            token = _json_object(answer).get("accessToken")
+            if not isinstance(token, str) or not token:
                 raise SourceError(
-                    SourceErrorKind.ACCESS_DENIED,
-                    f"{WARM_UP_URL} set no visitor token ({TOKEN_COOKIE})",
+                    SourceErrorKind.UNEXPECTED_FORMAT, f"{TOKEN_URL} answered no visitor token"
                 )
             self._token = token
-            if (
-                self._using_proxy
-                and not self._searches_need_the_proxy
-                and hasattr(self._site, "switch_to_direct")
-            ):
-                logger.info(
-                    "upwork: the visitor token was read through the proxy, "
-                    "the searches go from the machine's address"
-                )
-                self._site.switch_to_direct()
-                self._using_proxy = False
         return self._token
 
     def _request(
         self,
-        method: str,
         url: str,
         *,
         json: Any = None,
         headers: Mapping[str, str] | None = None,
         token_bound: bool = False,
-        proxy_sessions: int = PROXY_SESSIONS,
     ) -> _Answer:
-        """One request, paced, retried while the site says "not now", sent again through the
+        """One `POST`, paced, retried while the site says "not now", sent again through the
         proxy when the site refuses the address (at once for a block, at the third HTTP 429 in a
         row for a refusal for now, as every source's: `sources/http.py`), and turned into a
         `SourceError` when it refuses. A `token_bound` request (the search, whose bearer is the
         token of the session that fetched it) is not sent again on a new session, which would
         refuse that token: it fails, and the search's own retry fetches a token on the new
-        session. The request goes through `proxy_sessions` proxy sessions at most, the one in use
-        counted."""
+        session."""
         waits = iter(RETRY_WAITS)
-        # The proxy sessions this request may still open: the one in use counts, when it is one.
-        sessions_left = proxy_sessions - (1 if self._using_proxy else 0)
+        fresh_session_tried = False  # for this request, once it goes through the proxy
         refusals = 0  # the HTTP 429 this request met in a row on the machine's address
         while True:
             # Each request, a retry or a resend through the proxy too, goes only while the run
@@ -446,7 +380,7 @@ class UpworkSource(BaseSource):
             # `_pace` no wait in which to see a stop.
             raise_if_the_run_is_ending()
             self._pace()
-            answer = self._send(method, url, json=json, headers=headers)
+            answer = self._send(url, json=json, headers=headers)
             status = answer.status_code
             blocked = bool(answer.headers.get("cf-mitigated")) or status in {401, 403}
             if not self._using_proxy:
@@ -456,12 +390,12 @@ class UpworkSource(BaseSource):
             # time in a row: the address may be what the site dislikes. Sent again through the
             # proxy, and once more through a fresh proxy session when the site refuses the
             # proxy's address too (new connections, which a rotating proxy serves from another
-            # address), as the shared client does (`sources/http.py`); the warm-up page tries
-            # more sessions (`WARM_UP_PROXY_SESSIONS`). The token is dropped at each new session
-            # and fetched again by the search's retry or the next search, as a search sent with
-            # another session's token may be refused; so the search, bound to its token, waits out
-            # a refusal for now through the proxy rather than paying a new session and a warm-up
-            # page for each, which the warm-up page itself does not. The proxy URL is never logged.
+            # address), as the shared client does (`sources/http.py`). The token is dropped at
+            # each new session and fetched again by the search's retry or the next search, as a
+            # search sent with another session's token may be refused; so the search, bound to its
+            # token, waits out a refusal for now through the proxy rather than paying a new session
+            # and a token request for each, which the token request itself does not. The proxy URL
+            # is never logged.
             if self._using_proxy:
                 refused_for_now = status == 429 and not token_bound
             else:
@@ -473,16 +407,18 @@ class UpworkSource(BaseSource):
                     reason = f"HTTP {status} from {url}"
                 else:
                     reason = f"HTTP {status} from {url}, {refusals} times in a row"
-                if self._proxy and sessions_left > 0 and hasattr(self._site, "switch_to_proxy"):
-                    sessions_left -= 1
+                if (
+                    self._proxy
+                    and not fresh_session_tried
+                    and hasattr(self._site, "switch_to_proxy")
+                ):
+                    fresh_session_tried = self._using_proxy
                     logger.info(
                         "upwork: %s at request %d of the collection, retrying through %s",
                         reason,
                         self._requests_sent,
                         "a new proxy session" if self._using_proxy else "the proxy",
                     )
-                    if token_bound or not blocked:
-                        self._searches_need_the_proxy = True
                     self._site.switch_to_proxy(self._proxy)
                     self._token = None
                     self._using_proxy = True
@@ -507,7 +443,6 @@ class UpworkSource(BaseSource):
 
     def _send(
         self,
-        method: str,
         url: str,
         *,
         json: Any = None,
@@ -515,8 +450,6 @@ class UpworkSource(BaseSource):
     ) -> _Answer:
         self._requests_sent += 1
         try:
-            if method == "GET":
-                return self._site.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
             return self._site.post(
                 url,
                 json=json,

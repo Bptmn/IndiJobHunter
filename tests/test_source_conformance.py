@@ -35,7 +35,7 @@ from indijobhunter.sources.linkedin import (
     LinkedInOptions,
     LinkedInSource,
 )
-from indijobhunter.sources.upwork import TOKEN_COOKIE, UpworkOptions, UpworkSource
+from indijobhunter.sources.upwork import TOKEN_URL, UpworkOptions, UpworkSource
 from indijobhunter.sources.welcome_to_the_jungle import (
     WelcomeToTheJungleOptions,
     WelcomeToTheJungleSource,
@@ -97,9 +97,8 @@ def _himalayas_site(request: httpx.Request) -> httpx.Response:
 
 
 def _upwork_site(request: httpx.Request) -> httpx.Response:
-    if request.url.path.endswith("/search/talent/"):  # the page that sets the visitor token
-        token = f"{TOKEN_COOKIE}=synthetic-token; Path=/"
-        return httpx.Response(200, text="<html></html>", headers={"set-cookie": token})
+    if str(request.url) == TOKEN_URL:  # the address that answers the visitor token
+        return httpx.Response(200, json={"accessToken": "synthetic-token", "expiresIn": 86400})
     return httpx.Response(200, json=json.loads((FIXTURES / "upwork_search.json").read_text()))
 
 

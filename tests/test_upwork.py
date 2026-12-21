@@ -20,8 +20,8 @@ from indijobhunter.sources.upwork import (
     JOBS_PER_PAGE,
     REQUEST_DELAY_SECONDS,
     RETRY_WAITS,
-    TOKEN_COOKIE,
-    WARM_UP_PROXY_SESSIONS,
+    SEARCH_URL,
+    TOKEN_URL,
     UpworkOptions,
     UpworkSource,
     _CurlSite,
@@ -52,11 +52,13 @@ def fetch(source, *, since=EARLY, keywords=("LLM",)):
     return source.fetch_offers(SearchRequest(since=since, keywords=tuple(keywords)))
 
 
-def warm_up(token=TOKEN_COOKIE, value="synthetic-token"):
-    if not token:
-        return httpx.Response(200, text="<html></html>")
-    cookie = f"{token}={value}; Path=/"
-    return httpx.Response(200, text="<html></html>", headers={"set-cookie": cookie})
+def is_token_request(request: httpx.Request) -> bool:
+    return str(request.url) == TOKEN_URL
+
+
+def token_answer(value="synthetic-token"):
+    """The visitor token's own address answering, as the site does: the token and its lifetime."""
+    return httpx.Response(200, json={"accessToken": value, "expiresIn": 86400} if value else {})
 
 
 def payload(results=None, total=None):
@@ -67,17 +69,17 @@ def payload(results=None, total=None):
     return copied
 
 
-def site(requests, search=None, token=TOKEN_COOKIE):
-    """A mocked site: the warm-up page sets the visitor token, then the search answers.
+def site(requests, search=None, token="synthetic-token"):
+    """A mocked site: the token's address answers the visitor token, then the search answers.
 
     `search` receives the number of search requests already served (from 1) and returns the answer.
     """
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        if request.method == "GET":
-            return warm_up(token)
-        served = sum(1 for served_request in requests if served_request.method == "POST")
+        if is_token_request(request):
+            return token_answer(token)
+        served = sum(1 for served_request in requests if not is_token_request(served_request))
         return httpx.Response(200, json=SEARCH) if search is None else search(served)
 
     return handler
@@ -102,8 +104,8 @@ def test_a_stop_ends_the_collection_even_when_each_request_takes_the_whole_pace(
     def handler(request: httpx.Request) -> httpx.Response:
         now[0] += REQUEST_DELAY_SECONDS + 1  # each request outlasts the pace
         requests.append(request)
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         page = [
             result(len(requests) * 100 + i, "2029-12-31T00:00:00.000Z")
             for i in range(JOBS_PER_PAGE)
@@ -121,14 +123,20 @@ def test_a_stop_ends_the_collection_even_when_each_request_takes_the_whole_pace(
     assert len(requests) == 1
 
 
-def test_loads_a_public_page_then_posts_the_search_with_its_token():
+def test_asks_a_visitor_token_then_posts_the_search_with_it():
     requests: list[httpx.Request] = []
     sleeps: list[float] = []
     fetch(make_source(site(requests), sleeps=sleeps))
     assert [(r.method, r.url.path) for r in requests] == [
-        ("GET", "/nx/search/talent/"),
+        ("POST", "/nx/search/api/visitor/gql-token"),
         ("POST", "/api/graphql/v1"),
     ]
+    # The token's request, empty, says where it comes from as the site's own script does:
+    # Cloudflare checked one without `Origin` nor `Referer` 3 times in 5 (2026-12-21).
+    token_request = requests[0]
+    assert token_request.content == b""
+    assert token_request.headers["Origin"] == "https://www.upwork.com"
+    assert token_request.headers["Referer"] == "https://www.upwork.com/nx/search/jobs/"
     # The pacing is measured on the real clock, which the injected `clock` does not replace.
     assert len(sleeps) == 1
     assert 0 < sleeps[0] <= REQUEST_DELAY_SECONDS
@@ -226,7 +234,7 @@ def test_reads_the_pages_the_cap_allows_without_truncating():
         return httpx.Response(200, json=payload(pages.get(served, []), total=500))
 
     result_ = fetch(make_source(site(requests, search), max_pages_per_keyword=2))
-    assert sum(1 for r in requests if r.method == "POST") == 2
+    assert sum(1 for r in requests if not is_token_request(r)) == 2
     assert len(result_.items) == 2
     assert not result_.truncated
     assert result_.new_cursor == datetime(2026, 11, 12, 15, 0, tzinfo=UTC)
@@ -244,7 +252,7 @@ def test_a_page_whose_jobs_are_all_older_ends_the_search():
 
     since = datetime(2026, 11, 12, 12, 0, tzinfo=UTC)
     fetched = fetch(make_source(site(requests, search)), since=since)
-    assert sum(1 for r in requests if r.method == "POST") == 1
+    assert sum(1 for r in requests if not is_token_request(r)) == 1
     assert fetched.items == []  # nothing after the cursor
 
 
@@ -299,10 +307,10 @@ def test_a_refusal_waited_out_loses_nothing():
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         seen.append(request)
-        served = sum(1 for r in seen if r.method == "POST")
+        served = sum(1 for r in seen if not is_token_request(r))
         return httpx.Response(429) if served == 1 else httpx.Response(200, json=SEARCH)
 
     fetched = fetch(make_source(handler, sleeps=sleeps))
@@ -324,14 +332,14 @@ def test_a_refusal_before_any_search_is_a_source_error():
 def test_a_missing_visitor_token_is_a_source_error():
     with pytest.raises(SourceError) as error:
         fetch(make_source(site([], token="")))
-    assert error.value.kind is SourceErrorKind.ACCESS_DENIED
-    assert TOKEN_COOKIE in error.value.message
+    assert error.value.kind is SourceErrorKind.UNEXPECTED_FORMAT
+    assert "visitor token" in error.value.message
 
 
 def test_cloudflares_check_is_a_source_error():
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         return httpx.Response(200, text="<html></html>", headers={"cf-mitigated": "challenge"})
 
     with pytest.raises(SourceError) as error:
@@ -354,7 +362,7 @@ def test_the_own_client_imitates_a_browser_fingerprint(monkeypatch):
 
     def session(**kwargs):
         built.update(kwargs)
-        return httpx.Client(transport=httpx.MockTransport(lambda request: warm_up()))
+        return httpx.Client(transport=httpx.MockTransport(lambda request: token_answer()))
 
     monkeypatch.setattr("indijobhunter.sources.upwork.curl_requests.Session", session)
     UpworkSource(UpworkOptions(), sleep=lambda _: None)  # no site given: it builds its own
@@ -409,24 +417,19 @@ def test_another_address_is_not_an_upwork_job(url):
 
 
 class _ProxySite:
-    """A test double for `_CurlSite` that supports `switch_to_proxy` and `switch_to_direct`.
+    """A test double for `_CurlSite` that supports `switch_to_proxy`.
 
-    It routes requests to httpx handlers: `direct` on a direct session, then one proxied
+    It routes requests to httpx handlers: `direct` before any proxy switch, then one proxied
     session per switch, each answered by the next of `proxied_handler` (a handler, or a list of
-    them, one per session, the last reused). The proxy URL of each switch is recorded, and each
-    return to a direct session counted.
+    them, one per session, the last reused). The proxy URL of each switch is recorded.
     """
 
     def __init__(self, direct_handler, proxied_handler=None):
-        self._direct_handler = direct_handler
         self._direct = httpx.Client(transport=httpx.MockTransport(direct_handler))
-        self._on_proxy = False
-        self.back_to_direct = 0
         self._proxied_handlers = (
             proxied_handler if isinstance(proxied_handler, list) else [proxied_handler]
         )
         self._proxied_client = None
-        self.cookies = self._direct.cookies
         self.switches: list[str] = []
         self.closed_sessions = 0  # the proxied sessions replaced by a new one
 
@@ -444,24 +447,9 @@ class _ProxySite:
         self._proxied_client = (
             httpx.Client(transport=httpx.MockTransport(handler)) if handler else None
         )
-        self.cookies = self._proxied_client.cookies if self._proxied_client else httpx.Cookies()
-        self._on_proxy = True
-
-    def switch_to_direct(self) -> None:
-        self.back_to_direct += 1
-        if self._proxied_client:
-            self._proxied_client.close()
-            self._proxied_client = None
-        self._direct = httpx.Client(transport=httpx.MockTransport(self._direct_handler))
-        self.cookies = self._direct.cookies
-        self._on_proxy = False
-
-    def get(self, url, *, timeout):
-        client = self._proxied_client if self._on_proxy else self._direct
-        return client.get(url, timeout=timeout)
 
     def post(self, url, *, json, headers, timeout):
-        client = self._proxied_client if self._on_proxy else self._direct
+        client = self._proxied_client if self.switches else self._direct
         return client.post(url, json=json, headers=headers, timeout=timeout)
 
     def close(self):
@@ -489,7 +477,7 @@ def test_a_stop_asked_during_a_blocked_request_sends_nothing_through_the_proxy()
 
     def proxied_handler(request: httpx.Request) -> httpx.Response:
         proxied.append(request)
-        return warm_up()
+        return token_answer()
 
     source, _ = make_source_with_proxy(direct_handler, proxied_handler)
     with pytest.raises(CollectionStopped), reading_until_the_run_ends(lambda: stopped[0]):
@@ -503,23 +491,23 @@ def test_no_proxy_fallback_when_direct_succeeds():
     source, proxy_site = make_source_with_proxy(site(requests))
     fetch(source)
     assert proxy_site.switched_to is None
-    assert len([r for r in requests if r.method == "POST"]) == 1
+    assert len([r for r in requests if not is_token_request(r)]) == 1
 
 
 def test_proxy_fallback_on_cloudflare_check():
-    """The direct warm-up is blocked by Cloudflare: the source retries through the proxy."""
+    """The direct token request is blocked by Cloudflare: the source retries through the proxy."""
     direct_requests: list = []
     proxied_requests: list = []
 
     def direct_handler(request: httpx.Request) -> httpx.Response:
         direct_requests.append(request)
-        # First GET (warm-up) is blocked; subsequent calls would not happen.
+        # The token request is blocked; no other request reaches the machine's address.
         return httpx.Response(200, text="<html></html>", headers={"cf-mitigated": "challenge"})
 
     def proxied_handler(request: httpx.Request) -> httpx.Response:
         proxied_requests.append(request)
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         return httpx.Response(200, json=SEARCH)
 
     source, proxy_site = make_source_with_proxy(direct_handler, proxied_handler)
@@ -537,8 +525,8 @@ def test_proxy_fallback_on_403():
         return httpx.Response(403)
 
     def proxied_handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         return httpx.Response(200, json=SEARCH)
 
     source, proxy_site = make_source_with_proxy(direct_handler, proxied_handler)
@@ -551,7 +539,7 @@ def test_a_switch_to_the_proxy_says_why(caplog):
         return httpx.Response(403)
 
     def proxied_handler(request: httpx.Request) -> httpx.Response:
-        return warm_up() if request.method == "GET" else httpx.Response(200, json=SEARCH)
+        return token_answer() if is_token_request(request) else httpx.Response(200, json=SEARCH)
 
     source, _ = make_source_with_proxy(
         direct_handler, proxied_handler, proxy="socks5://operator:s3cret@proxy.test:1080"
@@ -567,13 +555,13 @@ def test_a_switch_to_the_proxy_says_why(caplog):
 
 
 def _search_refused(*statuses: int):
-    """The direct site: the warm-up answers, the search answers `statuses` in turn, the last
+    """The direct site: the token's address answers, the search answers `statuses` in turn, the last
     repeated."""
     left = list(statuses)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         status = left.pop(0) if len(left) > 1 else left[0]
         return httpx.Response(status, json=SEARCH if status == 200 else {})
 
@@ -581,7 +569,7 @@ def _search_refused(*statuses: int):
 
 
 def _proxied_search(request: httpx.Request) -> httpx.Response:
-    return warm_up() if request.method == "GET" else httpx.Response(200, json=SEARCH)
+    return token_answer() if is_token_request(request) else httpx.Response(200, json=SEARCH)
 
 
 def test_a_search_refused_three_times_goes_through_the_proxy(caplog):
@@ -617,15 +605,14 @@ def test_a_server_error_is_only_waited_out():
 
 def test_a_search_refused_through_the_proxy_is_waited_out():
     """The search is bound to its session's token: through the proxy, a refusal for now is
-    waited out rather than paid with a new session and a warm-up page."""
+    waited out rather than paid with a new session and a token request."""
     sleeps: list[float] = []
     blocked = lambda request: httpx.Response(403)  # noqa: E731
     proxy_site = _ProxySite(blocked, _search_refused(429, 429, 200))
     source = UpworkSource(UpworkOptions(), site=proxy_site, sleep=sleeps.append)
     source._proxy = "socks5://proxy.test:1080"
     assert len(fetch(source).items) == len(RESULTS)
-    # The warm-up page through the proxy, then the search refused at the machine's address.
-    assert len(proxy_site.switches) == 2
+    assert len(proxy_site.switches) == 1
     assert [wait for wait in sleeps if wait in RETRY_WAITS] == list(RETRY_WAITS)
 
 
@@ -641,8 +628,7 @@ def test_a_search_switched_after_three_refusals_waits_out_one_through_the_proxy(
 
 
 def test_proxy_fallback_blocked_too_is_access_denied():
-    """Direct blocked, then every proxy session the warm-up page may try: ACCESS_DENIED, not an
-    endless loop."""
+    """Direct blocked, then both proxy sessions: ACCESS_DENIED, not an endless loop."""
 
     def blocked(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(403)
@@ -651,25 +637,22 @@ def test_proxy_fallback_blocked_too_is_access_denied():
     with pytest.raises(SourceError) as error:
         fetch(source)
     assert error.value.kind is SourceErrorKind.ACCESS_DENIED
-    assert len(proxy_site.switches) == WARM_UP_PROXY_SESSIONS  # no more
+    assert len(proxy_site.switches) == 2  # the proxy, then one fresh session, no third
 
 
 def test_a_check_through_the_proxy_is_retried_on_a_fresh_session(caplog):
-    """The run of 2026-11-29: Cloudflare checked the warm-up page directly, then through the
-    proxy. A fresh session, whose new connections a rotating proxy serves from another
-    address, reads it; no retry wait is spent before either proxied attempt."""
+    """As on the run of 2026-11-29, Cloudflare checks the token's request directly, then through
+    the proxy. A fresh session, whose new connections a rotating proxy serves from another
+    address, reads the search; no retry wait is spent before either proxied attempt."""
 
     def checked(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(403, text="<html></html>", headers={"cf-mitigated": "challenge"})
 
     def served(request: httpx.Request) -> httpx.Response:
-        return warm_up() if request.method == "GET" else httpx.Response(200, json=SEARCH)
-
-    def search_served(request: httpx.Request) -> httpx.Response:
-        return checked(request) if request.method == "GET" else served(request)
+        return token_answer() if is_token_request(request) else httpx.Response(200, json=SEARCH)
 
     sleeps: list[float] = []
-    proxy_site = _ProxySite(search_served, [checked, served])
+    proxy_site = _ProxySite(checked, [checked, served])
     source = UpworkSource(UpworkOptions(), site=proxy_site, sleep=sleeps.append)
     source._proxy = "socks5://operator:s3cret@proxy.test:1080"
     with caplog.at_level(logging.INFO, logger="indijobhunter.sources.upwork"):
@@ -677,7 +660,6 @@ def test_a_check_through_the_proxy_is_retried_on_a_fresh_session(caplog):
     assert len(result.items) == len(RESULTS)
     assert len(proxy_site.switches) == 2
     assert proxy_site.closed_sessions == 1  # the refused session is closed
-    assert proxy_site.back_to_direct == 1  # the search left from the machine's address
     assert not [wait for wait in sleeps if wait in RETRY_WAITS]  # the pacing only
     assert any(
         message.endswith(" at request 2 of the collection, retrying through a new proxy session")
@@ -687,149 +669,44 @@ def test_a_check_through_the_proxy_is_retried_on_a_fresh_session(caplog):
 
 
 def test_each_request_blocked_through_the_proxy_gets_a_fresh_session():
-    """A search refused at the machine's address goes through the proxy; refused there after
-    the warm-up page, it gets a fresh session of its own, which fetches its own visitor token."""
+    """A search refused through the proxy after the token request gets a fresh session of its
+    own, which fetches its own visitor token."""
     proxied_requests: list[httpx.Request] = []
 
     def first_session(request: httpx.Request) -> httpx.Response:
         proxied_requests.append(request)
-        return warm_up() if request.method == "GET" else httpx.Response(403)
+        return token_answer() if is_token_request(request) else httpx.Response(403)
 
     def fresh_session(request: httpx.Request) -> httpx.Response:
-        # A token another session fetched may be refused: this fresh session refuses the
+        # A search sent with another session's token may be refused: the fresh session refuses the
         # first session's, and the search's own retry fetches one there.
         proxied_requests.append(request)
-        if request.method == "GET":
-            return warm_up(value="fresh-token")
+        if is_token_request(request):
+            return token_answer("fresh-token")
         if request.headers["authorization"] != "Bearer fresh-token":
             return httpx.Response(401)
         return httpx.Response(200, json=SEARCH)
 
-    def searches_blocked(request: httpx.Request) -> httpx.Response:
-        return warm_up() if request.method == "GET" else httpx.Response(403)
+    def blocked(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(403)
 
-    source, proxy_site = make_source_with_proxy(searches_blocked, [first_session, fresh_session])
+    source, proxy_site = make_source_with_proxy(blocked, [first_session, fresh_session])
     result = fetch(source)
     assert len(result.items) == len(RESULTS)
     assert len(proxy_site.switches) == 2
-    searches = [request for request in proxied_requests if request.method == "POST"]
+    searches = [request for request in proxied_requests if not is_token_request(request)]
     assert [search.headers["authorization"] for search in searches] == [
         "Bearer synthetic-token",  # refused by the first session
         "Bearer fresh-token",  # the search's own retry, on the fresh session, with its token
     ]
 
 
-def _checked(_request: httpx.Request) -> httpx.Response:
-    return httpx.Response(403, text="<html></html>", headers={"cf-mitigated": "challenge"})
-
-
-def _pages_checked_search_served(request: httpx.Request) -> httpx.Response:
-    """The machine's address on 2026-12-20: Cloudflare checks the pages, the search answers."""
-    return _checked(request) if request.method == "GET" else httpx.Response(200, json=SEARCH)
-
-
-def test_the_warm_up_page_alone_goes_through_the_proxy(caplog):
-    """Cloudflare checks the pages, not the search: the token read through the proxy serves the
-    searches from the machine's address, so the proxy carries one page."""
-    proxied: list[httpx.Request] = []
-
-    def proxied_handler(request: httpx.Request) -> httpx.Response:
-        proxied.append(request)
-        return warm_up(value="proxied-token")
-
-    direct: list[httpx.Request] = []
-
-    def direct_handler(request: httpx.Request) -> httpx.Response:
-        direct.append(request)
-        return _pages_checked_search_served(request)
-
-    source, proxy_site = make_source_with_proxy(direct_handler, proxied_handler)
-    with caplog.at_level(logging.INFO, logger="indijobhunter.sources.upwork"):
-        result = fetch(source, keywords=("LLM", "agents"))
-    assert len(result.items) == len(RESULTS)
-    assert [request.method for request in proxied] == ["GET"]
-    searches = [request for request in direct if request.method == "POST"]
-    assert [search.headers["authorization"] for search in searches] == [
-        "Bearer proxied-token",
-        "Bearer proxied-token",
-    ]
-    assert proxy_site.back_to_direct == 1
-    assert "the searches go from the machine's address" in caplog.text
-
-
-def test_the_warm_up_page_tries_ten_proxy_sessions():
-    """A rotating proxy passed the warm-up page 11 times in 34 on 2026-12-20: it gets ten
-    sessions, each another address, where any other request gets two."""
-    sessions = [_checked] * (WARM_UP_PROXY_SESSIONS - 1) + [lambda request: warm_up()]
-    source, proxy_site = make_source_with_proxy(_pages_checked_search_served, sessions)
-    assert len(fetch(source).items) == len(RESULTS)
-    assert len(proxy_site.switches) == WARM_UP_PROXY_SESSIONS
-    assert proxy_site.back_to_direct == 1
-
-
-def test_a_search_refused_at_the_machine_s_address_stays_on_the_proxy():
-    """Once a search is refused at the machine's address, the searches stay on the proxy: a
-    warm-up page read there does not hand them back."""
-    direct: list[httpx.Request] = []
-
-    def direct_handler(request: httpx.Request) -> httpx.Response:
-        direct.append(request)
-        return _checked(request)
-
-    source, proxy_site = make_source_with_proxy(direct_handler, _proxied_search)
-    assert len(fetch(source, keywords=("LLM", "agents")).items) == len(RESULTS)
-    # The warm-up page, then the first search, refused at the machine's address; then nothing.
-    assert [request.method for request in direct] == ["GET", "POST"]
-    assert proxy_site.back_to_direct == 1
-    assert len(proxy_site.switches) == 2
-
-
-def test_a_search_refused_everywhere_is_tried_three_times_at_most():
-    """The move to the proxy does not count against the search's one retry, and happens once:
-    one search at the machine's address, two through the proxy, then the source fails."""
-    direct: list[httpx.Request] = []
-    proxied: list[httpx.Request] = []
-
-    def searches_blocked(seen: list[httpx.Request]):
-        def handler(request: httpx.Request) -> httpx.Response:
-            seen.append(request)
-            return warm_up() if request.method == "GET" else httpx.Response(403)
-
-        return handler
-
-    source, proxy_site = make_source_with_proxy(searches_blocked(direct), searches_blocked(proxied))
-    with pytest.raises(SourceError) as error:
-        fetch(source)
-    assert error.value.kind is SourceErrorKind.ACCESS_DENIED
-    assert sum(1 for request in direct if request.method == "POST") == 1
-    assert sum(1 for request in proxied if request.method == "POST") == 2
-    assert proxy_site.back_to_direct == 0
-
-
-def test_a_warm_up_page_rate_limited_at_the_machine_s_address_keeps_the_searches_on_the_proxy():
-    """Three HTTP 429 in a row are a limit on the address, not a check of its pages: the
-    searches stay on the proxy rather than meet that limit again."""
-    direct: list[httpx.Request] = []
-
-    def rate_limited(request: httpx.Request) -> httpx.Response:
-        direct.append(request)
-        return httpx.Response(429)
-
-    sleeps: list[float] = []
-    proxy_site = _ProxySite(rate_limited, _proxied_search)
-    source = UpworkSource(UpworkOptions(), site=proxy_site, sleep=sleeps.append)
-    source._proxy = "socks5://proxy.test:1080"
-    assert len(fetch(source).items) == len(RESULTS)
-    assert [request.method for request in direct] == ["GET", "GET", "GET"]
-    assert proxy_site.back_to_direct == 0
-
-
 def test_no_proxy_configured_gives_access_denied_on_cloudflare():
     """No proxy set: Cloudflare block raises ACCESS_DENIED normally."""
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET":
-            return warm_up()
+        if is_token_request(request):
+            return token_answer()
         return httpx.Response(200, text="blocked", headers={"cf-mitigated": "challenge"})
 
     with pytest.raises(SourceError) as error:
@@ -843,7 +720,7 @@ def test_the_own_client_uses_the_proxy_from_the_environment(monkeypatch):
 
     def session(**kwargs):
         built.append(dict(kwargs))
-        return httpx.Client(transport=httpx.MockTransport(lambda request: warm_up()))
+        return httpx.Client(transport=httpx.MockTransport(lambda request: token_answer()))
 
     monkeypatch.setenv("HTTP_PROXY", "socks5://proxy.test:1080")
     monkeypatch.setattr("indijobhunter.sources.upwork.curl_requests.Session", session)
@@ -862,19 +739,6 @@ def test_the_proxied_session_takes_the_proxy_for_every_request():
     try:
         assert site._session.proxies == {"all": "socks5://proxy.test:1080"}
         assert site._session.trust_env is False  # no NO_PROXY from the environment skips it
-    finally:
-        site.close()
-
-
-def test_the_session_goes_back_to_the_machine_s_address_without_the_proxy():
-    """The real session, and no request sent: the direct one takes no proxy, from the
-    environment either."""
-    site = _CurlSite()
-    site.switch_to_proxy("socks5://proxy.test:1080")
-    site.switch_to_direct()
-    try:
-        assert not site._session.proxies
-        assert site._session.trust_env is False
     finally:
         site.close()
 
@@ -906,11 +770,9 @@ def test_a_second_collection_knows_its_session_goes_through_the_proxy():
 
     def proxied_handler(request: httpx.Request) -> httpx.Response:
         served.append(request)
-        # The first collection's warm-up page, then the search refused at the machine's address
-        # and moved to the proxy, its warm-up page again and the search, went through.
-        if len(served) > 3:
+        if len(served) > 2:  # the first collection's token request and search went through
             raise httpx.ConnectError("Unsupported proxy syntax in 'http://user:secretpw@host'")
-        return warm_up() if request.method == "GET" else httpx.Response(200, json=SEARCH)
+        return token_answer() if is_token_request(request) else httpx.Response(200, json=SEARCH)
 
     source, _ = make_source_with_proxy(direct_handler, proxied_handler)
     fetch(source)
@@ -926,7 +788,7 @@ def test_the_proxy_is_read_from_environment_at_source_construction(monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "socks5://proxy.test:1080")
     monkeypatch.setattr(
         "indijobhunter.sources.upwork.curl_requests.Session",
-        lambda **kwargs: httpx.Client(transport=httpx.MockTransport(lambda r: warm_up())),
+        lambda **kwargs: httpx.Client(transport=httpx.MockTransport(lambda r: token_answer())),
     )
     source = UpworkSource(UpworkOptions(), sleep=lambda _: None)
     assert source._proxy == "socks5://proxy.test:1080"
@@ -936,21 +798,21 @@ def test_the_proxy_is_read_from_environment_at_source_construction(monkeypatch):
 
 
 def test_a_refused_search_fetches_a_fresh_token_and_retries_once():
-    """The token is fetched by one request and refused on another: the
+    """The token is fetched by one request and refused on another (a rotating proxy): the
     search fetches a fresh token and retries with it, without opening a new session."""
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        if request.method == "GET":
-            served = sum(1 for seen in requests if seen.method == "GET")
-            return warm_up(value=f"token-{served}")  # a different token on each warm-up
-        served = sum(1 for seen in requests if seen.method == "POST")
+        if is_token_request(request):
+            served = sum(1 for seen in requests if is_token_request(seen))
+            return token_answer(f"token-{served}")  # a different token at each request
+        served = sum(1 for seen in requests if not is_token_request(seen))
         return httpx.Response(401) if served == 1 else httpx.Response(200, json=SEARCH)
 
     fetched = fetch(make_source(handler))
     assert len(fetched.items) == len(RESULTS)
-    posts = [request for request in requests if request.method == "POST"]
+    posts = [request for request in requests if not is_token_request(request)]
     # Two searches: the refused one carries the first token, the retry the fresh one.
     assert [request.headers["Authorization"] for request in posts] == [
         "Bearer token-1",
@@ -969,35 +831,35 @@ def test_a_second_refused_search_fails():
     assert error.value.kind is SourceErrorKind.ACCESS_DENIED
 
 
-def test_a_refused_warm_up_page_is_not_retried():
-    """A refusal before the token was fetched is the warm-up page's: it propagates at once."""
+def test_a_refused_token_request_is_not_retried():
+    """A refusal before the token was fetched is the token request's: it propagates at once."""
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        return httpx.Response(403)  # the warm-up page itself is refused
+        return httpx.Response(403)  # the token request itself is refused
 
     with pytest.raises(SourceError) as error:
         fetch(make_source(handler))
     assert error.value.kind is SourceErrorKind.ACCESS_DENIED
-    assert sum(1 for request in requests if request.method == "GET") == 1
+    assert sum(1 for request in requests if is_token_request(request)) == 1
 
 
 def test_a_search_blocked_directly_is_not_sent_again_with_the_direct_token():
-    """A token another session fetched may be refused: after the switch, the search's own
+    """A search sent with another session's token may be refused: after the switch, the search's own
     retry fetches one through the proxy instead of sending the direct session's, which the
     proxy's address would refuse."""
     proxied_requests: list[httpx.Request] = []
 
     def direct_handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET":
-            return warm_up()  # the token is fetched directly, the search is not
+        if is_token_request(request):
+            return token_answer()  # the token is fetched directly, the search is not
         return httpx.Response(403, headers={"cf-mitigated": "challenge"})
 
     def proxied_handler(request: httpx.Request) -> httpx.Response:
         proxied_requests.append(request)
-        if request.method == "GET":
-            return warm_up(value="proxied-token")
+        if is_token_request(request):
+            return token_answer("proxied-token")
         if request.headers["authorization"] != "Bearer proxied-token":
             return httpx.Response(401)
         return httpx.Response(200, json=SEARCH)
@@ -1007,8 +869,8 @@ def test_a_search_blocked_directly_is_not_sent_again_with_the_direct_token():
     assert proxy_site.switched_to is not None
     assert len(fetched.items) == len(RESULTS)
     assert [
-        (request.method, request.headers.get("authorization")) for request in proxied_requests
+        (str(request.url), request.headers.get("authorization")) for request in proxied_requests
     ] == [
-        ("GET", None),
-        ("POST", "Bearer proxied-token"),
+        (TOKEN_URL, None),
+        (f"{SEARCH_URL}?alias=visitorJobSearch", "Bearer proxied-token"),
     ]
