@@ -495,13 +495,22 @@ def _trace_offers_left_aside(
 ) -> dict[str, list[dict[str, Any]]]:
     """The offers `pre_filter_offers` left aside, by why: excluded by a code filter (with the
     title word, the language or the work-mode reasons), merged into a known offer, or already
-    read by an earlier run."""
-    titles = {candidate.candidate_id: candidate.title for candidate in candidates}
+    read by an earlier run. Each line names the offer as its site does, by its address and its
+    id there, so an offer seen on the site is found by either."""
+    by_id = {candidate.candidate_id: candidate for candidate in candidates}
+
+    def merged_offer(merge: OfferMergedEvent) -> dict[str, Any]:
+        candidate = by_id.get(merge.merged_candidate_id)
+        if candidate is None:
+            return {"title": None}
+        return {"title": candidate.title, **_where_listed(candidate)}
+
     return {
         "excluded": [
             {
                 "title": offer.title,
                 "source": offer.candidate.source,
+                **_where_listed(offer.candidate),
                 "stage": offer.excluded_at,
                 "detail": offer.title_exclusion
                 or offer.offer_language
@@ -511,7 +520,7 @@ def _trace_offers_left_aside(
         ],
         "merged": [
             {
-                "title": titles.get(merge.merged_candidate_id),
+                **merged_offer(merge),
                 "source": merge.source,
                 "into": merge.offer_id,
                 "rule": merge.rule,
@@ -520,7 +529,8 @@ def _trace_offers_left_aside(
             for merge in merges
         ],
         "already_seen": [
-            {"title": candidate.title, "source": candidate.source} for candidate in seen_again
+            {"title": candidate.title, "source": candidate.source, **_where_listed(candidate)}
+            for candidate in seen_again
         ],
     }
 
@@ -529,11 +539,58 @@ def _trace_offers_left_aside(
 
 OfferStage = Literal["relevance", "qualification"]
 _BRANCH_TITLE_CHARS = 80
+# The tag of the run that holds one offer's whole way, so a search lists one line per offer.
+OFFER_RUN_TAG = "offer"
+
+
+def _where_listed(offer: OfferCandidate) -> dict[str, str]:
+    """Where the offer's site lists it: its id there and its address, when it has one. LangSmith's
+    full-text search does not index addresses nor numbers alone, so a metadata field is what
+    finds an offer by the address or the id read on its site."""
+    listed = {"native_id": offer.native_id}
+    if offer.url:
+        listed["url"] = offer.url
+    return listed
+
+
+def _offer_metadata(offer_id: str, offer: OfferCandidate) -> dict[str, str]:
+    """What every run of one offer carries: the app's id for it, its source and where it is."""
+    return {"offer_id": offer_id, "source": offer.source, **_where_listed(offer)}
+
+
+def name_offer_run(offer_id: str, offer: OfferCandidate) -> None:
+    """Name the current run, the one that holds the offer's whole way (`analyse_offer`), after
+    the offer, and give it the offer's metadata and the tag `offer`. Untraced, nothing is done."""
+    run = get_current_run_tree()
+    if run is None:
+        return
+    run.name = f"offer · {offer.title[:_BRANCH_TITLE_CHARS]}"
+    run.add_tags([OFFER_RUN_TAG])
+    run.add_metadata(_offer_metadata(offer_id, offer))
+
+
+def record_offer_verdict(verdict: QualifiedOffer | None) -> None:
+    """Put the offer's final verdict and score in the metadata of the current run, the offer's
+    whole way. Not as a tag: the `outcome:` tags count each stage's outcome, once per stage."""
+    run = get_current_run_tree()
+    if run is None or verdict is None:
+        return
+    run.add_metadata({"outcome": _outcome_label(verdict), "score": _score_of(verdict)})
+
+
+def _outcome_label(offer: QualifiedOffer) -> str:
+    """`qualified`, `error`, or `excluded:<stage>`, as the tags and the metadata say it."""
+    return offer.status.value + (f":{offer.excluded_at}" if offer.excluded_at else "")
+
+
+def _score_of(offer: QualifiedOffer) -> int | None:
+    return offer.score.score if offer.score else None
 
 
 def _name_offer_branch(stage: OfferStage, offer_id: str, offer: OfferCandidate) -> None:
-    """Name the current branch (its run in the run's trace) after the offer, with its id and
-    source, so the branch itself is the offer's stage and holds its LLM steps directly.
+    """Name the current branch (its run in the run's trace) after the offer, with its id, source
+    and where it is listed, so the branch itself is the offer's stage and holds its LLM steps
+    directly.
 
     LangSmith takes a run's name from its last update, sent when the branch ends. Untraced (no
     current run), nothing is done.
@@ -543,7 +600,7 @@ def _name_offer_branch(stage: OfferStage, offer_id: str, offer: OfferCandidate) 
         return
     branch.name = f"{stage} · {offer.title[:_BRANCH_TITLE_CHARS]}"
     branch.add_tags([f"stage:{stage}"])
-    branch.add_metadata({"offer_id": offer_id, "source": offer.source})
+    branch.add_metadata(_offer_metadata(offer_id, offer))
 
 
 def _tag_offer_outcome[Outcome: QualifiedOffer | OfferInProgress](outcome: Outcome) -> Outcome:
@@ -555,9 +612,9 @@ def _tag_offer_outcome[Outcome: QualifiedOffer | OfferInProgress](outcome: Outco
         branch.add_tags(["outcome:relevant"])
         branch.add_metadata({"outcome": "relevant"})
         return outcome
-    label = outcome.status.value + (f":{outcome.excluded_at}" if outcome.excluded_at else "")
+    label = _outcome_label(outcome)
     branch.add_tags([f"outcome:{label}"])
-    branch.add_metadata({"outcome": label, "score": outcome.score.score if outcome.score else None})
+    branch.add_metadata({"outcome": label, "score": _score_of(outcome)})
     return outcome
 
 

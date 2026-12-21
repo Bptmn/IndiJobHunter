@@ -279,10 +279,32 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     # Each offer's branch, sent as `rate_relevance` or `qualify_offer`, ends named after the stage
     # and the offer, with the offer's id: no span of its own between the branch and its steps.
     updates = [call.kwargs for call in client.method_calls if call[0] == "update_run"]
-    branches = [update for update in updates if " · " in (update.get("name") or "")]
+    named = [update for update in updates if " · " in (update.get("name") or "")]
+    branches = [update for update in named if not update["name"].startswith("offer · ")]
     assert {branch["name"].split(" · ")[0] for branch in branches} == {"relevance", "qualification"}
     created_as = {str(span["id"]): span["name"] for span in spans}
     assert {created_as[str(b["run_id"])] for b in branches} == {"rate_relevance", "qualify_offer"}
+    # Each offer has one line, the `analyse_offer` run that holds its whole way, named after it,
+    # tagged `offer`, with where its site lists it and its final verdict, but no `outcome:` tag
+    # (those count the stages); its graph's run under it has a name of its own.
+    offer_lines = [update for update in named if update["name"].startswith("offer · ")]
+    assert offer_lines
+    assert {created_as[str(line["run_id"])] for line in offer_lines} == {"analyse_offer"}
+    assert "offer_graph" in created_as.values() and "LangGraph" not in created_as.values()
+    by_offer_id = {line["extra"]["metadata"]["offer_id"]: line for line in offer_lines}
+    for offer in offers:
+        line = by_offer_id[offer.offer_id]
+        assert line["name"] == f"offer · {offer.title}"
+        assert "offer" in line["tags"]
+        assert not [tag for tag in line["tags"] if tag.startswith("outcome:")]
+        metadata = line["extra"]["metadata"]
+        assert metadata["native_id"] == offer.candidate.native_id
+        assert metadata["url"] == offer.candidate.url
+        assert metadata["source"] == offer.candidate.source
+        assert metadata["outcome"] == offer.status.value + (
+            f":{offer.excluded_at}" if offer.excluded_at else ""
+        )
+        assert metadata["score"] == (offer.score.score if offer.score else None)
     # Every LLM call runs inside an offer's branch (the fake client opens no step span of its own).
     assert spans_seen_by_llm
     assert set(spans_seen_by_llm) <= {str(branch["run_id"]) for branch in branches}
@@ -290,6 +312,7 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     analysed = {offer.offer_id for offer in offers if offer.costs}
     assert analysed
     assert analysed <= {branch["extra"]["metadata"]["offer_id"] for branch in branches}
+    assert all("native_id" in branch["extra"]["metadata"] for branch in branches)
     outcomes = {
         tag for update in updates for tag in update.get("tags") or [] if tag.startswith("outcome:")
     }
@@ -434,7 +457,21 @@ def test_a_traced_run_lists_the_offers_left_aside_in_code(profile: Profile) -> N
     assert [(m["title"], m["source"], m["rule"]) for m in left_aside["merged"]] == [
         ("Ingénieur IA Agents", "free_work", "site_key")  # Free-Work's address names its offer
     ]
-    assert left_aside["already_seen"] == [{"title": "Ingénieur IA Agents", "source": "free_work"}]
+    # Each line names the offer as its site does: its id there, and its address when it has one.
+    assert left_aside["already_seen"] == [
+        {
+            "title": "Ingénieur IA Agents",
+            "source": "free_work",
+            "native_id": known.native_id,
+            "url": known.url,
+        }
+    ]
+    assert [(m["native_id"], m["url"]) for m in left_aside["merged"]] == [("102", known.url)]
+    assert {offer["native_id"]: offer.get("url") for offer in left_aside["excluded"]} == {
+        "103": None,
+        "104": None,
+        "105": None,
+    }
     assert "text" not in str(left_aside)
 
 

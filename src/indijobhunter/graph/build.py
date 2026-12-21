@@ -56,6 +56,9 @@ from indijobhunter.graph.state import (
 MAX_CONCURRENCY = 32
 # The node of an offer's own way, whose steps the runner follows inside each branch.
 OFFER_NODE = "analyse_offer"
+# The name of the offer's graph in the run's trace, under the offer's line (LangGraph's default
+# names every offer's alike, "LangGraph").
+OFFER_GRAPH_NAME = "offer_graph"
 
 
 def build_offer_graph() -> StateGraph[OfferState, RunContext, OfferPayload, OfferOutcome]:
@@ -103,8 +106,12 @@ def analyse_offer(state: OfferPayload, config: RunnableConfig) -> OfferOutcome:
     configurable = {
         key: value for key, value in config.get(CONF, {}).items() if key != CONFIG_KEY_DURABILITY
     }
-    outcome = _offer_graph().invoke(state, {**config, CONF: configurable})
-    return cast("OfferOutcome", outcome)
+    # In the run's trace, this node's run is the offer's own line, which holds its whole way.
+    nodes.name_offer_run(state["offer_id"], state["candidate"])
+    way: RunnableConfig = {**config, CONF: configurable, "run_name": OFFER_GRAPH_NAME}
+    outcome = cast("OfferOutcome", _offer_graph().invoke(state, way))
+    nodes.record_offer_verdict(next(iter(outcome.get("results", [])), None))
+    return outcome
 
 
 def build_run_graph() -> StateGraph[RunState, RunContext, RunState, RunState]:
