@@ -20,9 +20,9 @@ states:
   is dropped, as a figure the model added would be one the user never claimed, and so is a
   sentence of the summary whose figures neither the profile nor the note states; a position
   with no description gets no highlight, as every line of it would be the model's invention;
-- a position the model gives no highlight to, or one past the first `MAX_CV_POSITIONS` given
-  some, takes one line in "Other experience", so the page shows every position, in the
-  profile's order, without listing them all in full;
+- a position the model gives no highlight to takes one line in "Other experience", so the page
+  shows every position, in the profile's order; how many show in full is the fitting's to decide,
+  which says which it put on one line;
 - the skills are the profile's own, in the model's order; the education, certifications and
   languages are the model's English lines only when it gives one per line of the profile, each
   with no figure its own line does not state, else the profile's, so none is added or changed
@@ -64,7 +64,6 @@ MAX_CV_NOTE_CHARS = 500
 # the model writes, or the user types, near what the page can take, the fitting doing the rest
 # (`reporting/cv_document.py`).
 MAX_CV_SUMMARY_CHARS = 700
-MAX_CV_POSITIONS = 5
 MAX_HIGHLIGHTS = 5
 MAX_HIGHLIGHT_CHARS = 250
 MAX_CV_SKILLS = 20
@@ -123,9 +122,9 @@ class TailoredPosition(BaseModel):
         'Present" or "2019 – 2021", with the same figures; empty when the profile gives none.'
     )
     highlights: list[str] = Field(
-        description="What the person did in this position, as many lines as its description "
-        "states (at most five), those that serve this offer first, each one line in English of "
-        "at most 25 words; empty only for a position with no description."
+        description="What the person did in this position, one line for each thing its "
+        "description states (at most five), those that serve this offer first, each one line in "
+        "English of at most 25 words; empty only for a position with no description."
     )
 
 
@@ -243,7 +242,6 @@ def build_cv(output: CvTailoringOutput, profile: Profile, note: str) -> CvConten
             tailored.setdefault(position.position - 1, position)
 
     positions: list[CvPosition] = []
-    in_full = 0
     for index, experience in enumerate(identity.experiences):
         answer = tailored.get(index)
         role = _cut(answer.role, MAX_ROLE_CHARS) if answer else ""
@@ -254,9 +252,6 @@ def build_cv(output: CvTailoringOutput, profile: Profile, note: str) -> CvConten
         source = " ".join((experience.role, experience.description, note))
         written = answer.highlights if answer and experience.description else []
         highlights = _kept_highlights(written, source)
-        if in_full == MAX_CV_POSITIONS:
-            highlights = []
-        in_full += bool(highlights)
         positions.append(
             CvPosition(
                 role=role,
