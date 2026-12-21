@@ -310,6 +310,9 @@ def start_run_trace(
     metadata: dict[str, str | int | bool] = {
         "profile_key": profile_key,
         "run_id": run_id,
+        # LangSmith's Threads tab groups the traces of one run: its first, the one it goes on in
+        # after a restart, and each run of its failed sources again.
+        "thread_id": run_id,
         "dry_run": dry_run,
     }
     if limit is not None:

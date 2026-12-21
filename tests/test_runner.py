@@ -274,6 +274,7 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     roots = [span for span in spans if span.get("parent_run_id") is None]
     assert [(str(root["id"]), root["name"]) for root in roots] == [(run_id, "indijobhunter.run")]
     assert roots[0]["extra"]["metadata"]["run_id"] == run_id
+    assert roots[0]["extra"]["metadata"]["thread_id"] == run_id  # its traces, one thread
     assert roots[0]["start_time"] == summary.started_at  # LangSmith finds the trace by it
     assert all(str(span["trace_id"]) == run_id for span in spans)
     # Each offer's branch, sent as `rate_relevance` or `qualify_offer`, ends named after the stage
@@ -940,4 +941,5 @@ def test_a_rerun_goes_in_a_trace_of_its_own_under_the_run_s_id(profile: Profile)
     (root,) = roots
     assert str(root["id"]) != first.run_id
     assert root["extra"]["metadata"]["run_id"] == first.run_id
+    assert root["extra"]["metadata"]["thread_id"] == first.run_id  # in the run's thread
     assert root["extra"]["metadata"]["rerun"] is True
