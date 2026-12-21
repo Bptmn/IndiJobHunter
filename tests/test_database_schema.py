@@ -19,6 +19,7 @@ from psycopg.types.json import Jsonb
 
 import indijobhunter.database
 from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
+from indijobhunter.config.profile import Profile, load_profile
 from indijobhunter.config.settings import settings_from
 from indijobhunter.database import DatabaseNewerThanCodeError, apply_migrations, migrations
 from indijobhunter.domain.triage import DismissalReason
@@ -28,6 +29,8 @@ from indijobhunter.reporting.inbox import MAX_NOTE_CHARS, TrackingStatus
 from indijobhunter.sinks.postgres_results import RunTrigger, StoredRunState
 
 pytestmark = pytest.mark.database
+
+EXAMPLE_PROFILE_PATH = Path(__file__).parent.parent / "profiles" / "example.profile.yaml"
 
 
 def _values(literal: object) -> tuple[str, ...]:
@@ -382,6 +385,55 @@ def test_the_offers_keep_only_the_indexes_a_query_reads(database_url: str) -> No
         "offers_last_run_idx",
         "offers_pkey",
     ]
+
+
+def test_the_profile_s_experiences_become_positions(database_url: str) -> None:
+    """`0009` turns each experience stored as a free text into a position whose description is
+    that text, whole, a blank one dropped, which the code then reads. Run twice, it changes
+    nothing."""
+    migration = next(path for path in migrations() if path.name.startswith("0009_"))
+    stored = load_profile(EXAMPLE_PROFILE_PATH).model_dump(mode="json")
+    description = "Data engineer, Acme\n- Moved the warehouse\n" + "x" * 558
+    stored["identity"]["experiences"] = [f" {description} ", "  \n", "Second"]
+    del stored["cv"]  # a profile saved before the CV's details
+    _execute(database_url, "insert into app.profile (profile) values (%s)", Jsonb(stored))
+    for _ in range(2):
+        _execute(database_url, migration.read_text())
+    [(profile,)] = _execute(database_url, "select profile from app.profile")
+    assert profile["identity"]["experiences"] == [
+        {"description": description},
+        {"description": "Second"},
+    ]
+    positions = Profile.model_validate(profile).identity.experiences  # the shape the code reads
+    assert [(p.role, p.description) for p in positions] == [("", description), ("", "Second")]
+
+
+def test_a_profile_without_experiences_keeps_none(database_url: str) -> None:
+    migration = next(path for path in migrations() if path.name.startswith("0009_"))
+    stored = load_profile(EXAMPLE_PROFILE_PATH).model_dump(mode="json")
+    stored["identity"]["experiences"] = []
+    _execute(database_url, "insert into app.profile (profile) values (%s)", Jsonb(stored))
+    _execute(database_url, migration.read_text())
+    [(profile,)] = _execute(database_url, "select profile from app.profile")
+    assert profile["identity"]["experiences"] == []
+
+
+def test_a_tailored_cv_is_kept_whole_with_its_date(database_url: str) -> None:
+    _insert_offer(database_url, _insert_run(database_url))
+    offer = "offer-1"
+    with pytest.raises(errors.CheckViolation):
+        _execute(
+            database_url,
+            "update app.offers set tailored_cv = '{}'::jsonb where offer_id = %s",
+            offer,
+        )
+    with pytest.raises(errors.CheckViolation):
+        _execute(
+            database_url,
+            "update app.offers set tailored_cv = '[]'::jsonb, tailored_cv_updated_at = now()"
+            " where offer_id = %s",
+            offer,
+        )
 
 
 def test_a_migration_that_fails_leaves_the_database_as_it_was(

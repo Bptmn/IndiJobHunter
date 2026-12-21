@@ -30,6 +30,8 @@ dependencies = [
     # Every IANA time zone name, the older ones browsers still report (Asia/Calcutta, Europe/Kiev)
     # included, which Debian's system database leaves out (config/settings.py, `time_zone`).
     "tzdata>=2026.5",
+    # The CV tailored to an offer, drawn as a PDF from a template (reporting/cv_document.py).
+    "typst>=0.15.2",
 ]
 
 [project.scripts]

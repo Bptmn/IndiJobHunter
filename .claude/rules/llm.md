@@ -23,7 +23,7 @@ paths:
 - Eliminatory decisions are code (`AGENTS.md`, "Architecture rules"); the LLM extracts facts,
   counts a fixed price's days of work and rates criteria.
 - LangSmith holds real runs only: no trace from the tests, the benchmark, keyword generation,
-  the LinkedIn import or the application draft.
+  the LinkedIn import, the application draft or the tailored CV.
   A new LLM entry point outside the run stays untraced.
 - No quality figure is published while there is one user: that user's triage labels an internal test in
   LangSmith only (`docs/models-and-costs.md`, "The labelled test"); measured costs are fine.

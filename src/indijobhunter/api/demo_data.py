@@ -13,6 +13,7 @@ from datetime import UTC, datetime, time, timedelta
 
 from langsmith import uuid7
 
+from indijobhunter.analysis.cv_tailoring import CvContent, CvPosition
 from indijobhunter.analysis.scoring import (
     CriteriaRatingOutput,
     CriterionRating,
@@ -60,10 +61,40 @@ DEMO_PROFILE = Profile.model_validate(
             "automation for small and mid-size companies. Ships production systems, not demos.",
             "skills": ["Python", "LangGraph", "RAG", "MCP", "FastAPI", "PostgreSQL"],
             "experiences": [
-                "Built a support triage agent handling 10k tickets per month",
-                "Designed a document RAG platform for a legal-tech scale-up",
+                {
+                    "role": "Freelance AI engineer",
+                    "company": "Self-employed",
+                    "location": "Lyon, France",
+                    "start": "Jan 2023",
+                    "end": "Present",
+                    "description": "- Built a support triage agent handling 10k tickets per "
+                    "month\n- Designed a document RAG platform for a legal-tech scale-up\n- "
+                    "Wrote MCP servers that give assistants access to internal tools",
+                },
+                {
+                    "role": "Backend engineer",
+                    "company": "Northwind Analytics",
+                    "location": "Lyon, France",
+                    "start": "2019",
+                    "end": "2022",
+                    "description": "Python APIs and data pipelines for a reporting product, on "
+                    "FastAPI and PostgreSQL.",
+                },
+                {
+                    "role": "Junior developer",
+                    "company": "Contoso Software",
+                    "start": "2017",
+                    "end": "2019",
+                    "description": "Internal tools and test automation.",
+                },
             ],
             "languages": ["fr", "en"],
+        },
+        "cv": {
+            "email": "alex.martin@example.com",
+            "location": "Lyon, France",
+            "links": ["github.com/alex-martin-example"],
+            "education": ["MSc Computer Science, Example University, 2015 - 2017"],
         },
         "looking_for": "Missions where I build AI agents, RAG systems, MCP servers or business "
         "automations for companies.",
@@ -1094,5 +1125,58 @@ DEMO_DRAFTS = (
         "Best regards,\n"
         "Alex Martin",
         ["The offer asks for evaluation on past tickets, which your profile does not detail."],
+    ),
+)
+
+
+@dataclass(frozen=True)
+class DemoCv:
+    """A CV the demo's user had the AI tailor to an offer, found by its offer's source's id."""
+
+    native_id: str
+    content: CvContent
+
+
+# The CV sent with that application, drawn from the example profile against the offer.
+DEMO_CVS = (
+    DemoCv(
+        "co-7731",
+        CvContent(
+            headline="AI engineer · support automation agents",
+            summary="Freelance AI engineer who builds LLM agents and retrieval systems that run in "
+            "production. Built a support triage agent handling 10k tickets per month, from the "
+            "request to the drafted answer.",
+            positions=[
+                CvPosition(
+                    role="Freelance AI engineer",
+                    company="Self-employed",
+                    location="Lyon, France",
+                    dates="Jan 2023 – Present",
+                    highlights=[
+                        "Built a support triage agent handling 10k tickets per month",
+                        "Wrote MCP servers giving assistants access to internal tools",
+                        "Designed a document RAG platform for a legal-tech scale-up",
+                    ],
+                ),
+                CvPosition(
+                    role="Backend engineer",
+                    company="Northwind Analytics",
+                    location="Lyon, France",
+                    dates="2019 – 2022",
+                    highlights=[
+                        "Built Python APIs and data pipelines on FastAPI and PostgreSQL",
+                    ],
+                ),
+                CvPosition(
+                    role="Junior developer",
+                    company="Contoso Software",
+                    location="Lyon, France",
+                    dates="2017 – 2019",
+                ),
+            ],
+            skills=["Python", "LangGraph", "RAG", "MCP", "FastAPI", "PostgreSQL"],
+            education=["MSc Computer Science, Example University, 2015 – 2017"],
+            languages=["French", "English"],
+        ),
     ),
 )

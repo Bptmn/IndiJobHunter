@@ -55,6 +55,7 @@ MAX_OUTPUT_TOKENS_BY_STEP: dict[str, int | None] = {
     "search_keywords": 8_000,
     "profile_import": 16_000,
     "application_draft": 8_000,
+    "cv_tailoring": 8_000,
 }
 # How the app names itself to OpenRouter (its `X-Title` and `HTTP-Referer` headers), so its
 # activity page shows the app's calls as the app's rather than LangChain's, the client's default.

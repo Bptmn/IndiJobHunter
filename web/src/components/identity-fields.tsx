@@ -1,13 +1,18 @@
 /** Who the user is, as a LinkedIn profile tells it: the fields of the Profile page and of the
- * onboarding's first step. An experience keeps its line breaks, as LinkedIn's export gives them.
+ * onboarding's first step. Each position has its role, company, place and dates, which a CV shows,
+ * and its description, which keeps its line breaks as LinkedIn's export gives them.
  * On the Profile page each field saves itself (`save`); in the onboarding, "next" saves them all. */
-import { Languages } from "lucide-react";
+import { Languages, Plus, Trash2 } from "lucide-react";
 
 import type { Schemas } from "@/api/client";
-import { Field, LinesInput, TermsInput, TextArea, TextInput, type FieldSave } from "@/components/form";
+import { Field, TermsInput, TextArea, TextInput, type FieldSave } from "@/components/form";
+import { Button } from "@/components/ui/button";
 import { messages } from "@/messages";
 
 type Identity = Schemas["Profile"]["identity"];
+type Experience = Schemas["Experience"];
+
+const EMPTY_EXPERIENCE: Experience = { role: "", company: "", location: "", start: "", end: "", description: "" };
 
 export function IdentityFields({
   identity,
@@ -48,17 +53,82 @@ export function IdentityFields({
         <TermsInput id="skills" hasHint values={identity.skills} invalid={errors("skills").length > 0} onChange={(skills) => onChange({ skills })} />
       </Field>
       <Field id="experiences" label={text.experiences} hint={text.experiencesHint} errors={errors("experiences")} save={save?.("experiences")}>
-        <LinesInput
+        <ExperiencesInput
           id="experiences"
-          hasHint
-          foldable
-          multiline
           values={identity.experiences ?? []}
-          addLabel={text.addExperience}
           invalid={errors("experiences").length > 0}
           onChange={(experiences) => onChange({ experiences })}
         />
       </Field>
     </>
+  );
+}
+
+/** The positions, newest first, each a card of its fields, with a button to add one and one to
+ * remove each. */
+function ExperiencesInput({
+  id,
+  values,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  values: Experience[];
+  invalid: boolean;
+  onChange: (values: Experience[]) => void;
+}) {
+  const text = messages.profile.identity;
+  const change = (index: number, patch: Partial<Experience>) => onChange(values.map((value, at) => (at === index ? { ...value, ...patch } : value)));
+  const add = () => {
+    onChange([...values, { ...EMPTY_EXPERIENCE }]);
+    // Once rendered, the new position's role takes the focus.
+    const role = values.length === 0 ? id : `${id}-${values.length}`;
+    requestAnimationFrame(() => document.getElementById(role)?.focus());
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      {values.map((experience, index) => {
+        // The first position's role is the field the label names.
+        const prefix = index === 0 ? id : `${id}-${index}`;
+        const field = (name: keyof Experience) => (name === "role" ? prefix : `${prefix}-${name}`);
+        const input = (name: keyof Experience, label: string) => (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={field(name)} className="text-sm font-medium text-muted-foreground">
+              {label}
+            </label>
+            <TextInput id={field(name)} value={experience[name] ?? ""} invalid={invalid} onChange={(value) => change(index, { [name]: value })} />
+          </div>
+        );
+        return (
+          // Positions have no id: keyed by position and count, as the lines of a list.
+          <div key={`${index}/${values.length}`} className="flex flex-col gap-3 rounded-3xl border border-border p-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {input("role", text.experienceRole)}
+              {input("company", text.experienceCompany)}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+              {input("location", text.experienceLocation)}
+              {input("start", text.experienceStart)}
+              {input("end", text.experienceEnd)}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={field("description")} className="text-sm font-medium text-muted-foreground">
+                {text.experienceDescription}
+              </label>
+              <TextArea id={field("description")} rows={3} value={experience.description ?? ""} invalid={invalid} onChange={(description) => change(index, { description })} />
+            </div>
+            <Button type="button" variant="ghost" className="self-end" onClick={() => onChange(values.filter((_, at) => at !== index))}>
+              <Trash2 aria-hidden />
+              {text.removeExperience}
+            </Button>
+          </div>
+        );
+      })}
+      <Button type="button" variant="secondary" className="self-start" onClick={add} id={values.length === 0 ? id : undefined}>
+        <Plus aria-hidden />
+        {text.addExperience}
+      </Button>
+    </div>
   );
 }

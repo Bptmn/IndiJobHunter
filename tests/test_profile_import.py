@@ -19,6 +19,7 @@ from sign_in import sign_in_headers
 from indijobhunter.analysis.profile_import import (
     MAX_PDF_BYTES,
     MAX_PDF_PAGES,
+    ImportedExperience,
     LinkedinReading,
     UnreadablePdf,
     read_pdf_text,
@@ -27,9 +28,11 @@ from indijobhunter.analysis.profile_import import (
 from indijobhunter.api import create_app
 from indijobhunter.config.parameter_store import FileParameterStore
 from indijobhunter.config.profile import (
+    MAX_DATE_CHARS,
     MAX_EXPERIENCE_CHARS,
     MAX_LANGUAGES,
     MAX_LOOKING_FOR_CHARS,
+    MAX_ROLE_CHARS,
     MAX_SUMMARY_CHARS,
     Identity,
 )
@@ -45,11 +48,29 @@ SAM = LinkedinReading(
     title="Freelance Data Engineer",
     summary="Builds data platforms.",
     skills=["dbt", "Airflow", " DBT ", ""],
-    experiences=["Data engineer, Acme: moved the warehouse to a lakehouse"],
+    experiences=[
+        ImportedExperience(
+            role=" Data engineer ",
+            company="Acme",
+            location="Lyon, France",
+            start="avril 2023",
+            end="aujourd’hui",
+            description="- Moved the warehouse to a lakehouse",
+        ),
+        ImportedExperience(
+            role=" ", company="Nowhere", location="", start="", end="", description=""
+        ),
+    ],
     languages=["EN", "fr", "english"],
     residence_country="France",
     wanted_missions="- Data platform builds with dbt\n\n* Warehouse migrations\n-",
     missions_to_avoid="• Dashboard-only reporting",
+    education=[
+        "MSc Data Science, Example University, 2016 - 2018",
+        " ",
+        "msc data science, example university, 2016 - 2018",
+    ],
+    certifications=["dbt Fundamentals, 2022"],
 )
 
 
@@ -116,7 +137,16 @@ def test_an_identity_too_long_for_a_profile_is_cut_so_it_can_be_saved() -> None:
     long = SAM.model_copy(
         update={
             "summary": "s" * 5000,
-            "experiences": ["e" * 900],
+            "experiences": [
+                ImportedExperience(
+                    role="r" * 300,
+                    company="",
+                    location="",
+                    start="d" * 40,
+                    end="",
+                    description="e" * 900,
+                )
+            ],
             "skills": ["k" * 300],
             "languages": many_languages,
         }
@@ -124,8 +154,30 @@ def test_an_identity_too_long_for_a_profile_is_cut_so_it_can_be_saved() -> None:
     identity = read_profile_from_linkedin_text("text", "", _reading(long), {}).identity
     saved = Identity(**identity.model_dump())  # what saving the profile validates
     assert len(saved.summary) == MAX_SUMMARY_CHARS
-    assert len(saved.experiences[0]) == MAX_EXPERIENCE_CHARS
+    assert len(saved.experiences[0].description) == MAX_EXPERIENCE_CHARS
+    assert len(saved.experiences[0].role) == MAX_ROLE_CHARS
+    assert len(saved.experiences[0].start) == MAX_DATE_CHARS
     assert len(saved.languages) == MAX_LANGUAGES
+
+
+def test_each_position_keeps_its_dates_and_the_cv_its_education() -> None:
+    # A CV shows each position with its dates: the import keeps them as the profile writes them,
+    # and the education and certifications the profile lists, never its contact.
+    read = read_profile_from_linkedin_text("text", "", _reading(SAM), {})
+    [position] = read.identity.experiences  # one with neither a role nor a description: dropped
+    assert (position.role, position.company, position.location) == (
+        "Data engineer",
+        "Acme",
+        "Lyon, France",
+    )
+    assert (position.start, position.end) == ("avril 2023", "aujourd’hui")
+    assert read.education == ["MSc Data Science, Example University, 2016 - 2018"]
+    assert read.certifications == ["dbt Fundamentals, 2022"]
+    system = _reading(SAM)
+    read_profile_from_linkedin_text("text", "", system, {})
+    prompt = system.calls_messages[0][0].content
+    assert "never the duration LinkedIn adds after them" in prompt
+    assert "Never copy contact details" in prompt
 
 
 @pytest.fixture

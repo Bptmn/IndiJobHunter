@@ -84,6 +84,8 @@ class ImportedProfile(BaseModel):
         description='The missions the profile suggests avoiding, one "- " line each; empty: no '
         "guess."
     )
+    education: list[str] = Field(description="The education it lists, one line each.")
+    certifications: list[str] = Field(description="The certifications it lists, one line each.")
     cost: StepCost
 
 
@@ -203,6 +205,8 @@ def import_identity_from_linkedin_pdf(
         residence_country=read.residence_country,
         looking_for=read.looking_for,
         avoid=read.avoid,
+        education=read.education,
+        certifications=read.certifications,
         cost=read.cost,
     )
 

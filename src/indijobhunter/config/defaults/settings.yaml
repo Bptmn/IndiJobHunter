@@ -66,6 +66,10 @@ models:
     model: anthropic/claude-haiku-5.5
     fallback:
       model: openai/gpt-6-luna
+  cv_tailoring:                  # Writes the CV tailored to one offer, in English (only on request)
+    model: anthropic/claude-haiku-5.5
+    fallback:
+      model: openai/gpt-6-luna
   score:
     model: deepseek/deepseek-v4.1-flash
     fallback:

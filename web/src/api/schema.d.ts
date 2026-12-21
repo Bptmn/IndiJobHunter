@@ -502,6 +502,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/offers/{offer_id}/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Cv
+         * @description Keep the CV as the user changed it, on one page; a null content forgets it and answers
+         *     null.
+         */
+        put: operations["change_cv_offers__offer_id__cv_put"];
+        /**
+         * Write Cv
+         * @description Ask the AI for a CV tailored to the offer, in English, from the profile against the
+         *     offer's text, following the user's note (one call), and keep it with the offer, on one page,
+         *     in place of the one it had. The note is kept nowhere; the contact is never sent.
+         */
+        post: operations["write_cv_offers__offer_id__cv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/offers/{offer_id}/cv.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Cv
+         * @description The offer's CV as a PDF, named after the user.
+         */
+        get: operations["download_cv_offers__offer_id__cv_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/offers/{offer_id}/cv.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Cv
+         * @description The offer's CV page as an image, for the interface to preview it.
+         */
+        get: operations["preview_cv_offers__offer_id__cv_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -797,6 +864,89 @@ export interface components {
             explanation: string;
         };
         /**
+         * CvContent
+         * @description What a tailored CV says, as the AI wrote it or the user last saved it; the name and the
+         *     contact come from the profile when it is drawn.
+         */
+        CvContent: {
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Positions */
+            positions?: components["schemas"]["CvPosition"][];
+            /** Skills */
+            skills?: string[];
+            /** Education */
+            education?: string[];
+            /** Certifications */
+            certifications?: string[];
+            /** Languages */
+            languages?: string[];
+        };
+        /**
+         * CvDetails
+         * @description What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's
+         *     verdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is
+         *     added to a CV when it is drawn and never reaches a model; education and certifications are
+         *     read only by the step that tailors a CV to an offer, which writes them in English.
+         */
+        CvDetails: {
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Links */
+            links?: string[];
+            /** Education */
+            education?: string[];
+            /** Certifications */
+            certifications?: string[];
+        };
+        /**
+         * CvPosition
+         * @description A position of the CV: in full under "Experience", its line then its highlights, or on one
+         *     line under "Other experience" when it has none (its place then left out).
+         */
+        CvPosition: {
+            /** Role */
+            role: string;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Dates
+             * @default
+             */
+            dates: string;
+            /** Highlights */
+            highlights?: string[];
+        };
+        /**
          * EffortEstimate
          * @description The working days the work of one fixed-price offer asks for, as a range: what you counted
          *     first, then the days. Both day counts are null when the offer does not let you count them.
@@ -825,6 +975,43 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * Experience
+         * @description One position, newest first in the identity: what the prompts read of it and what a CV
+         *     shows. Every field but one may be empty: a role or a description, at least.
+         */
+        Experience: {
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Start
+             * @default
+             */
+            start: string;
+            /**
+             * End
+             * @default
+             */
+            end: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
         };
         /**
          * ExtractedOffer
@@ -962,9 +1149,45 @@ export interface components {
             /** Skills */
             skills: string[];
             /** Experiences */
-            experiences?: string[];
+            experiences?: components["schemas"]["Experience"][];
             /** Languages */
             languages: string[];
+        };
+        /**
+         * ImportedExperience
+         * @description One position as the profile's Experience section tells it.
+         */
+        ImportedExperience: {
+            /**
+             * Role
+             * @description The position's title, as written.
+             */
+            role: string;
+            /**
+             * Company
+             * @description The company's name, as written; empty if not shown.
+             */
+            company: string;
+            /**
+             * Location
+             * @description The position's place, as written; empty if not shown.
+             */
+            location: string;
+            /**
+             * Start
+             * @description When it started, as written ("April 2023", "2019"); empty if not shown.
+             */
+            start: string;
+            /**
+             * End
+             * @description When it ended, as written, or the word the profile uses for a current position ("Present", "aujourd’hui"); empty if not shown.
+             */
+            end: string;
+            /**
+             * Description
+             * @description The position's description as written, keeping its line breaks and its bullet points as lines starting with "- "; empty if there is none.
+             */
+            description: string;
         };
         /**
          * ImportedIdentity
@@ -993,9 +1216,9 @@ export interface components {
             skills: string[];
             /**
              * Experiences
-             * @description One entry per position, newest first: a first line 'Role, Company', then the position's description as written.
+             * @description One entry per position, newest first.
              */
-            experiences: string[];
+            experiences: components["schemas"]["ImportedExperience"][];
             /**
              * Languages
              * @description ISO 639-1 codes of the languages spoken at a professional level or natively.
@@ -1024,6 +1247,16 @@ export interface components {
              * @description The missions the profile suggests avoiding, one "- " line each; empty: no guess.
              */
             avoid: string;
+            /**
+             * Education
+             * @description The education it lists, one line each.
+             */
+            education: string[];
+            /**
+             * Certifications
+             * @description The certifications it lists, one line each.
+             */
+            certifications: string[];
             cost: components["schemas"]["StepCost"];
         };
         /**
@@ -1222,6 +1455,20 @@ export interface components {
             sources_to_run_again: string[];
         };
         /**
+         * LeftOut
+         * @description One thing the fitting took out: a highlight (`text` is the line) or a position moved to one
+         *     line (`text` is its role).
+         */
+        LeftOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "highlight" | "position";
+            /** Text */
+            text: string;
+        };
+        /**
          * LinkedinImport
          * @description A LinkedIn PDF export to read, and what the user looks for, which the reading serves.
          */
@@ -1321,6 +1568,8 @@ export interface components {
             tracking: components["schemas"]["Tracking"];
             /** @description The draft of an application to the offer; null until asked. */
             application_draft?: components["schemas"]["ApplicationDraft"] | null;
+            /** @description The CV tailored to the offer; null until asked. */
+            tailored_cv?: components["schemas"]["TailoredCv"] | null;
             /**
              * Trace Url
              * @description When the deployment names its LangSmith project: the offer's LLM calls in LangSmith.
@@ -1374,6 +1623,8 @@ export interface components {
              * @default
              */
             avoid: string;
+            /** @description What a CV shows beyond the identity: the education and certifications the import read. */
+            cv?: components["schemas"]["CvDetails"];
         };
         /**
          * Profile
@@ -1407,6 +1658,7 @@ export interface components {
             /** Min Daily Rate */
             min_daily_rate?: number | null;
             work_mode: components["schemas"]["WorkModePolicy"];
+            cv?: components["schemas"]["CvDetails"];
         };
         /**
          * QualifiedOffer
@@ -1659,6 +1911,18 @@ export interface components {
             lookback_days: number;
             /** Reruns */
             reruns?: components["schemas"]["SourceRerun"][];
+        };
+        /**
+         * SavedCv
+         * @description The CV as kept, on one page, and what was left out of what was written for it to hold.
+         */
+        SavedCv: {
+            cv: components["schemas"]["TailoredCv"];
+            /**
+             * Left Out
+             * @description The highlights taken out, and the positions put on one line, for the CV to hold one page, in that order; empty when it held as written.
+             */
+            left_out: components["schemas"]["LeftOut"][];
         };
         /**
          * ScoreResult
@@ -2052,6 +2316,39 @@ export interface components {
              * @description Whether no source has read anything yet (before the first run, or after a deletion of offers): the next run then reads back the days it is started with (`lookback_days` of `POST /runs`), every source from scratch.
              */
             first_run: boolean;
+        };
+        /**
+         * TailoredCv
+         * @description The CV tailored to an offer, as the AI wrote it on the user's request or as they last saved
+         *     it, held on one page.
+         */
+        TailoredCv: {
+            content: components["schemas"]["CvContent"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * TailoredCvChange
+         * @description The CV as the user changed it.
+         */
+        TailoredCvChange: {
+            /** @description The CV's content; null: the CV is forgotten. */
+            content: components["schemas"]["CvContent"] | null;
+        };
+        /**
+         * TailoredCvRequest
+         * @description What the user tells the AI for one CV.
+         */
+        TailoredCvRequest: {
+            /**
+             * Note
+             * @description The user's own words for this CV (a position or a skill to put forward, a detail to add), kept nowhere; empty: none.
+             * @default
+             */
+            note: string;
         };
         /**
          * TimeZoneRange
@@ -3429,6 +3726,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    change_cv_offers__offer_id__cv_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailoredCvChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCv"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+        };
+    };
+    write_cv_offers__offer_id__cv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailoredCvRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCv"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigErrorResponse"];
+                };
+            };
+            /** @description The LLM step failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LLMErrorResponse"];
+                };
+            };
+        };
+    };
+    download_cv_offers__offer_id__cv_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CV as a PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_cv_offers__offer_id__cv_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CV's page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

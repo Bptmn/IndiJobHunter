@@ -1,16 +1,19 @@
 /**
- * The draft of an application to one offer. The offer's detail shows a panel with a button that
- * opens a window over the page: on its left, what the AI reads, the user's optional note and the
- * button to write the draft; on its right, the draft in a rich text editor (`draft-editor.tsx`, `lib/draft-markdown.ts`),
- * saved with its button and copied to be sent from the site. The AI writes it on the user's request
- * only, from their profile against the offer's text, and the API keeps it with the offer, as
- * Markdown. A new draft replaces the one kept, so the window asks first. What the offer asks that
- * the profile does not state shows under the draft, for the user to add if it is true.
+ * The application to one offer: the message to the client and a CV in English, each tailored to
+ * the offer. The offer's detail shows a panel with a button for each, which opens a window over
+ * the page on its tab. On the Message tab, on its left, what the AI reads, the user's optional
+ * note and the button to write the draft; on its right, the draft in a rich text editor
+ * (`draft-editor.tsx`, `lib/draft-markdown.ts`), saved with its button and copied to be sent from
+ * the site. The CV tab has the same left side and the CV on its right (`tailored-cv.tsx`). The AI
+ * writes each on the user's request only, from their profile against the offer's text, and the
+ * API keeps it with the offer, the draft as Markdown. A new one replaces the one kept, so the window
+ * asks first. What the offer asks that the profile does not state shows under the draft, for the
+ * user to add if it is true.
  *
  * On a phone the window takes the whole screen and its two parts stack, the note first.
  */
-import { Check, CircleHelp, Copy, FileText, Sparkles, Star, UserRound } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, CircleHelp, Copy, FileText, FileUser, Sparkles, Star, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
 import { fieldClasses } from "@/components/form";
@@ -23,20 +26,33 @@ import { errorText } from "@/lib/error-text";
 import { editorMarkdown, plainText, useDraftEditor } from "@/lib/draft-markdown";
 import { useApplicationDraftWriting, useSaveApplicationDraft, useWriteApplicationDraft } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { Read, Step } from "@/pages/offers/application-steps";
 import { DraftContent, DraftToolbar } from "@/pages/offers/draft-editor";
+import { CvWindow } from "@/pages/offers/tailored-cv";
 
 type Draft = Schemas["ApplicationDraft"];
+type TailoredCv = Schemas["TailoredCv"];
+type CvContent = Schemas["CvContent"];
 /** The draft as the user changed it, and the draft kept it changed (its `updated_at`). */
 type Edited = { markdown: string; of: string };
+/** The CV as the user changed it, and the CV kept it changed. */
+type EditedCv = { content: CvContent; of: string };
+type Tab = "message" | "cv";
 
-export function ApplicationDraft({ offerId, offerTitle, draft }: { offerId: string; offerTitle: string; draft: Draft | null }) {
+export function ApplicationDraft({ offerId, offerTitle, draft, cv }: { offerId: string; offerTitle: string; draft: Draft | null; cv: TailoredCv | null }) {
   const text = messages.offers.draft;
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("message");
   // The changes not saved yet outlive the window: closed and opened again on this offer, it shows
   // them. They belong to the draft they changed: a new draft written meanwhile, which the user agreed
   // would replace theirs, shows instead. The detail is keyed by the offer, so another offer starts
-  // without them.
+  // without them. The same holds for the CV.
   const [edited, setEdited] = useState<Edited | null>(null);
+  const [editedCv, setEditedCv] = useState<EditedCv | null>(null);
+  const openOn = (opened: Tab) => {
+    setTab(opened);
+    setOpen(true);
+  };
 
   return (
     <section aria-labelledby="application-draft" className="flex flex-wrap items-center gap-3 rounded-3xl bg-brand-soft p-4">
@@ -44,12 +60,18 @@ export function ApplicationDraft({ offerId, offerTitle, draft }: { offerId: stri
         <h3 id="application-draft" className="font-semibold">
           {text.title}
         </h3>
-        <p className="text-sm text-muted-foreground">{draft ? text.entryKept : text.entry}</p>
+        <p className="text-sm text-muted-foreground">{draft || cv ? text.entryKept : text.entry}</p>
       </div>
-      <Button onClick={() => setOpen(true)}>
-        {draft ? <FileText aria-hidden /> : <Sparkles aria-hidden />}
-        {draft ? text.open : text.start}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => openOn("message")}>
+          {draft ? <FileText aria-hidden /> : <Sparkles aria-hidden />}
+          {draft ? text.open : text.start}
+        </Button>
+        <Button variant="outline" onClick={() => openOn("cv")}>
+          {cv ? <FileUser aria-hidden /> : <Sparkles aria-hidden />}
+          {cv ? messages.offers.cv.open : messages.offers.cv.start}
+        </Button>
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className={cn(
@@ -58,28 +80,76 @@ export function ApplicationDraft({ offerId, offerTitle, draft }: { offerId: stri
             "md:h-[min(52rem,calc(100dvh-4rem))] md:w-[calc(100%-4rem)] md:max-w-[78rem] md:rounded-4xl md:overflow-hidden",
           )}
         >
-          <DraftWindow
-            offerId={offerId}
-            offerTitle={offerTitle}
-            draft={draft}
-            edited={draft && edited?.of === draft.updated_at ? edited.markdown : null}
-            onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
-          />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3 px-5 pt-5 pr-16 md:px-8 md:pt-7">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <DialogTitle className="text-xl">{text.title}</DialogTitle>
+                <DialogDescription>{offerTitle}</DialogDescription>
+              </div>
+              <Tabs tab={tab} onChange={setTab} />
+            </div>
+            {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
+                the CV and a writing under way outlive a switch of tab while the window is open. */}
+            <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex min-h-0 flex-1 flex-col">
+              <DraftWindow
+                offerId={offerId}
+                draft={draft}
+                edited={draft && edited?.of === draft.updated_at ? edited.markdown : null}
+                onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
+              />
+            </div>
+            <div role="tabpanel" id="application-cv" aria-labelledby="application-tab-cv" hidden={tab !== "cv"} className="flex min-h-0 flex-1 flex-col">
+              <CvWindow
+                offerId={offerId}
+                cv={cv}
+                edited={cv && editedCv?.of === cv.updated_at ? editedCv.content : null}
+                onEdited={(content) => setEditedCv(cv && content !== null ? { content, of: cv.updated_at } : null)}
+              />
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </section>
   );
 }
 
+/** The window's two tabs, the message and the CV. */
+function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
+  const text = messages.offers.draft;
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "message", label: text.tabMessage },
+    { id: "cv", label: text.tabCv },
+  ];
+  return (
+    <div role="tablist" aria-label={text.tabs} className="flex gap-1 rounded-full bg-muted p-1">
+      {tabs.map(({ id, label }) => (
+        <button
+          key={id}
+          id={`application-tab-${id}`}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          aria-controls={`application-${id}`}
+          onClick={() => onChange(id)}
+          className={cn(
+            "h-9 rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            tab === id ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function DraftWindow({
   offerId,
-  offerTitle,
   draft,
   edited,
   onEdited,
 }: {
   offerId: string;
-  offerTitle: string;
   draft: Draft | null;
   edited: string | null;
   onEdited: (markdown: string | null) => void;
@@ -113,12 +183,7 @@ function DraftWindow({
   };
 
   return (
-    <div className="grid min-h-0 flex-1 grid-rows-[auto_auto_1fr] md:grid-cols-[23rem_1fr] md:grid-rows-[auto_1fr]">
-      <div className="flex flex-col gap-1 px-5 pt-5 pr-16 md:col-span-2 md:px-8 md:pt-7">
-        <DialogTitle className="text-xl">{text.title}</DialogTitle>
-        <DialogDescription>{offerTitle}</DialogDescription>
-      </div>
-
+    <div className="grid min-h-0 flex-1 grid-rows-[auto_1fr] md:grid-cols-[23rem_1fr] md:grid-rows-1">
       <div className="flex flex-col gap-6 px-5 py-5 md:overflow-y-auto md:border-r md:border-border md:px-8">
         <Step number={1} title={text.readsTitle}>
           <p className="text-sm text-muted-foreground">{text.readsHint}</p>
@@ -180,32 +245,6 @@ function DraftWindow({
         )}
       </div>
     </div>
-  );
-}
-
-function Step({ number, title, labelFor, children }: { number: number; title: string; labelFor?: string; children: ReactNode }) {
-  const Title = labelFor ? "label" : "h4";
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand">
-          {number}
-        </span>
-        <Title htmlFor={labelFor} className="font-semibold">
-          {title}
-        </Title>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function Read({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
-      {icon}
-      {children}
-    </li>
   );
 }
 

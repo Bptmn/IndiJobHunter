@@ -28,6 +28,7 @@ from indijobhunter.api.routes import (
     session,
     sources,
     step_models,
+    tailored_cv,
     user,
 )
 from indijobhunter.api.run_manager import (
@@ -193,7 +194,17 @@ def create_app(services: ApiServices, requests_per_minute: int | None = None) ->
     app.add_exception_handler(LLMStepError, _answer_llm_step_failure)
     # A body past its limit is refused with `413` as its bytes arrive, before it is held whole.
     app.include_router(session.router, max_body_size=MAX_SIGN_IN_BODY_BYTES)
-    for module in (parameters, onboarding, runs, inbox, user, sources, step_models, cities):
+    for module in (
+        parameters,
+        onboarding,
+        runs,
+        inbox,
+        tailored_cv,
+        user,
+        sources,
+        step_models,
+        cities,
+    ):
         app.include_router(
             module.router, dependencies=[Depends(require_session)], max_body_size=MAX_BODY_BYTES
         )

@@ -16,11 +16,41 @@ identity:
     - MCP
     - FastAPI
     - PostgreSQL
-  experiences:                           # Optional: key experiences, one line each
-    - "Built a support triage agent handling 10k tickets per month"
-    - "Designed a document RAG platform for a legal-tech scale-up"
+  experiences:                           # Optional: your positions, newest first; each needs a
+                                         # role or a description, the rest may stay empty
+    - role: "Freelance AI engineer"
+      company: "Self-employed"
+      location: "Lyon, France"
+      start: "Jan 2023"                  # Dates as you write them on a CV
+      end: "Present"
+      description: |-
+        - Built a support triage agent handling 10k tickets per month
+        - Designed a document RAG platform for a legal-tech scale-up
+        - Wrote MCP servers that give assistants access to internal tools
+    - role: "Backend engineer"
+      company: "Northwind Analytics"
+      location: "Lyon, France"
+      start: "2019"
+      end: "2022"
+      description: "Python APIs and data pipelines for a reporting product, on FastAPI and PostgreSQL."
+    - role: "Junior developer"
+      company: "Contoso Software"
+      start: "2017"
+      end: "2019"
+      description: "Internal tools and test automation."
   languages: ["fr", "en"]                # ISO 639-1 codes of the languages you work in: an
                                          # offer in another one is excluded
+
+# What a CV tailored to an offer shows beyond the identity (all optional). Never read by a run:
+# the contact is added to the CV when it is drawn and never sent to a model.
+cv:
+  email: "alex.martin@example.com"
+  phone: ""
+  location: "Lyon, France"
+  links: ["github.com/alex-martin-example"]
+  education:
+    - "MSc Computer Science, Example University, 2015 - 2017"
+  certifications: []
 
 # What you look for, then what you want to avoid, in your own words (2,000 characters at most
 # each): the AI sort, the score, keyword generation and the triage summary read both, and the AI

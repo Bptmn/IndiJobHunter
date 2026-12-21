@@ -32,6 +32,7 @@ Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; 
 - 🤝 **Code and AI, each doing what it does best**: code collects, deduplicates and applies your rules to what the sources state; AI rates relevance, reads the facts only the offer's text says and rates each criterion; code applies your rules to those and weights the score.
 - 🧠 **Learns from your triage**: what you kept and dismissed guides the next scores.
 - 📥 **An inbox to triage**: interested, applied, dismissed with a reason.
+- 📝 **Ready to apply**: a message and a one-page CV in English, tailored to each offer.
 - 📡 **Runs followed live**, with each run's history and cost.
 - 🎛️ **Yours to tune**: keywords, sources, criteria and the model of each step, from the interface.
 - 🐳 **One compose file**: the whole app on a laptop or a server, behind one password.
@@ -53,7 +54,7 @@ Each can be switched off or tuned on the Sources page; a new one is a module of 
 
 ## 🧭 How it works
 
-A run is a [LangGraph](https://github.com/langchain-ai/langgraph) workflow with one node per stage. The models never choose the steps, so each stage's cost is known:
+A run is a [LangGraph](https://github.com/langchain-ai/langgraph) workflow, one node per stage. The models never choose the steps, so each stage's cost is known:
 
 1. **Learn from your triage** (`summarize_triage`): a model sums up what you recently kept and dismissed, a hint for scoring.
 2. **Plan** (`plan_collection`): memory tells each source where to pick up.
@@ -70,7 +71,7 @@ A run is a [LangGraph](https://github.com/langchain-ai/langgraph) workflow with 
 One Docker Compose file runs the app, on a laptop or a server:
 
 - **`web`**: the React interface behind nginx, the only published port.
-- **`api`**: a FastAPI API for one user, behind the app's password; it runs the graph and sets up its database schema.
+- **`api`**: a FastAPI API for one user, behind the app's password; it runs the graph and sets up its schema.
 - **`db`**: Postgres: offers, settings, memory and the runs' checkpoints.
 
 A CLI runs the same core on files, for development. Sources, outputs, models and memory are modules plugged in by configuration. The whole system on one diagram: [architecture](docs/architecture.svg).
@@ -79,7 +80,7 @@ A CLI runs the same core on files, for development. Sources, outputs, models and
 |---|---|
 | Run | Python 3.12, LangGraph, LangChain, Pydantic |
 | Models | OpenRouter, one model per step; optional traces in LangSmith |
-| API | FastAPI, Postgres (psycopg, LangGraph's Postgres checkpointer and store) |
+| API | FastAPI, Postgres (psycopg, LangGraph's Postgres checkpointer and store), Typst |
 | Interface | React, TypeScript, Vite, TanStack Query, Tailwind CSS, shadcn/ui, Tiptap |
 | CLI | Typer |
 

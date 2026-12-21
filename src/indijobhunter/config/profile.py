@@ -31,7 +31,21 @@ MAX_SUMMARY_CHARS = 3000
 MAX_SKILLS = 60
 MAX_SKILL_CHARS = 100
 MAX_EXPERIENCES = 20
+# An experience's description: what it did, in the user's words.
 MAX_EXPERIENCE_CHARS = 600
+MAX_ROLE_CHARS = 150
+MAX_COMPANY_CHARS = 150
+MAX_PLACE_CHARS = 100
+# A date as the user writes it on a CV: "2023", "Apr 2023", "Present".
+MAX_DATE_CHARS = 20
+# What a CV shows beyond the identity (`CvDetails`): a few lines each, never read by a run.
+MAX_EMAIL_CHARS = 200
+MAX_PHONE_CHARS = 50
+MAX_LINKS = 5
+MAX_LINK_CHARS = 200
+MAX_EDUCATION = 6
+MAX_CERTIFICATIONS = 10
+MAX_CV_LINE_CHARS = 200
 MAX_LANGUAGES = 10
 # Places (countries or regions) where one can work: a few, as LinkedIn runs one search per place
 # and keyword (Himalayas per country and keyword), which makes most of a run's cost
@@ -80,6 +94,59 @@ def parse_country(place: str) -> str:
     return code
 
 
+class Experience(StrictModel):
+    """One position, newest first in the identity: what the prompts read of it and what a CV
+    shows. Every field but one may be empty: a role or a description, at least."""
+
+    role: str = Field(default="", max_length=MAX_ROLE_CHARS)
+    company: str = Field(default="", max_length=MAX_COMPANY_CHARS)
+    location: str = Field(default="", max_length=MAX_PLACE_CHARS)
+    start: str = Field(default="", max_length=MAX_DATE_CHARS)
+    end: str = Field(default="", max_length=MAX_DATE_CHARS)
+    description: str = Field(default="", max_length=MAX_EXPERIENCE_CHARS)
+
+    @field_validator("role", "company", "location", "start", "end", "description")
+    @classmethod
+    def _text_stripped(cls, text: str) -> str:
+        return text.strip()
+
+    @model_validator(mode="after")
+    def _role_or_description(self) -> "Experience":
+        if not (self.role or self.description):
+            raise ValueError("an experience needs a role or a description")
+        return self
+
+
+class CvDetails(StrictModel):
+    """What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's
+    verdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is
+    added to a CV when it is drawn and never reaches a model; education and certifications are
+    read only by the step that tailors a CV to an offer, which writes them in English."""
+
+    email: str = Field(default="", max_length=MAX_EMAIL_CHARS)
+    phone: str = Field(default="", max_length=MAX_PHONE_CHARS)
+    location: str = Field(default="", max_length=MAX_PLACE_CHARS)
+    links: list[Annotated[str, Field(max_length=MAX_LINK_CHARS)]] = Field(
+        default_factory=list, max_length=MAX_LINKS
+    )
+    education: list[Annotated[str, Field(max_length=MAX_CV_LINE_CHARS)]] = Field(
+        default_factory=list, max_length=MAX_EDUCATION
+    )
+    certifications: list[Annotated[str, Field(max_length=MAX_CV_LINE_CHARS)]] = Field(
+        default_factory=list, max_length=MAX_CERTIFICATIONS
+    )
+
+    @field_validator("email", "phone", "location")
+    @classmethod
+    def _text_stripped(cls, text: str) -> str:
+        return text.strip()
+
+    @field_validator("links", "education", "certifications")
+    @classmethod
+    def _lines_kept(cls, lines: list[str]) -> list[str]:
+        return [line.strip() for line in lines if line.strip()]
+
+
 class Identity(StrictModel):
     """Who the user is: what the prompts show of them."""
 
@@ -89,9 +156,7 @@ class Identity(StrictModel):
     skills: list[Annotated[str, Field(max_length=MAX_SKILL_CHARS)]] = Field(
         min_length=1, max_length=MAX_SKILLS
     )
-    experiences: list[Annotated[str, Field(max_length=MAX_EXPERIENCE_CHARS)]] = Field(
-        default_factory=list, max_length=MAX_EXPERIENCES
-    )
+    experiences: list[Experience] = Field(default_factory=list, max_length=MAX_EXPERIENCES)
     # ISO 639-1 codes of the languages the user works in: an offer written in another one is
     # excluded, in code.
     languages: list[str] = Field(min_length=1, max_length=MAX_LANGUAGES)
@@ -235,6 +300,8 @@ class Profile(StrictModel):
     # None: no minimum.
     min_daily_rate: float | None = Field(default=None, gt=0)
     work_mode: WorkModePolicy
+    # What a CV shows beyond the identity: its contact, education and certifications.
+    cv: CvDetails = Field(default_factory=CvDetails)
 
     @field_validator("looking_for", "avoid")
     @classmethod
@@ -259,8 +326,9 @@ class Profile(StrictModel):
         excluded, so that another profile judges that offer again (`graph/nodes.py`). The lists
         that are sets in meaning count in any order: the interface puts a mode or a country
         chosen again at the end of its list, which changes no judgment, and must not make the
-        next run judge again what this profile excluded."""
-        profile = self.model_dump(mode="json")
+        next run judge again what this profile excluded. The CV's details are left out: no run
+        reads them."""
+        profile = self.model_dump(mode="json", exclude={"cv"})
         identity, work_mode = profile["identity"], profile["work_mode"]
         for unordered in (
             identity["languages"],

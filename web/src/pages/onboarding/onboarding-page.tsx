@@ -15,6 +15,7 @@ import { FirstRunDailyRun, FirstRunWindow } from "@/components/first-run-fields"
 import { FormSection } from "@/components/form";
 import { forgetKeptState, useKeptState } from "@/hooks/use-kept-state";
 import { IdentityFields } from "@/components/identity-fields";
+import { isBlankExperience } from "@/lib/experiences";
 import { LinkedinImport } from "@/components/linkedin-import";
 import { OnboardingSteps } from "@/components/onboarding-steps";
 import { Page } from "@/components/page";
@@ -47,6 +48,7 @@ const IDENTITY_ID = "who-you-are";
 // Where the first step keeps what the user and the LinkedIn analysis filled in until the profile
 // is saved: leaving the step (the browser's back) and opening it again loses none of it.
 const DRAFT = ["onboarding-draft"] as const;
+const NO_CV_LISTS: { education: string[]; certifications: string[] } = { education: [], certifications: [] };
 
 export function OnboardingPage() {
   const [params] = useSearchParams();
@@ -88,6 +90,9 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
   // The missions the LinkedIn profile points to and those it suggests avoiding: the next step
   // shows them, for the user to correct.
   const [guessed, setGuessed] = useKeptState([...DRAFT, "guessed"], { looking_for: "", avoid: "" });
+  // The education and certifications the LinkedIn profile lists, for the CVs: saved with the
+  // profile, shown on the Profile page.
+  const [cvLists, setCvLists] = useKeptState([...DRAFT, "cv"], NO_CV_LISTS);
   // The fields show once the LinkedIn profile is analysed, or when the user fills them by hand.
   const [filling, setFilling] = useKeptState([...DRAFT, "filling"], false);
   // Each analysis brings "Who you are" to the top of the screen, for the user to check it.
@@ -104,10 +109,10 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
   // residence starts at France, the country of most sources.
   const next = () => {
     setFilling(true); // a field the API refuses must be on screen
-    const experiences = (identity.experiences ?? []).filter((line) => line.trim() !== "");
+    const experiences = (identity.experiences ?? []).filter((experience) => !isBlankExperience(experience));
     const country = importedCountry ?? browserCountry();
     start.mutate(
-      { identity: { ...identity, experiences }, countries: [country ?? WORLDWIDE], residence_country: country ?? "FR", ...guessed },
+      { identity: { ...identity, experiences }, countries: [country ?? WORLDWIDE], residence_country: country ?? "FR", ...guessed, cv: { email: "", phone: "", location: "", ...cvLists } },
       {
         onSuccess: () => {
           void proposeKeywordsAhead(guessed);
@@ -140,6 +145,7 @@ function OwnProfileForm({ start }: { start: ReturnType<typeof useStartOwnProfile
               setIdentity((current) => withImported(current, read.identity));
               setImportedCountry(read.residence_country ?? null);
               setGuessed({ looking_for: read.looking_for ?? "", avoid: read.avoid ?? "" });
+              setCvLists({ education: read.education, certifications: read.certifications });
               setImported(true);
               setFilling(true);
               setAnalyses((count) => count + 1);

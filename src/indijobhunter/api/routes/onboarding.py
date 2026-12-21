@@ -15,7 +15,7 @@ from indijobhunter.api.services import Parameters, refuse_on_a_demo
 from indijobhunter.config.onboarding import STEP_AFTER_THE_PROFILE, OnboardingStep
 from indijobhunter.config.own_profile import own_profile
 from indijobhunter.config.parameter_store import ParameterStore
-from indijobhunter.config.profile import Identity
+from indijobhunter.config.profile import CvDetails, Identity
 
 router = APIRouter(tags=["onboarding"])
 
@@ -48,6 +48,11 @@ class OwnProfileStart(BaseModel):
         default="", description="What the user looks for, as imported; empty: asked next."
     )
     avoid: str = Field(default="", description="What the user avoids, as imported; may be empty.")
+    cv: CvDetails = Field(
+        default_factory=CvDetails,
+        description="What a CV shows beyond the identity: the education and certifications the "
+        "import read.",
+    )
 
 
 def _refuse_a_second_profile(parameters: ParameterStore) -> None:
@@ -62,7 +67,7 @@ def start_from_an_own_profile(body: OwnProfileStart, parameters: Parameters) -> 
     them)."""
     _refuse_a_second_profile(parameters)
     profile = own_profile(
-        body.identity, body.countries, body.residence_country, body.looking_for, body.avoid
+        body.identity, body.countries, body.residence_country, body.looking_for, body.avoid, body.cv
     )
     parameters.save_profile(profile, onboarding_step=STEP_AFTER_THE_PROFILE)
 

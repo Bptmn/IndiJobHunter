@@ -15,5 +15,7 @@ export const DEFAULT_LOOKBACK_DAYS = 1;
 export const MAX_DRAFT_CHARS = 5000;
 // The longest note the user gives the AI for one draft: `MAX_DRAFT_NOTE_CHARS`, same file.
 export const MAX_DRAFT_NOTE_CHARS = 500;
+// The longest note the user gives the AI for one CV: `MAX_CV_NOTE_CHARS`, analysis/cv_tailoring.py.
+export const MAX_CV_NOTE_CHARS = 500;
 // The longest search of the inbox: `MAX_SEARCH_CHARS`, reporting/inbox.py.
 export const MAX_SEARCH_CHARS = 200;
