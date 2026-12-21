@@ -2633,7 +2633,7 @@
           },
           "description": {
             "type": "string",
-            "maxLength": 600,
+            "maxLength": 1500,
             "title": "Description",
             "default": ""
           }

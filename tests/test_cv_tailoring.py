@@ -11,7 +11,6 @@ from pydantic import BaseModel
 from pypdf import PdfReader
 
 from indijobhunter.analysis.cv_tailoring import (
-    MAX_CV_POSITIONS,
     CvContent,
     CvPosition,
     CvTailoringOutput,
@@ -175,7 +174,7 @@ def test_a_position_with_no_description_gets_no_highlight(profile: Profile) -> N
     assert (position.role, position.highlights) == ("Data engineer", [])
 
 
-def test_positions_past_the_cap_take_one_line(profile: Profile) -> None:
+def test_every_described_position_keeps_its_highlights_for_the_fitting(profile: Profile) -> None:
     many = [Experience(role=f"Role {n}", description=f"Did thing {n}") for n in range(8)]
     wide = profile.model_copy(
         update={"identity": profile.identity.model_copy(update={"experiences": many})}
@@ -187,8 +186,8 @@ def test_positions_past_the_cap_take_one_line(profile: Profile) -> None:
         ]
     )
     cv = build_cv(answer, wide, "")
-    assert len([p for p in cv.positions if p.highlights]) == MAX_CV_POSITIONS
-    assert [p.role for p in cv.positions if not p.highlights] == ["Role 5", "Role 6", "Role 7"]
+    # None goes to one line before the fitting, which says which it puts there.
+    assert [p.highlights for p in cv.positions] == [[f"Did {n}"] for n in range(8)]
 
 
 def _long_cv() -> CvContent:
