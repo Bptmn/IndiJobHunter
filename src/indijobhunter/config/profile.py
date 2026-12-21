@@ -31,8 +31,10 @@ MAX_SUMMARY_CHARS = 3000
 MAX_SKILLS = 60
 MAX_SKILL_CHARS = 100
 MAX_EXPERIENCES = 20
-# An experience's description: what it did, in the user's words.
-MAX_EXPERIENCE_CHARS = 600
+# An experience's description: what it did, in the user's words, as a LinkedIn position's
+# description runs (a tailored CV's highlights come from it alone). Every run's prompts read it,
+# so it stays a few paragraphs.
+MAX_EXPERIENCE_CHARS = 1500
 MAX_ROLE_CHARS = 150
 MAX_COMPANY_CHARS = 150
 MAX_PLACE_CHARS = 100

@@ -8,7 +8,10 @@ CV with the offer for the user to change (docs/api.md). A run never writes one. 
 application draft reads (`analysis/application_draft.py`): the profile, the offer's text, its
 facts and how the run judged it, all but the profile untrusted.
 
-The model only picks and rewrites; the code decides what the CV states:
+The model writes for a full page, every position with a description in full, and the code fits
+what it wrote to one page (`reporting/cv_document.py`): a model asked to choose for itself wrote
+far less than a page holds. The model only picks and rewrites; the code decides what the CV
+states:
 - each position keeps the profile's company and place, the model giving its role in English and
   its highlights, most relevant first; its dates are the model's English writing of the
   profile's only when they hold the same figures, else the profile's, and none when the profile
@@ -120,9 +123,9 @@ class TailoredPosition(BaseModel):
         'Present" or "2019 – 2021", with the same figures; empty when the profile gives none.'
     )
     highlights: list[str] = Field(
-        description="What the person did in this position that serves this offer, most relevant "
-        "first, at most five, each one line in English of at most 25 words; empty to show the "
-        "position on one line only, and always empty for a position with no description."
+        description="What the person did in this position, as many lines as its description "
+        "states (at most five), those that serve this offer first, each one line in English of "
+        "at most 25 words; empty only for a position with no description."
     )
 
 

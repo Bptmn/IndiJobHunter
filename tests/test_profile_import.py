@@ -144,7 +144,7 @@ def test_an_identity_too_long_for_a_profile_is_cut_so_it_can_be_saved() -> None:
                     location="",
                     start="d" * 40,
                     end="",
-                    description="e" * 900,
+                    description="e" * (MAX_EXPERIENCE_CHARS + 300),
                 )
             ],
             "skills": ["k" * 300],
