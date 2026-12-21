@@ -345,10 +345,11 @@ Every model call asks OpenRouter for providers that keep nothing of it and never
 
 ### Runs only in LangSmith
 
-*2026-10-23, last changed 2026-10-29.*
+*2026-10-23, last changed 2026-12-21.*
 
 - **Only runs are traced**, one trace per run: runs were lost among tests and keyword generation. The LLM client traces a call only inside a run's trace, so a new entry point stays untraced. Tracing is off locally by default: a local install needs no LangSmith account.
 - **A trace a person can read**: the model call traced apart from its parser, each offer's branch named after the offer with its outcome as a tag, the trace ending on the run's summary. One trace per offer stage was tried and flooded the project and the monthly trace quota.
+- **An offer found from its site** (2026-12-21): each offer has one line, the run of its `analyse_offer` node named after it, which holds its whole way and closes with the node, unlike a span kept open across nodes, which stayed pending when a run stopped. It carries the offer's address and the part of it that names the offer, as the source reads it in any of its site's addresses: LangSmith's full-text search indexes neither addresses nor numbers, and a person starts from the address a site shows. Its final outcome is metadata, not a tag: the `outcome:` tags count each stage once. The offers the code leaves aside stay lines of one span rather than a run each, which would add hundreds of runs to a run's trace.
 
 ### The LinkedIn import reads the PDF with an LLM
 

@@ -480,7 +480,7 @@ work_mode: {accepted: [full_remote], countries: [FR, "150"], residence_country: 
 - **Structured answers**: each step answers a Pydantic schema, whose field descriptions are part of its prompt; temperature 0, a cap on each answer's length (none on the triage summary, which the score learns from) and a timeout on a silent call. The models write in English, their explanations speaking to the user.
 - **The call**: two attempts on the step's model, then one on its fallback; an invalid answer is a failed attempt. A refused key (HTTP 401) ends the step at once; a lack of credit (HTTP 402) goes on to the fallback, which may cost less. A step that fails on every attempt leaves its offer in error, retried by the next run.
 - **Costs** (`llm/costs.py`): OpenRouter reports each call's real cost, failed attempts included, recorded per step, per offer and per run, and on the trace.
-- **Traces**: real runs only, one trace per run in LangSmith, each offer's branch named after it with its outcome as a tag; an offer opens its run's trace filtered on it, when the deployment names its project. Tracing is off by default locally, and the steps outside a run are never traced.
+- **Traces**: real runs only, one trace per run in LangSmith, each offer one line named after it, found by its address, with each stage's outcome as a tag; an offer opens its run's trace filtered on it, when the deployment names its project. Tracing is off by default locally, and the steps outside a run are never traced.
 - **The labelled test**: the author's triage, copied into a LangSmith dataset of their own, labels an internal test of the score's models and prompts, never published.
 - **The benchmark** (`src/indijobhunter/evals/benchmark.py`, two commands): `collect-sample` draws offers from the real sources among those the code filters let through; `benchmark-models` has a strong reference model answer each step once and each candidate model the same calls, within a budget, measuring their agreement and the cost per call.
 
@@ -700,7 +700,7 @@ opened_at 2026-11-26 09:40+00 | archived_at null
 - **Providers that keep nothing**: every model call asks OpenRouter for a provider that keeps nothing of it and never trains on it (its zero-data-retention endpoints), which still allows those that keep calls for abuse monitoring unless the account is set to "ZDR only" ([privacy](privacy.md)). The Settings page offers only the models such a provider serves.
 - **The sources** receive the keywords and, where a site can filter on them, the contract types, countries or work modes the profile accepts, and LinkedIn the home city and its radius for a profile that refuses full remote; never the rest of the profile.
 - **The proxy** of `HTTP_PROXY`, when set, carries the requests of any source once its site blocks the machine's address (Cloudflare's check, HTTP 401 or 403) or refuses a request for now three times in a row (HTTP 429, a site's own status, a sign-in wall); never LinkedIn's signed-in search, nor a model call.
-- **LangSmith** receives the runs' model calls, the run's keywords and sources, and the offers' titles, when tracing is on, and keeps base traces 14 days.
+- **LangSmith** receives the runs' model calls, the run's keywords and sources, and the offers' titles and addresses, when tracing is on, and keeps base traces 14 days.
 - **Retention**: with the API, offers leave the database 30 days after their publication unless the user applied to them.
 
 **Key choices**
