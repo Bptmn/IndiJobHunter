@@ -128,10 +128,7 @@ def download_cv(offer_id: str, inbox: InboxStore, parameters: Parameters) -> Res
     return Response(
         pdf,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(file_name)}",
-            "Cache-Control": "no-store",
-        },
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(file_name)}"},
     )
 
 
@@ -140,4 +137,4 @@ def preview_cv(offer_id: str, inbox: InboxStore, parameters: Parameters) -> Resp
     """The offer's CV page as an image, for the interface to preview it."""
     profile = parameters.load_profile()
     image = draw_preview(_fitted(inbox, offer_id, profile), profile)
-    return Response(image, media_type="image/png", headers={"Cache-Control": "no-store"})
+    return Response(image, media_type="image/png")

@@ -29,7 +29,7 @@ export const messages = {
   // A demo instance, open to anyone (docs/deployment.md, "A demo instance").
   demo: {
     label: "Demo",
-    text: "Everyone shares this demo: the profile and the offers are invented, and changes are visible to all and reset every hour. Runs, keyword generation, the LinkedIn import and application drafts are off.",
+    text: "Everyone shares this demo: the profile and the offers are invented, and changes are visible to all and reset every hour. Runs, keyword generation, the LinkedIn import, application drafts and CVs are off.",
     install: "Install it to run your own search",
     // The window a control the demo does not offer opens instead of acting (demo-unavailable.tsx).
     unavailable: {
@@ -980,7 +980,7 @@ export const messages = {
         list: false,
         answer: [
           "Your profile, your offers, your decisions and the settings stay in the app's database, on the machine that runs it: your computer or your server. The app sends nothing to its authors.",
-          "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer), keyword generation (your profile and title words) and an application draft (who you are, what you look for, your note and the offer). The app asks only for model providers that keep nothing of these requests and never train on them.",
+          "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer), keyword generation (your profile and title words) an application draft (who you are, what you look for, your note and the offer) and a tailored CV (the same, with your positions, education and certifications, never your contact, which is added to the CV in the app). The app asks only for model providers that keep nothing of these requests and never train on them.",
           "The sites receive only what their search needs: your keywords, and for some of them your places, the contracts or the work modes you accept. With your LinkedIn session, LinkedIn's searches are made as your account. With a proxy, its provider carries the requests that go through it.",
           "If the app's .env file turns on tracing to LangSmith (off by default), what the AI reads and answers during a run goes there too. At the foot of Settings, “Delete offers” deletes the offers you choose with what the runs remembered of them, and “Start again from zero” deletes everything the app holds about you.",
         ],
