@@ -117,7 +117,13 @@ def profile_block(profile: Profile) -> str:
     on them, so no prompt rates an offer on them. No scoring criterion either: the score lists
     them apart, without their weights, which only the code applies.
     """
-    data = profile.model_dump(mode="json")
+    identity = profile.identity.model_dump(mode="json")
+    # A position's fields the user left empty (a company, a place, dates) are left out: relevance
+    # reads the profile for every offer, so an empty field would cost tokens on each.
+    identity["experiences"] = [
+        experience.model_dump(mode="json", exclude_defaults=True)
+        for experience in profile.identity.experiences
+    ]
     return as_yaml(
-        {"identity": data["identity"], "looking_for": data["looking_for"], "avoid": data["avoid"]}
+        {"identity": identity, "looking_for": profile.looking_for, "avoid": profile.avoid}
     )

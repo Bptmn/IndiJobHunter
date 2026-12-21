@@ -13,7 +13,7 @@ import type { Schemas } from "@/api/client";
 import { Field, LinesInput, TermsInput, TextArea, TextInput, fieldClasses } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { messages } from "@/messages";
-import { MAX_DRAFT_NOTE_CHARS } from "@/lib/caps";
+import { MAX_CV_NOTE_CHARS } from "@/lib/caps";
 import { useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { useSaveTailoredCv, useTailoredCvWriting, useWriteTailoredCv } from "@/lib/queries";
@@ -23,7 +23,7 @@ import { Read, Step } from "@/pages/offers/application-steps";
 type TailoredCv = Schemas["TailoredCv"];
 type CvContent = Schemas["CvContent"];
 type CvPosition = Schemas["CvPosition"];
-type CvEarlierPosition = Schemas["CvEarlierPosition"];
+type LeftOut = Schemas["LeftOut"];
 
 export function CvWindow({
   offerId,
@@ -44,7 +44,7 @@ export function CvWindow({
   // A CV written replaces the one kept: the user says so first.
   const [confirming, setConfirming] = useState(false);
   // What the API left out for the CV to hold one page, the last time it was written or saved here.
-  const [leftOut, setLeftOut] = useState<string[]>([]);
+  const [leftOut, setLeftOut] = useState<LeftOut[]>([]);
   const writing = useTailoredCvWriting(offerId);
   const ask = () => {
     setConfirming(false);
@@ -81,7 +81,7 @@ export function CvWindow({
           <textarea
             id="cv-note"
             rows={3}
-            maxLength={MAX_DRAFT_NOTE_CHARS}
+            maxLength={MAX_CV_NOTE_CHARS}
             value={note}
             placeholder={text.notePlaceholder}
             onChange={(event) => setNote(event.target.value)}
@@ -145,8 +145,8 @@ function CvPanel({
   edited: CvContent | null;
   onEdited: (content: CvContent | null) => void;
   writing: boolean;
-  leftOut: string[];
-  onLeftOut: (leftOut: string[]) => void;
+  leftOut: LeftOut[];
+  onLeftOut: (leftOut: LeftOut[]) => void;
 }) {
   const text = messages.offers.cv;
   const saveCv = useSaveTailoredCv();
@@ -213,8 +213,8 @@ function CvPanel({
               {text.leftOut}
             </p>
             <ul className="list-disc pl-5 text-muted-foreground">
-              {leftOut.map((line, index) => (
-                <li key={`${index} ${line}`}>{line}</li>
+              {leftOut.map((gone, index) => (
+                <li key={`${index} ${gone.text}`}>{gone.kind === "position" ? text.leftOutPosition(gone.text) : gone.text}</li>
               ))}
             </ul>
           </div>
@@ -282,26 +282,19 @@ function withoutBlankLines(content: CvContent): CvContent {
   return {
     ...content,
     positions: (content.positions ?? []).map((position) => ({ ...position, highlights: lines(position.highlights) })),
-    earlier: (content.earlier ?? []).filter((position) => position.role.trim() !== ""),
     education: lines(content.education),
     certifications: lines(content.certifications),
   };
 }
 
-/** The CV's parts, each changed in place: its headline and summary, each position with its lines,
- * the positions on one line, the skills, the education, the certifications and the languages. */
+/** The CV's parts, each changed in place: its headline and summary, each position with its lines
+ * (one with none shows on one line under "Other experience", in its place in the order), the
+ * skills, the education, the certifications and the languages. */
 function CvFields({ content, onChange }: { content: CvContent; onChange: (patch: Partial<CvContent>) => void }) {
   const text = messages.offers.cv;
   const positions = content.positions ?? [];
-  const earlier = content.earlier ?? [];
   const changePosition = (index: number, patch: Partial<CvPosition>) =>
     onChange({ positions: positions.map((position, at) => (at === index ? { ...position, ...patch } : position)) });
-  const changeEarlier = (index: number, patch: Partial<CvEarlierPosition>) =>
-    onChange({ earlier: earlier.map((position, at) => (at === index ? { ...position, ...patch } : position)) });
-  const toEarlier = (index: number) => {
-    const { role, company, dates } = positions[index];
-    onChange({ positions: positions.filter((_, at) => at !== index), earlier: [{ role, company, dates }, ...earlier] });
-  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -313,7 +306,8 @@ function CvFields({ content, onChange }: { content: CvContent; onChange: (patch:
       </Field>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-semibold">{text.experience}</legend>
+        <legend className="mb-1 font-semibold">{text.experience}</legend>
+        <p className="-mt-1 mb-1 text-sm text-muted-foreground">{text.experienceHint}</p>
         {positions.map((position, index) => {
           const id = `cv-position-${index}`;
           return (
@@ -337,9 +331,11 @@ function CvFields({ content, onChange }: { content: CvContent; onChange: (patch:
                 />
               </div>
               <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => toEarlier(index)}>
-                  {text.toEarlier}
-                </Button>
+                {(position.highlights ?? []).length > 0 && (
+                  <Button type="button" variant="ghost" onClick={() => changePosition(index, { highlights: [] })}>
+                    {text.toOneLine}
+                  </Button>
+                )}
                 <Button type="button" variant="ghost" onClick={() => onChange({ positions: positions.filter((_, at) => at !== index) })}>
                   <Trash2 aria-hidden />
                   {text.removePosition}
@@ -349,33 +345,6 @@ function CvFields({ content, onChange }: { content: CvContent; onChange: (patch:
           );
         })}
       </fieldset>
-
-      {earlier.length > 0 && (
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 font-semibold">{text.earlier}</legend>
-          <p className="-mt-1 text-sm text-muted-foreground">{text.earlierHint}</p>
-          {earlier.map((position, index) => {
-            const id = `cv-earlier-${index}`;
-            return (
-              <div key={`${index}/${earlier.length}`} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_9rem_auto]">
-                <SmallField id={`${id}-role`} label={text.role} value={position.role} onChange={(role) => changeEarlier(index, { role })} />
-                <SmallField id={`${id}-company`} label={text.company} value={position.company ?? ""} onChange={(company) => changeEarlier(index, { company })} />
-                <SmallField id={`${id}-dates`} label={text.dates} value={position.dates ?? ""} onChange={(dates) => changeEarlier(index, { dates })} />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={messages.form.remove(position.role)}
-                  className="mb-1.5"
-                  onClick={() => onChange({ earlier: earlier.filter((_, at) => at !== index) })}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
 
       <Field id="cv-skills" label={text.skills}>
         <TermsInput id="cv-skills" values={content.skills ?? []} onChange={(skills) => onChange({ skills })} />

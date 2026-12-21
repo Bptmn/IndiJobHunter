@@ -99,15 +99,15 @@ def test_the_prompt_shows_the_profile_and_the_offer_as_data_but_never_the_contac
 
 def test_the_cv_states_only_what_the_profile_states(profile: Profile) -> None:
     cv = build_cv(_answer(), profile, "")
-    [position] = cv.positions
+    position, *on_one_line = cv.positions
     # The company and the place are the profile's; a figure the profile never states goes.
     assert (position.company, position.location) == ("Self-employed", "Lyon, France")
     assert position.highlights == ["Built a support triage agent handling 10k tickets per month"]
     # A position without highlights, and one the model skipped, take one line each, in order;
     # a number past the profile's positions is no position.
-    assert [(e.role, e.dates) for e in cv.earlier] == [
-        ("Backend engineer", "2019 – 2022"),
-        ("Junior developer", "2017 – 2019"),
+    assert [(p.role, p.dates, p.highlights) for p in on_one_line] == [
+        ("Backend engineer", "2019 – 2022", []),
+        ("Junior developer", "2017 – 2019", []),
     ]
     assert cv.skills == ["LangGraph", "Python"]  # the profile's own, as written there
     assert cv.summary == "Builds LLM agents that run in production. Handled 10k tickets a month."
@@ -126,6 +126,53 @@ def test_a_summary_sentence_with_an_unstated_figure_goes(profile: Profile) -> No
 def test_the_education_is_the_profile_s_when_the_model_changes_its_lines(profile: Profile) -> None:
     cv = build_cv(_answer(education=["PhD, Somewhere", "Another"]), profile, "")
     assert cv.education == profile.cv.education
+    # One line each, but its years changed: the profile's lines too.
+    cv = build_cv(
+        _answer(education=["MSc Computer Science, Example University, 2012 – 2017"]), profile, ""
+    )
+    assert cv.education == profile.cv.education
+
+
+def test_the_languages_are_the_profile_s_when_the_model_adds_one(profile: Profile) -> None:
+    cv = build_cv(_answer(languages=["French", "English", "German"]), profile, "")
+    assert cv.languages == profile.identity.languages
+
+
+def test_dates_are_the_profile_s_and_never_guessed(profile: Profile) -> None:
+    undated = [
+        Experience(role="Data engineer", description="- Built pipelines"),
+        Experience(role="Analyst", start="2017", end="2019", description="- Wrote reports"),
+    ]
+    bare = profile.model_copy(
+        update={"identity": profile.identity.model_copy(update={"experiences": undated})}
+    )
+    answer = _answer(
+        positions=[
+            TailoredPosition(position=1, role="Data engineer", dates="2019 – 2021", highlights=[]),
+            TailoredPosition(position=2, role="Analyst", dates="2016 – 2019", highlights=[]),
+        ]
+    )
+    cv = build_cv(answer, bare, "")
+    assert [p.dates for p in cv.positions] == ["", "2017 – 2019"]
+
+
+def test_a_position_with_no_description_gets_no_highlight(profile: Profile) -> None:
+    titled_only = [Experience(role="Data engineer", company="Acme", start="2019", end="2021")]
+    bare = profile.model_copy(
+        update={"identity": profile.identity.model_copy(update={"experiences": titled_only})}
+    )
+    answer = _answer(
+        positions=[
+            TailoredPosition(
+                position=1,
+                role="Data engineer",
+                dates="2019 – 2021",
+                highlights=["Designed ELT pipelines on Airflow for marketing analytics"],
+            )
+        ]
+    )
+    [position] = build_cv(answer, bare, "").positions
+    assert (position.role, position.highlights) == ("Data engineer", [])
 
 
 def test_positions_past_the_cap_take_one_line(profile: Profile) -> None:
@@ -140,8 +187,8 @@ def test_positions_past_the_cap_take_one_line(profile: Profile) -> None:
         ]
     )
     cv = build_cv(answer, wide, "")
-    assert len(cv.positions) == MAX_CV_POSITIONS
-    assert [e.role for e in cv.earlier] == ["Role 5", "Role 6", "Role 7"]
+    assert len([p for p in cv.positions if p.highlights]) == MAX_CV_POSITIONS
+    assert [p.role for p in cv.positions if not p.highlights] == ["Role 5", "Role 6", "Role 7"]
 
 
 def _long_cv() -> CvContent:
@@ -167,6 +214,12 @@ def test_a_cv_too_long_for_one_page_loses_its_last_highlights_first(profile: Pro
     assert fitted.density == 0.0 and fitted.left_out
     counts = [len(position.highlights) for position in fitted.content.positions]
     assert counts == sorted(counts, reverse=True)  # the oldest positions lose theirs first
+    # Every position stays, in its order, those left on one line said so after the highlights.
+    assert [p.role for p in fitted.content.positions] == [f"Engineer {n}" for n in range(7)]
+    kinds = [gone.kind for gone in fitted.left_out]
+    assert kinds == sorted(kinds) and "highlight" in kinds
+    on_one_line = [gone.text for gone in fitted.left_out if gone.kind == "position"]
+    assert on_one_line == [p.role for p in fitted.content.positions if not p.highlights][::-1]
 
 
 def test_a_short_cv_keeps_everything_at_the_roomiest_layout(profile: Profile) -> None:

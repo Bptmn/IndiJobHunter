@@ -2402,14 +2402,6 @@
             "maxItems": 20,
             "title": "Positions"
           },
-          "earlier": {
-            "items": {
-              "$ref": "#/components/schemas/CvEarlierPosition"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "title": "Earlier"
-          },
           "skills": {
             "items": {
               "type": "string",
@@ -2507,35 +2499,6 @@
         "title": "CvDetails",
         "description": "What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's\nverdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is\nadded to a CV when it is drawn and never reaches a model; education and certifications are\nread only by the step that tailors a CV to an offer, which writes them in English."
       },
-      "CvEarlierPosition": {
-        "properties": {
-          "role": {
-            "type": "string",
-            "maxLength": 150,
-            "minLength": 1,
-            "title": "Role"
-          },
-          "company": {
-            "type": "string",
-            "maxLength": 150,
-            "title": "Company",
-            "default": ""
-          },
-          "dates": {
-            "type": "string",
-            "maxLength": 50,
-            "title": "Dates",
-            "default": ""
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "role"
-        ],
-        "title": "CvEarlierPosition",
-        "description": "A position condensed to one line, in \"Earlier experience\"."
-      },
       "CvPosition": {
         "properties": {
           "role": {
@@ -2579,7 +2542,7 @@
           "role"
         ],
         "title": "CvPosition",
-        "description": "A position shown in full: its line, then its highlights."
+        "description": "A position of the CV: in full under \"Experience\", its line then its highlights, or on one\nline under \"Other experience\" when it has none (its place then left out)."
       },
       "EffortEstimate": {
         "properties": {
@@ -3866,6 +3829,29 @@
         "title": "LastRun",
         "description": "The latest run, for the banner: in progress with its current step, or how it\nended; `interrupted` when a restart of the API cut it short for good."
       },
+      "LeftOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "highlight",
+              "position"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "LeftOut",
+        "description": "One thing the fitting took out: a highlight (`text` is the line) or a position moved to one\nline (`text` is its role)."
+      },
       "LinkedinImport": {
         "properties": {
           "pdf_base64": {
@@ -4872,11 +4858,11 @@
           },
           "left_out": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LeftOut"
             },
             "type": "array",
             "title": "Left Out",
-            "description": "The highlights taken out, and the positions put on one line, for the CV to hold one page; empty when it held as written."
+            "description": "The highlights taken out, and the positions put on one line, for the CV to hold one page, in that order; empty when it held as written."
           }
         },
         "type": "object",

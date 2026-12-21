@@ -489,7 +489,7 @@ def test_a_tailored_cv_is_written_on_request_kept_with_the_offer_and_drawn(
     assert (image.headers["content-type"], image.content[:4]) == ("image/png", b"\x89PNG")
 
     # Changed by the user, it is kept as changed; a null content forgets it.
-    content = {**cv["content"], "headline": "Mine", "earlier": []}
+    content = {**cv["content"], "headline": "Mine"}
     changed = client.put(f"{path}/cv", json={"content": content}, headers=headers).json()
     assert changed["cv"]["content"]["headline"] == "Mine"
     assert client.put(f"{path}/cv", json={"content": None}, headers=headers).json() is None

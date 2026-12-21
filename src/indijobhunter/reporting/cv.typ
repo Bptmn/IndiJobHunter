@@ -40,9 +40,12 @@
   cv.summary
 }
 
-#if cv.positions.len() > 0 {
+#let in_full = cv.positions.filter(position => position.highlights.len() > 0)
+#let on_one_line = cv.positions.filter(position => position.highlights.len() == 0)
+
+#if in_full.len() > 0 {
   section("Experience")
-  for position in cv.positions {
+  for position in in_full {
     block(breakable: false, above: 5pt + 5pt * d, below: 0pt)[
       #dated(
         [*#position.role*#if position.company != "" [, #position.company]#if position.location != "" [ #text(fill: muted)[· #position.location]]],
@@ -54,9 +57,9 @@
   }
 }
 
-#if cv.earlier.len() > 0 {
-  section("Earlier experience")
-  for position in cv.earlier {
+#if on_one_line.len() > 0 {
+  section("Other experience")
+  for position in on_one_line {
     block(above: 3pt + 2pt * d, below: 0pt, dated(joined((position.role, position.company)), position.dates))
   }
 }

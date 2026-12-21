@@ -9,14 +9,21 @@ application draft reads (`analysis/application_draft.py`): the profile, the offe
 facts and how the run judged it, all but the profile untrusted.
 
 The model only picks and rewrites; the code decides what the CV states:
-- each position keeps the profile's company and place, the model giving its role and dates in
-  English and its highlights, most relevant first;
+- each position keeps the profile's company and place, the model giving its role in English and
+  its highlights, most relevant first; its dates are the model's English writing of the
+  profile's only when they hold the same figures, else the profile's, and none when the profile
+  gives none, as a date the model guessed would be one the user never claimed;
 - a highlight whose figures neither the position's own description nor the user's note states
   is dropped, as a figure the model added would be one the user never claimed, and so is a
-  sentence of the summary whose figures neither the profile nor the note states;
-- a position the model gives no highlight to, or one past `MAX_CV_POSITIONS`, takes one line in
-  "Earlier experience", so the page shows every position without listing them all in full;
-- the skills are the profile's own, in the model's order.
+  sentence of the summary whose figures neither the profile nor the note states; a position
+  with no description gets no highlight, as every line of it would be the model's invention;
+- a position the model gives no highlight to, or one past the first `MAX_CV_POSITIONS` given
+  some, takes one line in "Other experience", so the page shows every position, in the
+  profile's order, without listing them all in full;
+- the skills are the profile's own, in the model's order; the education, certifications and
+  languages are the model's English lines only when it gives one per line of the profile, each
+  with no figure its own line does not state, else the profile's, so none is added or changed
+  in its years.
 The contact (email, phone, place, links) is never sent: the template adds it from the profile.
 """
 
@@ -70,7 +77,8 @@ Line = Annotated[str, Field(max_length=MAX_CV_LINE_CHARS)]
 
 
 class CvPosition(StrictModel):
-    """A position shown in full: its line, then its highlights."""
+    """A position of the CV: in full under "Experience", its line then its highlights, or on one
+    line under "Other experience" when it has none (its place then left out)."""
 
     role: str = Field(min_length=1, max_length=MAX_ROLE_CHARS)
     company: str = Field(default="", max_length=MAX_COMPANY_CHARS)
@@ -81,22 +89,14 @@ class CvPosition(StrictModel):
     )
 
 
-class CvEarlierPosition(StrictModel):
-    """A position condensed to one line, in "Earlier experience"."""
-
-    role: str = Field(min_length=1, max_length=MAX_ROLE_CHARS)
-    company: str = Field(default="", max_length=MAX_COMPANY_CHARS)
-    dates: str = Field(default="", max_length=MAX_DATES_CHARS)
-
-
 class CvContent(StrictModel):
     """What a tailored CV says, as the AI wrote it or the user last saved it; the name and the
     contact come from the profile when it is drawn."""
 
     headline: str = Field(default="", max_length=MAX_TITLE_CHARS)
     summary: str = Field(default="", max_length=MAX_CV_SUMMARY_CHARS)
+    # Every position in the profile's order, newest first, so those on one line keep it too.
     positions: list[CvPosition] = Field(default_factory=list, max_length=MAX_EXPERIENCES)
-    earlier: list[CvEarlierPosition] = Field(default_factory=list, max_length=MAX_EXPERIENCES)
     skills: list[Annotated[str, Field(min_length=1, max_length=MAX_SKILL_CHARS)]] = Field(
         default_factory=list, max_length=MAX_CV_SKILLS
     )
@@ -116,13 +116,13 @@ class TailoredPosition(BaseModel):
     position: int = Field(description="The position's number in the <profile> list, from 1.")
     role: str = Field(description="The position's title, in English.")
     dates: str = Field(
-        description='Its start and end in English, as "Apr 2023 – Present" or "2019 – 2021"; '
-        "empty when the profile gives none."
+        description='Its start and end as the profile gives them, in English, as "Apr 2023 – '
+        'Present" or "2019 – 2021", with the same figures; empty when the profile gives none.'
     )
     highlights: list[str] = Field(
         description="What the person did in this position that serves this offer, most relevant "
         "first, at most five, each one line in English of at most 25 words; empty to show the "
-        "position on one line only."
+        "position on one line only, and always empty for a position with no description."
     )
 
 
@@ -151,7 +151,8 @@ class CvTailoringOutput(BaseModel):
         description="Each line of the profile's certifications, in its order, in English."
     )
     languages: list[str] = Field(
-        description='The profile\'s languages named in English, as "French" or "English".'
+        description="Each of the profile's language codes, in its order, named in English: "
+        '"fr" is "French".'
     )
 
 
@@ -209,10 +210,24 @@ def _kept_summary(summary: str, source: str) -> str:
     return _cut(" ".join(s for s in sentences if _figures(s) <= stated), MAX_CV_SUMMARY_CHARS)
 
 
-def _lines_or_own(written: list[str], own: list[str]) -> list[str]:
-    """The model's English lines when it gave one per line of the profile, else the profile's."""
-    lines = [_cut(line, MAX_CV_LINE_CHARS) for line in written]
-    return lines if len(lines) == len(own) and all(lines) else list(own)
+def _lines_or_own(written: list[str], own: list[str], max_chars: int) -> list[str]:
+    """The model's English lines when it gave one per line of the profile, each with no figure
+    its own line does not state, else the profile's."""
+    lines = [_cut(line, max_chars) for line in written]
+    if len(lines) != len(own):
+        return list(own)
+    faithful = all(
+        line and _figures(line) <= _figures(mine) for line, mine in zip(lines, own, strict=True)
+    )
+    return lines if faithful else list(own)
+
+
+def _kept_dates(written: str, experience: Experience) -> str:
+    """The model's English writing of the position's dates when it holds the same figures as the
+    profile's, else the profile's (none when the profile gives none)."""
+    own = _dates_of(experience)
+    dates = _cut(written, MAX_DATES_CHARS)
+    return dates if own and dates and _figures(dates) == _figures(own) else own
 
 
 def build_cv(output: CvTailoringOutput, profile: Profile, note: str) -> CvContent:
@@ -225,27 +240,29 @@ def build_cv(output: CvTailoringOutput, profile: Profile, note: str) -> CvConten
             tailored.setdefault(position.position - 1, position)
 
     positions: list[CvPosition] = []
-    earlier: list[CvEarlierPosition] = []
+    in_full = 0
     for index, experience in enumerate(identity.experiences):
         answer = tailored.get(index)
         role = _cut(answer.role, MAX_ROLE_CHARS) if answer else ""
+        if _figures(role) - _figures(experience.role):
+            role = ""
         role = role or experience.role or "Position"
-        dates = _cut(answer.dates, MAX_DATES_CHARS) if answer else ""
-        dates = dates or _dates_of(experience)
+        dates = _kept_dates(answer.dates if answer else "", experience)
         source = " ".join((experience.role, experience.description, note))
-        highlights = _kept_highlights(answer.highlights, source) if answer else []
-        if highlights and len(positions) < MAX_CV_POSITIONS:
-            positions.append(
-                CvPosition(
-                    role=role,
-                    company=experience.company,
-                    location=experience.location,
-                    dates=dates,
-                    highlights=highlights,
-                )
+        written = answer.highlights if answer and experience.description else []
+        highlights = _kept_highlights(written, source)
+        if in_full == MAX_CV_POSITIONS:
+            highlights = []
+        in_full += bool(highlights)
+        positions.append(
+            CvPosition(
+                role=role,
+                company=experience.company,
+                location=experience.location,
+                dates=dates,
+                highlights=highlights,
             )
-        else:
-            earlier.append(CvEarlierPosition(role=role, company=experience.company, dates=dates))
+        )
 
     own_skills = {skill.casefold(): skill for skill in identity.skills}
     asked = (skill.strip().casefold() for skill in output.skills)
@@ -254,16 +271,18 @@ def build_cv(output: CvTailoringOutput, profile: Profile, note: str) -> CvConten
         [identity.title, identity.summary, note]
         + [f"{e.role} {e.description}" for e in identity.experiences]
     )
-    languages = [_cut(language, MAX_LANGUAGE_CHARS) for language in output.languages]
     return CvContent(
         headline=_cut(output.headline, MAX_TITLE_CHARS) or identity.title[:MAX_TITLE_CHARS],
         summary=_kept_summary(output.summary, everything_stated),
         positions=positions,
-        earlier=earlier,
         skills=(skills or identity.skills)[:MAX_CV_SKILLS],
-        education=_lines_or_own(output.education, profile.cv.education),
-        certifications=_lines_or_own(output.certifications, profile.cv.certifications),
-        languages=[language for language in languages if language][:MAX_CV_LANGUAGES],
+        education=_lines_or_own(output.education, profile.cv.education, MAX_CV_LINE_CHARS),
+        certifications=_lines_or_own(
+            output.certifications, profile.cv.certifications, MAX_CV_LINE_CHARS
+        ),
+        languages=_lines_or_own(output.languages, identity.languages, MAX_LANGUAGE_CHARS)[
+            :MAX_CV_LANGUAGES
+        ],
     )
 
 

@@ -17,7 +17,7 @@ from indijobhunter.api.models import INVALID, LLM_FAILED, NOT_FOUND, Responses
 from indijobhunter.api.routes.inbox import InboxStore
 from indijobhunter.api.services import Parameters, Services
 from indijobhunter.config.profile import Profile
-from indijobhunter.reporting.cv_document import FittedCv, draw_pdf, draw_preview, fit_cv
+from indijobhunter.reporting.cv_document import FittedCv, LeftOut, draw_pdf, draw_preview, fit_cv
 from indijobhunter.reporting.inbox import PostgresInbox, TailoredCv
 
 router = APIRouter(tags=["tailored CV"])
@@ -49,9 +49,9 @@ class SavedCv(BaseModel):
     """The CV as kept, on one page, and what was left out of what was written for it to hold."""
 
     cv: TailoredCv
-    left_out: list[str] = Field(
+    left_out: list[LeftOut] = Field(
         description="The highlights taken out, and the positions put on one line, for the CV to "
-        "hold one page; empty when it held as written."
+        "hold one page, in that order; empty when it held as written."
     )
 
 

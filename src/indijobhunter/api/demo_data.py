@@ -13,7 +13,7 @@ from datetime import UTC, datetime, time, timedelta
 
 from langsmith import uuid7
 
-from indijobhunter.analysis.cv_tailoring import CvContent, CvEarlierPosition, CvPosition
+from indijobhunter.analysis.cv_tailoring import CvContent, CvPosition
 from indijobhunter.analysis.scoring import (
     CriteriaRatingOutput,
     CriterionRating,
@@ -1167,11 +1167,12 @@ DEMO_CVS = (
                         "Built Python APIs and data pipelines on FastAPI and PostgreSQL",
                     ],
                 ),
-            ],
-            earlier=[
-                CvEarlierPosition(
-                    role="Junior developer", company="Contoso Software", dates="2017 – 2019"
-                )
+                CvPosition(
+                    role="Junior developer",
+                    company="Contoso Software",
+                    location="Lyon, France",
+                    dates="2017 – 2019",
+                ),
             ],
             skills=["Python", "LangGraph", "RAG", "MCP", "FastAPI", "PostgreSQL"],
             education=["MSc Computer Science, Example University, 2015 – 2017"],

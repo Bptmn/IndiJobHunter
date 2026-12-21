@@ -881,8 +881,6 @@ export interface components {
             summary: string;
             /** Positions */
             positions?: components["schemas"]["CvPosition"][];
-            /** Earlier */
-            earlier?: components["schemas"]["CvEarlierPosition"][];
             /** Skills */
             skills?: string[];
             /** Education */
@@ -923,26 +921,9 @@ export interface components {
             certifications?: string[];
         };
         /**
-         * CvEarlierPosition
-         * @description A position condensed to one line, in "Earlier experience".
-         */
-        CvEarlierPosition: {
-            /** Role */
-            role: string;
-            /**
-             * Company
-             * @default
-             */
-            company: string;
-            /**
-             * Dates
-             * @default
-             */
-            dates: string;
-        };
-        /**
          * CvPosition
-         * @description A position shown in full: its line, then its highlights.
+         * @description A position of the CV: in full under "Experience", its line then its highlights, or on one
+         *     line under "Other experience" when it has none (its place then left out).
          */
         CvPosition: {
             /** Role */
@@ -1474,6 +1455,20 @@ export interface components {
             sources_to_run_again: string[];
         };
         /**
+         * LeftOut
+         * @description One thing the fitting took out: a highlight (`text` is the line) or a position moved to one
+         *     line (`text` is its role).
+         */
+        LeftOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "highlight" | "position";
+            /** Text */
+            text: string;
+        };
+        /**
          * LinkedinImport
          * @description A LinkedIn PDF export to read, and what the user looks for, which the reading serves.
          */
@@ -1925,9 +1920,9 @@ export interface components {
             cv: components["schemas"]["TailoredCv"];
             /**
              * Left Out
-             * @description The highlights taken out, and the positions put on one line, for the CV to hold one page; empty when it held as written.
+             * @description The highlights taken out, and the positions put on one line, for the CV to hold one page, in that order; empty when it held as written.
              */
-            left_out: string[];
+            left_out: components["schemas"]["LeftOut"][];
         };
         /**
          * ScoreResult

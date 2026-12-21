@@ -4,7 +4,9 @@
 -- other fields stay empty, for the user to fill, its text kept whole (the description's cap is
 -- the text's old one, 600 characters). A blank text, which the interface never saved but a YAML
 -- file may hold, is dropped, as a position needs a role or a description. A profile without
--- experiences keeps none.
+-- experiences keeps none. The identity's shape changes, so the profile's fingerprint does too: the
+-- next run reads each source's window again and judges again the offers memory kept as excluded,
+-- as after any change to the profile (docs/memory.md), which the release's notes say.
 update app.profile
 set profile = jsonb_set(
   profile,

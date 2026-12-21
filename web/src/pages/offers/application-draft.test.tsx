@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -80,7 +80,7 @@ describe("the application draft", () => {
   it("opens in a window, is written on request with the note, then shown formatted with its gaps", async () => {
     renderDetail();
     await openWindow();
-    fireEvent.change(await screen.findByLabelText(text.note), { target: { value: "Keep it short" } });
+    fireEvent.change(await within(await screen.findByRole("tabpanel")).findByLabelText(text.note), { target: { value: "Keep it short" } });
     fireEvent.click(screen.getByRole("button", { name: text.write }));
 
     const editor = await draftEditor();

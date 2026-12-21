@@ -88,22 +88,23 @@ export function ApplicationDraft({ offerId, offerTitle, draft, cv }: { offerId: 
               </div>
               <Tabs tab={tab} onChange={setTab} />
             </div>
-            <div role="tabpanel" id={`application-${tab}`} aria-labelledby={`application-tab-${tab}`} className="flex min-h-0 flex-1 flex-col">
-              {tab === "message" ? (
-                <DraftWindow
-                  offerId={offerId}
-                  draft={draft}
-                  edited={draft && edited?.of === draft.updated_at ? edited.markdown : null}
-                  onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
-                />
-              ) : (
-                <CvWindow
-                  offerId={offerId}
-                  cv={cv}
-                  edited={cv && editedCv?.of === cv.updated_at ? editedCv.content : null}
-                  onEdited={(content) => setEditedCv(cv && content !== null ? { content, of: cv.updated_at } : null)}
-                />
-              )}
+            {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
+                the CV and a writing under way outlive a switch of tab while the window is open. */}
+            <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex min-h-0 flex-1 flex-col">
+              <DraftWindow
+                offerId={offerId}
+                draft={draft}
+                edited={draft && edited?.of === draft.updated_at ? edited.markdown : null}
+                onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
+              />
+            </div>
+            <div role="tabpanel" id="application-cv" aria-labelledby="application-tab-cv" hidden={tab !== "cv"} className="flex min-h-0 flex-1 flex-col">
+              <CvWindow
+                offerId={offerId}
+                cv={cv}
+                edited={cv && editedCv?.of === cv.updated_at ? editedCv.content : null}
+                onEdited={(content) => setEditedCv(cv && content !== null ? { content, of: cv.updated_at } : null)}
+              />
             </div>
           </div>
         </DialogContent>
