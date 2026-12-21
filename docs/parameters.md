@@ -31,7 +31,15 @@ Source and output options are checked by the module that uses them, so `sources.
 ## The profile
 
 ```yaml
-identity: {name, title, summary, skills, experiences, languages}
+identity:
+  name: Alex Martin
+  title: AI Automation Engineer
+  summary: Freelance engineer building LLM agents...
+  skills: [Python, LangGraph, RAG]
+  experiences:          # positions, newest first: a role or a description each
+    - {role: Freelance AI engineer, company: Self-employed, location: "Lyon, France",
+       start: Jan 2023, end: Present, description: "- Built a support triage agent..."}
+  languages: [fr, en]
 looking_for: >-
   Missions where I build AI agents, RAG systems, MCP servers or business automations for
   companies.
@@ -46,6 +54,12 @@ work_mode:
   countries: [FR, "150"]
   residence_country: FR
   time_zones: {from_utc_offset: -1, to_utc_offset: 3}
+cv:                     # optional: what a tailored CV shows beyond the identity
+  email: alex.martin@example.com
+  location: Lyon, France
+  links: [github.com/alex-martin-example]
+  education: ["MSc Computer Science, Example University, 2015 - 2017"]
+  certifications: []
 ```
 
 The web interface's onboarding starts from a profile of one's own, on the defaults (`config/own_profile.py`: freelance, full remote, no title word, no minimum rate or budget; hybrid would need a home city before the user chose it); for the CLI, a file is written by hand from `profiles/example.profile.yaml`. Every profile is scored on the same criteria, written against the profile and `looking_for` only (`work_fit`, `skills_fit`, `role_fit`, `clarity`, in `analysis/criteria.py`), so the profile holds none: what makes a score personal is what the user writes they look for.
@@ -54,8 +68,9 @@ What each part does, and where it acts:
 
 | Key | Acts in | Effect |
 |---|---|---|
-| `identity` | relevance, score, triage summary, keyword generation, application draft | What the LLM steps know about you: who you are, what you did. |
-| `looking_for`, `avoid` | relevance, score, triage summary, keyword generation, LinkedIn import; `looking_for` also the application draft | What you look for, then what you want to avoid, in your own words (2,000 characters at most each): they tell the LLM steps the missions you want, which your past alone does not. A run needs `looking_for` (a profile can be saved without it: the onboarding saves the identity first, with both texts as the LinkedIn import guessed them, one `- ` line per point, or empty when filled by hand); `avoid` is optional. The relevance filter rates an offer that is clearly something to avoid 0 or 1, so it is dropped below the threshold; avoiding is not a scoring criterion, but the score's first criterion asks for work that is not something to avoid. The LinkedIn import reads `looking_for` to choose what of the profile comes first. |
+| `identity` | relevance, score, triage summary, keyword generation, application draft, tailored CV | What the LLM steps know about you: who you are, what you did. Each position of `experiences` has a `role`, `company`, `location`, `start` and `end` (dates as you write them on a CV, "Apr 2023", "Present") and a `description` (600 characters at most), each optional but a position needs a role or a description; 20 positions at most. |
+| `cv` | tailored CV only | What a CV tailored to an offer shows beyond the identity: `email`, `phone`, `location` and `links` (5 at most), added to the CV when it is drawn and never sent to a model, then `education` (6 lines at most) and `certifications` (10), which the CV's step reads and writes in English. No run reads any of it, so a change here never makes a run judge again what it excluded (`Profile.fingerprint`). |
+| `looking_for`, `avoid` | relevance, score, triage summary, keyword generation, LinkedIn import; `looking_for` also the application draft and the tailored CV | What you look for, then what you want to avoid, in your own words (2,000 characters at most each): they tell the LLM steps the missions you want, which your past alone does not. A run needs `looking_for` (a profile can be saved without it: the onboarding saves the identity first, with both texts as the LinkedIn import guessed them, one `- ` line per point, or empty when filled by hand); `avoid` is optional. The relevance filter rates an offer that is clearly something to avoid 0 or 1, so it is dropped below the threshold; avoiding is not a scoring criterion, but the score's first criterion asks for work that is not something to avoid. The LinkedIn import reads `looking_for` to choose what of the profile comes first. |
 | `identity.languages` | code, before any LLM call | The languages you work in (ISO 639-1 codes; "FR" or "fr-FR" is read as "fr", a name such as "French" is refused). An offer whose text is written in another language is excluded (`excluded_at: language`, with `offer_language`), as soon as its text is known: when collected for the sources that list full offers, otherwise once its detail page is read, before the extraction. The language is detected in code (langdetect) on at least 200 characters with a clear guess; a shorter text or an unclear guess keeps the offer. |
 | `title_exclusions` | code, before any LLM call; keyword generation | Eliminatory: an offer whose title contains one of these terms is excluded (`excluded_at: title`). Whole words, case and accents ignored: `Test` does not exclude `Testeur`, so list the variants you mean. A term edge that is not a letter or digit needs no word boundary (`.NET` matches `ASP.NET`). No model applies them; of the LLM steps, only keyword generation reads them, to propose new ones. At most 50, of 60 characters each. |
 | `contract_types` | sources, code | `freelance` (default), `permanent` (CDI), `fixed_term` (CDD), `internship`, `apprenticeship`. Sources that can filter by contract search only these. An offer whose stated contract types are all outside the list is excluded (`excluded_at: contract`), first on what its source states, then on what the extraction reads. An offer that states none is kept, marked to check (unless every type is accepted). The core treats every type alike; the interface does not offer the choice (freelance is the product's positioning), so only a profile file sets another type. |

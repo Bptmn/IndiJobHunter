@@ -67,18 +67,21 @@ src/indijobhunter/
   analysis/   per-offer steps (pipeline.py chains them): the filters (one module each),
               relevance, extraction, score (scoring.py over criteria.py); the summary of the
               triage at a run's start (triage_summary.py); the steps outside a run: keyword
-              generation (search_keywords.py), the LinkedIn import (profile_import.py) and the
-              application draft (application_draft.py);
+              generation (search_keywords.py), the LinkedIn import (profile_import.py), the
+              application draft (application_draft.py) and the tailored CV's content
+              (cv_tailoring.py);
               prompts/ are the Markdown prompts, which prompting.py loads as ChatPromptTemplates
   llm/        RoutedLLMClient (model per step, retry, fallback), cost accounting and
               OpenRouter's list of models (openrouter_catalog.py)
   graph/      LangGraph run graph: state.py, nodes.py, build.py, progress.py (what the steps that
               read the sites tell of each source while they go)
   sinks/      outputs (json_files, console, postgres_results)
-  reporting/  inbox.py: the results read back from the database
+  reporting/  inbox.py: the results read back from the database; cv_document.py and cv.typ:
+              the tailored CV drawn as a PDF or an image of its page (Typst), fitted to one page
   api/        FastAPI app for the web interface, every route signed in but on a demo: app.py
               (create_app) and services.py (what it is given), routes/ (thin routes over the
-              core, session.py among them: signing in and out, step_models.py: OpenRouter's list; a
+              core, session.py among them: signing in and out, step_models.py: OpenRouter's list,
+              tailored_cv.py: the CV of an offer; a
               body serving one route module sits beside its routes) and models.py (error
               bodies and shared responses),
               auth.py (the app's password and its session), run_manager.py (the

@@ -17,7 +17,7 @@ paths:
   picks each step's model from OpenRouter's list with its prices; an error the user must mend
   outside the app (OpenRouter's key refused, its credit too low), which names OpenRouter and what
   to do; the AI named where the user triggers it (keyword generation, the LinkedIn analysis and
-  what it guessed, the application draft); each run's cost in History; the link to an offer's trace when the
+  what it guessed, the application draft and the tailored CV); each run's cost in History; the link to an offer's trace when the
   deployment names its LangSmith project; and the FAQ, which tells how a run works, what it
   costs (orders of magnitude measured on `docs/models-and-costs.md`) and where the user's data
   goes (`docs/privacy.md`), with the notes where
