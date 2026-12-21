@@ -132,7 +132,7 @@ def test_asks_a_visitor_token_then_posts_the_search_with_it():
         ("POST", "/api/graphql/v1"),
     ]
     # The token's request, empty, says where it comes from as the site's own script does:
-    # Cloudflare checked one without `Origin` nor `Referer` 3 times in 5 (2026-12-21).
+    # without `Origin` nor `Referer` it answered a server's address 2 times in 6 (2026-12-21).
     token_request = requests[0]
     assert token_request.content == b""
     assert token_request.headers["Origin"] == "https://www.upwork.com"
@@ -843,6 +843,59 @@ def test_a_refused_token_request_is_not_retried():
         fetch(make_source(handler))
     assert error.value.kind is SourceErrorKind.ACCESS_DENIED
     assert sum(1 for request in requests if is_token_request(request)) == 1
+
+
+def test_a_search_refused_everywhere_is_tried_three_times_at_most():
+    """The move to the proxy does not count against the search's one retry, and happens once:
+    one search at the machine's address, two through the proxy, then the source fails."""
+    direct: list[httpx.Request] = []
+    proxied: list[httpx.Request] = []
+
+    def searches_blocked(seen: list[httpx.Request]):
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return token_answer() if is_token_request(request) else httpx.Response(403)
+
+        return handler
+
+    source, _ = make_source_with_proxy(searches_blocked(direct), searches_blocked(proxied))
+    with pytest.raises(SourceError) as error:
+        fetch(source)
+    assert error.value.kind is SourceErrorKind.ACCESS_DENIED
+    assert sum(1 for request in direct if not is_token_request(request)) == 1
+    assert sum(1 for request in proxied if not is_token_request(request)) == 2
+
+
+def test_a_search_refused_at_the_address_and_the_first_proxy_session_reads_the_second():
+    """The token's address may answer the machine's address while the search is checked there
+    (2026-12-21): the search then gets the proxy and the fresh session of the shared rule."""
+    proxied_searches: list[httpx.Request] = []
+
+    def direct_handler(request: httpx.Request) -> httpx.Response:
+        if is_token_request(request):
+            return token_answer()
+        return httpx.Response(403, headers={"cf-mitigated": "challenge"})
+
+    def first_session(request: httpx.Request) -> httpx.Response:
+        if is_token_request(request):
+            return token_answer()
+        proxied_searches.append(request)
+        return httpx.Response(403, headers={"cf-mitigated": "challenge"})
+
+    def fresh_session(request: httpx.Request) -> httpx.Response:
+        if is_token_request(request):
+            return token_answer("fresh-token")
+        proxied_searches.append(request)
+        return httpx.Response(200, json=SEARCH)
+
+    source, proxy_site = make_source_with_proxy(direct_handler, [first_session, fresh_session])
+    fetched = fetch(source)
+    assert len(fetched.items) == len(RESULTS)
+    assert len(proxy_site.switches) == 2
+    assert [search.headers["authorization"] for search in proxied_searches] == [
+        "Bearer synthetic-token",
+        "Bearer fresh-token",
+    ]
 
 
 def test_a_search_blocked_directly_is_not_sent_again_with_the_direct_token():

@@ -83,11 +83,12 @@ SEARCH_URL = f"{SITE}/api/graphql/v1"
 SEARCH_ALIAS = "visitorJobSearch"
 # The visitor token's own address: the search's script posts to it when its token cookie is missing
 # and reads `accessToken` and `expiresIn` (86,400 s) from the answer (`visitorGqlTokenUrl` in the
-# page's config, read on 2026-12-21). That day Cloudflare checked every page from a server's address
-# and through a rotating proxy, and let this address answer the server's 38 times in 38 when the
-# request carried `Origin` or `Referer`, 2 times in 6 without; an hour later it checked the server's
-# address there too, and fresh proxy sessions got the token 10 times in 12, where they had got the
-# page's none in 42 (`docs/sources.md`, "The visitor token, measured").
+# page's config, read on 2026-12-21). That day Cloudflare checked every page from a server's
+# address and almost every one through a rotating proxy, and let this address answer the server's
+# 38 times in 38 when the request carried `Origin` or `Referer`, 2 times in 6 without; an hour
+# later it checked the server's address there too, and fresh proxy sessions got the token 10 times
+# in 12, where they had got the page's none in 42 (`docs/sources.md`, "The visitor token,
+# measured").
 TOKEN_URL = f"{SITE}/nx/search/api/visitor/gql-token"
 # Where the site's own requests come from, as its script sends them: the token and the search.
 SITE_HEADERS = {"Origin": SITE, "Referer": f"{SITE}/nx/search/jobs/"}
@@ -295,19 +296,29 @@ class UpworkSource(BaseSource):
         The visitor token is fetched by one request, and the search, sent by others, may find it
         refused, as a search sent with another session's token may be. A refused search fetches a
         fresh token and retries once, on the session in use: the same one, or the proxy session
-        the refusal opened (`_request`); a refusal of the token's own request propagates.
+        the refusal opened (`_request`). The refusal that moves the session from the machine's
+        address to the proxy, once a run as the session stays there, is not counted, so a search
+        refused at that address still gets its retry through the proxy, then its fresh proxy
+        session's: three attempts at most. A refusal of the token's own request propagates.
         """
-        token = self._visitor_token()  # a refused token request propagates at once
-        try:
-            return self._search_page(keyword, offset, token)
-        except SourceError as exc:
-            if exc.kind is not SourceErrorKind.ACCESS_DENIED:
-                raise
-            logger.info(
-                "upwork: the search was refused (%s), fetching a fresh visitor token", exc.message
-            )
-            self._token = None
-            return self._search_page(keyword, offset, self._visitor_token())
+        retries_left = 1
+        while True:
+            token = self._visitor_token()  # a refused token request propagates at once
+            was_on_the_proxy = self._using_proxy
+            try:
+                return self._search_page(keyword, offset, token)
+            except SourceError as exc:
+                if exc.kind is not SourceErrorKind.ACCESS_DENIED:
+                    raise
+                if was_on_the_proxy or not self._using_proxy:  # not the move to the proxy
+                    if not retries_left:
+                        raise
+                    retries_left -= 1
+                logger.info(
+                    "upwork: the search was refused (%s), fetching a fresh visitor token",
+                    exc.message,
+                )
+                self._token = None
 
     def _search_page(
         self, keyword: str, offset: int, token: str
