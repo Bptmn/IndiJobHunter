@@ -85,7 +85,7 @@ SEARCH_ALIAS = "visitorJobSearch"
 # and reads `accessToken` and `expiresIn` (86,400 s) from the answer (`visitorGqlTokenUrl` in the
 # page's config, read on 2026-12-21). That day Cloudflare checked every page from a server's address
 # and through a rotating proxy, and let this address answer the server's 38 times in 38 when the
-# request carried `Origin` or `Referer`, 2 times in 5 without (`docs/sources.md`, "The visitor
+# request carried `Origin` or `Referer`, 2 times in 6 without (`docs/sources.md`, "The visitor
 # token, measured").
 TOKEN_URL = f"{SITE}/nx/search/api/visitor/gql-token"
 # Where the site's own requests come from, as its script sends them: the token and the search.
