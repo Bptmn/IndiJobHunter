@@ -20,7 +20,7 @@ analysis filters on the profile's own terms anyway.
 
 The visitor token the search takes as a bearer, valid 24 hours, is read once a collection from the
 address the site's own script asks it from (`TOKEN_URL`), with no page loaded: Cloudflare checks
-the site's pages, and let that address answer where it checked every page. Pay is
+the site's pages more than that address, which answered where it checked every page. Pay is
 in US dollars (the marketplace's only currency) and becomes `SourceFacts` amounts, an hourly job's
 bounds or a fixed price as its budget, which the filters compare in euros before any LLM step and
 the inbox shows; a weekly retainer, which no field states, goes to `extra["pay_label"]` instead.
@@ -85,8 +85,9 @@ SEARCH_ALIAS = "visitorJobSearch"
 # and reads `accessToken` and `expiresIn` (86,400 s) from the answer (`visitorGqlTokenUrl` in the
 # page's config, read on 2026-12-21). That day Cloudflare checked every page from a server's address
 # and through a rotating proxy, and let this address answer the server's 38 times in 38 when the
-# request carried `Origin` or `Referer`, 2 times in 6 without (`docs/sources.md`, "The visitor
-# token, measured").
+# request carried `Origin` or `Referer`, 2 times in 6 without; an hour later it checked the server's
+# address there too, and fresh proxy sessions got the token 10 times in 12, where they had got the
+# page's none in 42 (`docs/sources.md`, "The visitor token, measured").
 TOKEN_URL = f"{SITE}/nx/search/api/visitor/gql-token"
 # Where the site's own requests come from, as its script sends them: the token and the search.
 SITE_HEADERS = {"Origin": SITE, "Referer": f"{SITE}/nx/search/jobs/"}
