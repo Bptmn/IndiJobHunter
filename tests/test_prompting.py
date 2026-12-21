@@ -24,6 +24,7 @@ PROMPT_NAMES = [
     "profile_import",
     "triage_summary",
     "application_draft",
+    "cv_tailoring",
 ]
 
 

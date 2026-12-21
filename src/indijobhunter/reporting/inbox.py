@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field, PrivateAttr, StringConstraints
 
 from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
+from indijobhunter.analysis.cv_tailoring import CvContent
 from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
 from indijobhunter.domain.money import monthly_pay_per_day
 from indijobhunter.domain.output import QualifiedOffer, Requirement, RunSummary
@@ -76,6 +77,8 @@ _DRAFT_SQL = """
   application_draft as text, application_draft_gaps as gaps,
   application_draft_updated_at as updated_at
 """
+# The CV tailored to an offer, each column named after the `TailoredCv` field it fills.
+_CV_SQL = "tailored_cv as content, tailored_cv_updated_at as updated_at"
 # An offer is new when the run that found it ended today, in the user's time zone (from
 # `%(today_starts_at)s`, `start_of_day`), and the user has neither opened it nor decided on it (a
 # decision opens it).
@@ -539,6 +542,14 @@ class ApplicationDraft(BaseModel):
     updated_at: AwareDatetime
 
 
+class TailoredCv(BaseModel):
+    """The CV tailored to an offer, as the AI wrote it on the user's request or as they last saved
+    it, held on one page."""
+
+    content: CvContent
+    updated_at: AwareDatetime
+
+
 class OfferDetail(BaseModel):
     offer: QualifiedOffer
     # What decides at a glance, merged as the inbox lists it (extracted, else the source's).
@@ -546,6 +557,9 @@ class OfferDetail(BaseModel):
     tracking: Tracking
     application_draft: ApplicationDraft | None = Field(
         default=None, description="The draft of an application to the offer; null until asked."
+    )
+    tailored_cv: TailoredCv | None = Field(
+        default=None, description="The CV tailored to the offer; null until asked."
     )
     trace_url: str | None = Field(
         default=None,
@@ -674,7 +688,7 @@ class PostgresInbox:
                 f"""
                 select o.offer, {_FOUND_AT_SQL} as found_at, {_TRACKING_SQL},
                   {_IS_NEW_SQL} as is_new, application_draft, application_draft_gaps,
-                  application_draft_updated_at
+                  application_draft_updated_at, tailored_cv, tailored_cv_updated_at
                 from app.offers o
                 join app.runs r on r.run_id = o.first_run_id
                 where o.offer_id = %(offer)s
@@ -700,11 +714,15 @@ class PostgresInbox:
                 gaps=row["application_draft_gaps"],
                 updated_at=row["application_draft_updated_at"],
             )
+        cv = None
+        if row["tailored_cv"] is not None:
+            cv = TailoredCv(content=row["tailored_cv"], updated_at=row["tailored_cv_updated_at"])
         return OfferDetail(
             offer=qualified,
             summary=InboxOffer.of(qualified, tracking.status, is_new, in_archive),
             tracking=tracking,
             application_draft=draft,
+            tailored_cv=cv,
         )
 
     def save_application_draft(
@@ -750,6 +768,47 @@ class PostgresInbox:
                 update app.offers
                 set application_draft = null, application_draft_gaps = null,
                   application_draft_updated_at = null
+                where offer_id = %(offer)s
+                returning 1
+                """,
+                {"offer": offer_id},
+            )
+        )
+
+    def read_tailored_cv(self, offer_id: str) -> TailoredCv | None:
+        """The offer's tailored CV; None when it has none, or there is no such offer."""
+        saved = self._models(
+            TailoredCv,
+            f"""
+            select {_CV_SQL} from app.offers
+            where offer_id = %(offer)s and tailored_cv is not null
+            """,
+            {"offer": offer_id},
+        )
+        return saved[0] if saved else None
+
+    def save_tailored_cv(self, offer_id: str, content: CvContent) -> TailoredCv | None:
+        """Keep the CV the AI wrote for the offer, or the user changed, in place of the one it
+        had; None when there is no such offer."""
+        saved = self._models(
+            TailoredCv,
+            f"""
+            update app.offers
+            set tailored_cv = %(content)s, tailored_cv_updated_at = now()
+            where offer_id = %(offer)s
+            returning {_CV_SQL}
+            """,
+            {"offer": offer_id, "content": Jsonb(content.model_dump(mode="json"))},
+        )
+        return saved[0] if saved else None
+
+    def delete_tailored_cv(self, offer_id: str) -> bool:
+        """Forget the offer's tailored CV; False when there is no such offer."""
+        return bool(
+            self._rows(
+                """
+                update app.offers
+                set tailored_cv = null, tailored_cv_updated_at = null
                 where offer_id = %(offer)s
                 returning 1
                 """,

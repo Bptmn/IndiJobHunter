@@ -1639,6 +1639,246 @@
         }
       }
     },
+    "/offers/{offer_id}/cv": {
+      "post": {
+        "tags": [
+          "tailored CV"
+        ],
+        "summary": "Write Cv",
+        "description": "Ask the AI for a CV tailored to the offer, in English, from the profile against the\noffer's text, following the user's note (one call), and keep it with the offer, on one page,\nin place of the one it had. The note is kept nowhere; the contact is never sent.",
+        "operationId": "write_cv_offers__offer_id__cv_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TailoredCvRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCv"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "502": {
+            "description": "The LLM step failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "tailored CV"
+        ],
+        "summary": "Change Cv",
+        "description": "Keep the CV as the user changed it, on one page; a null content forgets it and answers\nnull.",
+        "operationId": "change_cv_offers__offer_id__cv_put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TailoredCvChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SavedCv"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Change Cv Offers  Offer Id  Cv Put"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/offers/{offer_id}/cv.pdf": {
+      "get": {
+        "tags": [
+          "tailored CV"
+        ],
+        "summary": "Download Cv",
+        "description": "The offer's CV as a PDF, named after the user.",
+        "operationId": "download_cv_offers__offer_id__cv_pdf_get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CV as a PDF.",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/{offer_id}/cv.png": {
+      "get": {
+        "tags": [
+          "tailored CV"
+        ],
+        "summary": "Preview Cv",
+        "description": "The offer's CV page as an image, for the interface to preview it.",
+        "operationId": "preview_cv_offers__offer_id__cv_png_get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CV's page.",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -2140,6 +2380,207 @@
         "title": "CriterionScore",
         "description": "The rating of one criterion, with its weight and explanation."
       },
+      "CvContent": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Headline",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 700,
+            "title": "Summary",
+            "default": ""
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/CvPosition"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Positions"
+          },
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/CvEarlierPosition"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Earlier"
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Skills"
+          },
+          "education": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Education"
+          },
+          "certifications": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Certifications"
+          },
+          "languages": {
+            "items": {
+              "type": "string",
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Languages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CvContent",
+        "description": "What a tailored CV says, as the AI wrote it or the user last saved it; the name and the\ncontact come from the profile when it is drawn."
+      },
+      "CvDetails": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Email",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Phone",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Location",
+            "default": ""
+          },
+          "links": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Links"
+          },
+          "education": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Education"
+          },
+          "certifications": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Certifications"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CvDetails",
+        "description": "What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's\nverdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is\nadded to a CV when it is drawn and never reaches a model; education and certifications are\nread only by the step that tailors a CV to an offer, which writes them in English."
+      },
+      "CvEarlierPosition": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Role"
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Company",
+            "default": ""
+          },
+          "dates": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Dates",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "CvEarlierPosition",
+        "description": "A position condensed to one line, in \"Earlier experience\"."
+      },
+      "CvPosition": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Role"
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Company",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Location",
+            "default": ""
+          },
+          "dates": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Dates",
+            "default": ""
+          },
+          "highlights": {
+            "items": {
+              "type": "string",
+              "maxLength": 250,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Highlights"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "CvPosition",
+        "description": "A position shown in full: its line, then its highlights."
+      },
       "EffortEstimate": {
         "properties": {
           "counted": {
@@ -2194,6 +2635,50 @@
         ],
         "title": "ErrorResponse",
         "description": "A refusal or a failure, in a sentence written for the user."
+      },
+      "Experience": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Role",
+            "default": ""
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Company",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Location",
+            "default": ""
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Start",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "End",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Experience",
+        "description": "One position, newest first in the identity: what the prompts read of it and what a CV\nshows. Every field but one may be empty: a role or a description, at least."
       },
       "ExtractedOffer": {
         "properties": {
@@ -2616,8 +3101,7 @@
           },
           "experiences": {
             "items": {
-              "type": "string",
-              "maxLength": 600
+              "$ref": "#/components/schemas/Experience"
             },
             "type": "array",
             "maxItems": 20,
@@ -2644,6 +3128,51 @@
         ],
         "title": "Identity",
         "description": "Who the user is: what the prompts show of them."
+      },
+      "ImportedExperience": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "The position's title, as written."
+          },
+          "company": {
+            "type": "string",
+            "title": "Company",
+            "description": "The company's name, as written; empty if not shown."
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "The position's place, as written; empty if not shown."
+          },
+          "start": {
+            "type": "string",
+            "title": "Start",
+            "description": "When it started, as written (\"April 2023\", \"2019\"); empty if not shown."
+          },
+          "end": {
+            "type": "string",
+            "title": "End",
+            "description": "When it ended, as written, or the word the profile uses for a current position (\"Present\", \"aujourd’hui\"); empty if not shown."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "The position's description as written, keeping its line breaks and its bullet points as lines starting with \"- \"; empty if there is none."
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "company",
+          "location",
+          "start",
+          "end",
+          "description"
+        ],
+        "title": "ImportedExperience",
+        "description": "One position as the profile's Experience section tells it."
       },
       "ImportedIdentity": {
         "properties": {
@@ -2672,11 +3201,11 @@
           },
           "experiences": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ImportedExperience"
             },
             "type": "array",
             "title": "Experiences",
-            "description": "One entry per position, newest first: a first line 'Role, Company', then the position's description as written."
+            "description": "One entry per position, newest first."
           },
           "languages": {
             "items": {
@@ -2726,6 +3255,22 @@
             "title": "Avoid",
             "description": "The missions the profile suggests avoiding, one \"- \" line each; empty: no guess."
           },
+          "education": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Education",
+            "description": "The education it lists, one line each."
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Certifications",
+            "description": "The certifications it lists, one line each."
+          },
           "cost": {
             "$ref": "#/components/schemas/StepCost"
           }
@@ -2736,6 +3281,8 @@
           "residence_country",
           "looking_for",
           "avoid",
+          "education",
+          "certifications",
           "cost"
         ],
         "title": "ImportedProfile",
@@ -3498,6 +4045,17 @@
             ],
             "description": "The draft of an application to the offer; null until asked."
           },
+          "tailored_cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TailoredCv"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CV tailored to the offer; null until asked."
+          },
           "trace_url": {
             "anyOf": [
               {
@@ -3587,6 +4145,10 @@
             "title": "Avoid",
             "description": "What the user avoids, as imported; may be empty.",
             "default": ""
+          },
+          "cv": {
+            "$ref": "#/components/schemas/CvDetails",
+            "description": "What a CV shows beyond the identity: the education and certifications the import read."
           }
         },
         "type": "object",
@@ -3669,6 +4231,9 @@
           },
           "work_mode": {
             "$ref": "#/components/schemas/WorkModePolicy"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/CvDetails"
           }
         },
         "additionalProperties": false,
@@ -4299,6 +4864,28 @@
         ],
         "title": "RunSummary",
         "description": "Totals of one run: volumes per source and keyword, outcomes, costs, failures. A run of\nits failed sources again adds its own totals to them (`with_rerun`), under the same run."
+      },
+      "SavedCv": {
+        "properties": {
+          "cv": {
+            "$ref": "#/components/schemas/TailoredCv"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "The highlights taken out, and the positions put on one line, for the CV to hold one page; empty when it held as written."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv",
+          "left_out"
+        ],
+        "title": "SavedCv",
+        "description": "The CV as kept, on one page, and what was left out of what was written for it to hold."
       },
       "ScoreResult": {
         "properties": {
@@ -5104,6 +5691,60 @@
         ],
         "title": "StoredOffers",
         "description": "The offers stored, counted by the tab each is listed in, and whether the next run starts\nfrom scratch."
+      },
+      "TailoredCv": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/CvContent"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content",
+          "updated_at"
+        ],
+        "title": "TailoredCv",
+        "description": "The CV tailored to an offer, as the AI wrote it on the user's request or as they last saved\nit, held on one page."
+      },
+      "TailoredCvChange": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvContent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CV's content; null: the CV is forgotten."
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "TailoredCvChange",
+        "description": "The CV as the user changed it."
+      },
+      "TailoredCvRequest": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "description": "The user's own words for this CV (a position or a skill to put forward, a detail to add), kept nowhere; empty: none.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "TailoredCvRequest",
+        "description": "What the user tells the AI for one CV."
       },
       "TimeZoneRange": {
         "properties": {

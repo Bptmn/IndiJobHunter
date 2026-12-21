@@ -11,7 +11,8 @@ const text = messages.profile.identity;
 
 // A fictitious person.
 const profile = {
-  identity: { name: "Sam Example", title: "Data engineer", summary: "Pipelines.", skills: ["SQL"], experiences: ["Data engineer, 2020-2026"], languages: ["en"] },
+  identity: { name: "Sam Example", title: "Data engineer", summary: "Pipelines.", skills: ["SQL"], experiences: [{ role: "Data engineer", company: "Acme", location: "", start: "2020", end: "2026", description: "Pipelines." }], languages: ["en"] },
+  cv: { email: "", phone: "", location: "", links: [], education: [], certifications: [] },
   looking_for: "Data platform missions.",
   avoid: "",
   contract_types: ["freelance"],
@@ -44,6 +45,28 @@ async function sentProfiles() {
 }
 
 describe("the profile page", () => {
+  it("saves a position's dates with the positions, and an empty one is left out", async () => {
+    renderProfile();
+    fireEvent.change(await screen.findByLabelText(text.experienceStart), { target: { value: "Jan 2020" } });
+    fireEvent.click(screen.getByRole("button", { name: text.addExperience }));
+    fireEvent.click(screen.getByRole("button", { name: messages.form.saveField(text.experiences) }));
+
+    expect(await screen.findByText(messages.form.saved)).toBeTruthy();
+    const [sent] = await sentProfiles();
+    expect(sent.identity.experiences).toEqual([{ ...profile.identity.experiences[0], start: "Jan 2020" }]);
+  });
+
+  it("saves what a CV shows besides, apart from who the user is", async () => {
+    renderProfile();
+    fireEvent.change(await screen.findByLabelText(messages.profile.cv.email), { target: { value: "sam@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: messages.form.saveField(messages.profile.cv.email) }));
+
+    expect(await screen.findByText(messages.form.saved)).toBeTruthy();
+    const [sent] = await sentProfiles();
+    expect(sent.cv.email).toBe("sam@example.com");
+    expect(sent.identity).toEqual(profile.identity);
+  });
+
   it("shows a Save button under a changed text, which saves that field only", async () => {
     renderProfile();
     fireEvent.change(await screen.findByLabelText(text.name), { target: { value: "Sam Other" } });

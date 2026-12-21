@@ -202,6 +202,44 @@ export function useSaveApplicationDraft() {
   });
 }
 
+const WRITE_TAILORED_CV = ["tailored-cv", "write"];
+
+/** Show the CV tailored to an offer with its offer, as the API kept it (null: forgotten). */
+function showCv(queryClient: QueryClient, offerId: string, cv: Schemas["TailoredCv"] | null) {
+  queryClient.setQueryData<Schemas["OfferDetail"]>(keys.offer(offerId), (detail) => (detail ? { ...detail, tailored_cv: cv } : detail));
+}
+
+/** Have the AI write a CV tailored to an offer, following the user's note; the API keeps it with
+ * the offer, on one page, in place of the last one, and answers what it left out for that. */
+export function useWriteTailoredCv() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: WRITE_TAILORED_CV,
+    mutationFn: ({ offerId, note }: { offerId: string; note: string }) =>
+      unwrap(api.POST("/offers/{offer_id}/cv", { params: { path: { offer_id: offerId } }, body: { note } })),
+    onSuccess: (saved, { offerId }) => showCv(queryClient, offerId, saved.cv),
+  });
+}
+
+/** Whether a CV is being written for this offer, asked for here or before the user left it. */
+export function useTailoredCvWriting(offerId: string): boolean {
+  const offers = useMutationState({
+    filters: { mutationKey: WRITE_TAILORED_CV, status: "pending" },
+    select: (mutation) => (mutation.state.variables as { offerId: string } | undefined)?.offerId,
+  });
+  return offers.includes(offerId);
+}
+
+/** Keep the CV as the user changed it, on one page; null forgets it. */
+export function useSaveTailoredCv() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ offerId, content }: { offerId: string; content: Schemas["CvContent"] | null }) =>
+      unwrap(api.PUT("/offers/{offer_id}/cv", { params: { path: { offer_id: offerId } }, body: { content } })),
+    onSuccess: (saved, { offerId }) => showCv(queryClient, offerId, saved?.cv ?? null),
+  });
+}
+
 /** Archive an offer the user applied to, or put it back with the applications; its status stays. */
 export function useSaveArchived() {
   const queryClient = useQueryClient();

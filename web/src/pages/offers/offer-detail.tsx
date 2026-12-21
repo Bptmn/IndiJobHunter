@@ -299,7 +299,7 @@ export function OfferDetail({
           </div>
         </details>
 
-        <ApplicationDraft key={`draft-${offerId}`} offerId={offerId} offerTitle={offer.title} draft={detail.data.application_draft ?? null} />
+        <ApplicationDraft key={`draft-${offerId}`} offerId={offerId} offerTitle={offer.title} draft={detail.data.application_draft ?? null} cv={detail.data.tailored_cv ?? null} />
 
         {/* While a reason is asked, the note is next to the reasons. */}
         {!choosingReason && (

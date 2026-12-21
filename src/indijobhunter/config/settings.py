@@ -51,6 +51,7 @@ REQUIRED_STEPS = (
     "search_keywords",
     "profile_import",
     "application_draft",
+    "cv_tailoring",
 )
 
 

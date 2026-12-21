@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from sign_in import sign_in_headers
 
 from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS, ApplicationDraftOutput
+from indijobhunter.analysis.cv_tailoring import CvTailoringOutput, TailoredPosition
 from indijobhunter.api import create_app
 from indijobhunter.api.offer_retention import delete_old_offers
 from indijobhunter.config.postgres_parameter_store import PostgresParameterStore
@@ -80,7 +81,28 @@ def _draft(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
     return ApplicationDraftOutput(draft=f"Bonjour,\n\n{note}\n\nAlex", gaps=["Kubernetes"])
 
 
-DRAFT_LLM = ScriptedLLM({"application_draft": _draft})
+def _cv(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
+    """The AI's CV, its headline the note it was given."""
+    note = str(messages[1].content).split("<note>\n", 1)[1].split("\n</note>", 1)[0]
+    return CvTailoringOutput(
+        headline=note or "AI engineer",
+        summary="Builds agents.",
+        positions=[
+            TailoredPosition(
+                position=1,
+                role="Freelance AI engineer",
+                dates="Jan 2023 – Present",
+                highlights=["Built a support triage agent handling 10k tickets per month"],
+            )
+        ],
+        skills=["Python"],
+        education=[],
+        certifications=[],
+        languages=["French"],
+    )
+
+
+DRAFT_LLM = ScriptedLLM({"application_draft": _draft, "cv_tailoring": _cv})
 
 
 def test_the_inbox_lists_the_offers_to_review_with_what_decides(client: TestClient) -> None:
@@ -439,3 +461,47 @@ def test_an_application_draft_needs_an_offer_and_short_texts(client: TestClient)
     assert client.post(path, json={"note": "x" * 501}, headers=headers).status_code == 422
     too_long = {"text": "x" * (MAX_DRAFT_CHARS + 1)}
     assert client.put(path, json=too_long, headers=headers).status_code == 422
+
+
+def test_a_tailored_cv_is_written_on_request_kept_with_the_offer_and_drawn(
+    client: TestClient,
+) -> None:
+    headers = sign_in_headers()
+    offer_id = client.get("/offers", headers=headers).json()["offers"][0]["offer_id"]
+    path = f"/offers/{offer_id}"
+    assert client.get(path, headers=headers).json()["tailored_cv"] is None
+    assert client.get(f"{path}/cv.pdf", headers=headers).status_code == 404
+
+    written = client.post(f"{path}/cv", json={"note": "Support agents"}, headers=headers)
+    assert written.status_code == 200
+    saved = written.json()
+    assert saved["left_out"] == []
+    cv = saved["cv"]
+    assert cv["content"]["headline"] == "Support agents"
+    assert cv["content"]["positions"][0]["company"] == "Self-employed"  # the profile's
+    assert client.get(path, headers=headers).json()["tailored_cv"] == cv
+
+    pdf = client.get(f"{path}/cv.pdf", headers=headers)
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content.startswith(b"%PDF-")
+    assert "Alex%20Martin%20CV.pdf" in pdf.headers["content-disposition"]
+    image = client.get(f"{path}/cv.png", headers=headers)
+    assert (image.headers["content-type"], image.content[:4]) == ("image/png", b"\x89PNG")
+
+    # Changed by the user, it is kept as changed; a null content forgets it.
+    content = {**cv["content"], "headline": "Mine", "earlier": []}
+    changed = client.put(f"{path}/cv", json={"content": content}, headers=headers).json()
+    assert changed["cv"]["content"]["headline"] == "Mine"
+    assert client.put(f"{path}/cv", json={"content": None}, headers=headers).json() is None
+    assert client.get(path, headers=headers).json()["tailored_cv"] is None
+
+
+def test_a_tailored_cv_needs_an_offer_and_a_content_that_fits_its_caps(client: TestClient) -> None:
+    headers = sign_in_headers()
+    offer_id = client.get("/offers", headers=headers).json()["offers"][0]["offer_id"]
+    assert client.post("/offers/none/cv", json={}, headers=headers).status_code == 404
+    assert client.put("/offers/none/cv", json={"content": {}}, headers=headers).status_code == 404
+    path = f"/offers/{offer_id}/cv"
+    assert client.post(path, json={"note": "x" * 501}, headers=headers).status_code == 422
+    unknown = {"content": {"headline": "x", "photo": "me.png"}}
+    assert client.put(path, json=unknown, headers=headers).status_code == 422

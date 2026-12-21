@@ -88,7 +88,7 @@ def _profile_view(profile: Profile) -> dict[str, Any]:
     return {"identity": data["identity"], "looking_for": data["looking_for"]}
 
 
-def _facts_view(offer: QualifiedOffer) -> dict[str, Any]:
+def facts_view(offer: QualifiedOffer) -> dict[str, Any]:
     """The facts read from the offer that tell the client's need: who, where, how long, with
     what. Not its pay, which the draft never states."""
     extracted = offer.extracted
@@ -102,7 +102,7 @@ def _facts_view(offer: QualifiedOffer) -> dict[str, Any]:
     }
 
 
-def _assessment_view(offer: QualifiedOffer) -> dict[str, Any]:
+def assessment_view(offer: QualifiedOffer) -> dict[str, Any]:
     """How the offer fits the person, as the run's relevance and score told it."""
     score = offer.score
     return {
@@ -139,8 +139,8 @@ def write_application_draft(
         title=offer.candidate.title or offer.title,
         # As far as the extraction and the score read it: the prompt's size stays bounded.
         text=offer.candidate.text[:MAX_ANALYSED_TEXT_CHARS],
-        facts=as_yaml(_facts_view(offer)),
-        assessment=as_yaml(_assessment_view(offer)),
+        facts=as_yaml(facts_view(offer)),
+        assessment=as_yaml(assessment_view(offer)),
         note=note.strip(),
         language=_language_of(offer),
     )

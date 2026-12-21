@@ -20,6 +20,7 @@ import psycopg
 
 from indijobhunter.api.data_reset import delete_all_data
 from indijobhunter.api.demo_data import (
+    DEMO_CVS,
     DEMO_DECISIONS,
     DEMO_DRAFTS,
     DEMO_KEYWORDS,
@@ -119,6 +120,8 @@ def write_demo_data(database_url: str, now: datetime) -> None:
         inbox.mark_opened(native_ids[native_id])
     for draft in DEMO_DRAFTS:
         inbox.save_application_draft(native_ids[draft.native_id], draft.text, draft.gaps)
+    for cv in DEMO_CVS:
+        inbox.save_tailored_cv(native_ids[cv.native_id], cv.content)
 
 
 def reset_demo(database_url: str) -> None:
