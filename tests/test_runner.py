@@ -20,6 +20,7 @@ from indijobhunter.config.keywords import keywords_path_for, load_search_keyword
 from indijobhunter.config.parameter_store import FileParameterStore, RunParameters
 from indijobhunter.config.profile import HomeArea, Profile
 from indijobhunter.config.settings import load_settings
+from indijobhunter.dedup import site_key
 from indijobhunter.domain.items import RawItem, RemotePolicy, SourceFacts
 from indijobhunter.domain.output import Event, OfferEvent, OfferStatus, RunSummary, SourceErrorKind
 from indijobhunter.domain.results import StepCost
@@ -274,15 +275,41 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     roots = [span for span in spans if span.get("parent_run_id") is None]
     assert [(str(root["id"]), root["name"]) for root in roots] == [(run_id, "indijobhunter.run")]
     assert roots[0]["extra"]["metadata"]["run_id"] == run_id
+    assert roots[0]["extra"]["metadata"]["thread_id"] == run_id  # its traces, one thread
     assert roots[0]["start_time"] == summary.started_at  # LangSmith finds the trace by it
     assert all(str(span["trace_id"]) == run_id for span in spans)
     # Each offer's branch, sent as `rate_relevance` or `qualify_offer`, ends named after the stage
     # and the offer, with the offer's id: no span of its own between the branch and its steps.
     updates = [call.kwargs for call in client.method_calls if call[0] == "update_run"]
-    branches = [update for update in updates if " · " in (update.get("name") or "")]
+    named = [update for update in updates if " · " in (update.get("name") or "")]
+    branches = [update for update in named if not update["name"].startswith("offer · ")]
     assert {branch["name"].split(" · ")[0] for branch in branches} == {"relevance", "qualification"}
     created_as = {str(span["id"]): span["name"] for span in spans}
     assert {created_as[str(b["run_id"])] for b in branches} == {"rate_relevance", "qualify_offer"}
+    # Each offer has one line, the `analyse_offer` run that holds its whole way, named after it,
+    # tagged `offer`, with its address, the part of it that names the offer and its final verdict,
+    # but no `outcome:` tag (those count the stages); its graph's run under it has a name of its
+    # own. Its branches carry neither the tag nor the address: a search finds one run per offer.
+    offer_lines = [update for update in named if update["name"].startswith("offer · ")]
+    assert offer_lines
+    assert {created_as[str(line["run_id"])] for line in offer_lines} == {"analyse_offer"}
+    assert "offer_graph" in created_as.values() and "LangGraph" not in created_as.values()
+    by_offer_id = {line["extra"]["metadata"]["offer_id"]: line for line in offer_lines}
+    for offer in offers:
+        line = by_offer_id[offer.offer_id]
+        assert line["name"] == f"offer · {offer.title}"
+        assert "offer" in line["tags"]
+        assert not [tag for tag in line["tags"] if tag.startswith("outcome:")]
+        metadata = line["extra"]["metadata"]
+        assert offer.candidate.url
+        assert metadata["url"] == offer.candidate.url
+        key = site_key(offer.candidate.url)
+        assert key and metadata["address_key"] == key.split(":", 2)[2]
+        assert metadata["source"] == offer.candidate.source
+        assert metadata["outcome"] == offer.status.value + (
+            f":{offer.excluded_at}" if offer.excluded_at else ""
+        )
+        assert metadata["score"] == (offer.score.score if offer.score else None)
     # Every LLM call runs inside an offer's branch (the fake client opens no step span of its own).
     assert spans_seen_by_llm
     assert set(spans_seen_by_llm) <= {str(branch["run_id"]) for branch in branches}
@@ -290,6 +317,7 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     analysed = {offer.offer_id for offer in offers if offer.costs}
     assert analysed
     assert analysed <= {branch["extra"]["metadata"]["offer_id"] for branch in branches}
+    assert not [b for b in branches if "offer" in b["tags"] or "url" in b["extra"]["metadata"]]
     outcomes = {
         tag for update in updates for tag in update.get("tags") or [] if tag.startswith("outcome:")
     }
@@ -434,7 +462,22 @@ def test_a_traced_run_lists_the_offers_left_aside_in_code(profile: Profile) -> N
     assert [(m["title"], m["source"], m["rule"]) for m in left_aside["merged"]] == [
         ("Ingénieur IA Agents", "free_work", "site_key")  # Free-Work's address names its offer
     ]
-    assert left_aside["already_seen"] == [{"title": "Ingénieur IA Agents", "source": "free_work"}]
+    # Each line names the offer by its address and the part of it that names the offer, when it
+    # has an address.
+    assert known.url
+    address_key = known.url.rsplit("/", 1)[1]  # Free-Work's: the last part of its path
+    assert left_aside["already_seen"] == [
+        {
+            "title": "Ingénieur IA Agents",
+            "source": "free_work",
+            "url": known.url,
+            "address_key": address_key,
+        }
+    ]
+    assert [(m["url"], m["address_key"]) for m in left_aside["merged"]] == [
+        (known.url, address_key)
+    ]
+    assert [offer.get("url") for offer in left_aside["excluded"]] == [None, None, None]
     assert "text" not in str(left_aside)
 
 
@@ -903,4 +946,5 @@ def test_a_rerun_goes_in_a_trace_of_its_own_under_the_run_s_id(profile: Profile)
     (root,) = roots
     assert str(root["id"]) != first.run_id
     assert root["extra"]["metadata"]["run_id"] == first.run_id
+    assert root["extra"]["metadata"]["thread_id"] == first.run_id  # in the run's thread
     assert root["extra"]["metadata"]["rerun"] is True
