@@ -20,6 +20,7 @@ from indijobhunter.config.keywords import keywords_path_for, load_search_keyword
 from indijobhunter.config.parameter_store import FileParameterStore, RunParameters
 from indijobhunter.config.profile import HomeArea, Profile
 from indijobhunter.config.settings import load_settings
+from indijobhunter.dedup import site_key
 from indijobhunter.domain.items import RawItem, RemotePolicy, SourceFacts
 from indijobhunter.domain.output import Event, OfferEvent, OfferStatus, RunSummary, SourceErrorKind
 from indijobhunter.domain.results import StepCost
@@ -286,8 +287,9 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     created_as = {str(span["id"]): span["name"] for span in spans}
     assert {created_as[str(b["run_id"])] for b in branches} == {"rate_relevance", "qualify_offer"}
     # Each offer has one line, the `analyse_offer` run that holds its whole way, named after it,
-    # tagged `offer`, with where its site lists it and its final verdict, but no `outcome:` tag
-    # (those count the stages); its graph's run under it has a name of its own.
+    # tagged `offer`, with its address, the part of it that names the offer and its final verdict,
+    # but no `outcome:` tag (those count the stages); its graph's run under it has a name of its
+    # own. Its branches carry neither the tag nor the address: a search finds one run per offer.
     offer_lines = [update for update in named if update["name"].startswith("offer · ")]
     assert offer_lines
     assert {created_as[str(line["run_id"])] for line in offer_lines} == {"analyse_offer"}
@@ -299,8 +301,10 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
         assert "offer" in line["tags"]
         assert not [tag for tag in line["tags"] if tag.startswith("outcome:")]
         metadata = line["extra"]["metadata"]
-        assert metadata["native_id"] == offer.candidate.native_id
+        assert offer.candidate.url
         assert metadata["url"] == offer.candidate.url
+        key = site_key(offer.candidate.url)
+        assert key and metadata["address_key"] == key.split(":", 2)[2]
         assert metadata["source"] == offer.candidate.source
         assert metadata["outcome"] == offer.status.value + (
             f":{offer.excluded_at}" if offer.excluded_at else ""
@@ -313,7 +317,7 @@ def test_a_traced_run_is_one_trace_with_a_branch_named_per_offer_stage(profile: 
     analysed = {offer.offer_id for offer in offers if offer.costs}
     assert analysed
     assert analysed <= {branch["extra"]["metadata"]["offer_id"] for branch in branches}
-    assert all("native_id" in branch["extra"]["metadata"] for branch in branches)
+    assert not [b for b in branches if "offer" in b["tags"] or "url" in b["extra"]["metadata"]]
     outcomes = {
         tag for update in updates for tag in update.get("tags") or [] if tag.startswith("outcome:")
     }
@@ -458,21 +462,22 @@ def test_a_traced_run_lists_the_offers_left_aside_in_code(profile: Profile) -> N
     assert [(m["title"], m["source"], m["rule"]) for m in left_aside["merged"]] == [
         ("Ingénieur IA Agents", "free_work", "site_key")  # Free-Work's address names its offer
     ]
-    # Each line names the offer as its site does: its id there, and its address when it has one.
+    # Each line names the offer by its address and the part of it that names the offer, when it
+    # has an address.
+    assert known.url
+    address_key = known.url.rsplit("/", 1)[1]  # Free-Work's: the last part of its path
     assert left_aside["already_seen"] == [
         {
             "title": "Ingénieur IA Agents",
             "source": "free_work",
-            "native_id": known.native_id,
             "url": known.url,
+            "address_key": address_key,
         }
     ]
-    assert [(m["native_id"], m["url"]) for m in left_aside["merged"]] == [("102", known.url)]
-    assert {offer["native_id"]: offer.get("url") for offer in left_aside["excluded"]} == {
-        "103": None,
-        "104": None,
-        "105": None,
-    }
+    assert [(m["url"], m["address_key"]) for m in left_aside["merged"]] == [
+        (known.url, address_key)
+    ]
+    assert [offer.get("url") for offer in left_aside["excluded"]] == [None, None, None]
     assert "text" not in str(left_aside)
 
 

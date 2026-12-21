@@ -33,6 +33,7 @@ from indijobhunter.dedup import (
     native_key,
     normalize_text,
     offer_id_for,
+    site_key,
 )
 from indijobhunter.domain.items import OfferCandidate, RawItem
 from indijobhunter.domain.output import (
@@ -495,8 +496,9 @@ def _trace_offers_left_aside(
 ) -> dict[str, list[dict[str, Any]]]:
     """The offers `pre_filter_offers` left aside, by why: excluded by a code filter (with the
     title word, the language or the work-mode reasons), merged into a known offer, or already
-    read by an earlier run. Each line names the offer as its site does, by its address and its
-    id there, so an offer seen on the site is found by either."""
+    read by an earlier run. Each line names the offer by its address and the part of it that
+    names the offer (`address_key`), which a search of the span's output finds by eye: these
+    offers have no run of their own, so no metadata field to match."""
     by_id = {candidate.candidate_id: candidate for candidate in candidates}
 
     def merged_offer(merge: OfferMergedEvent) -> dict[str, Any]:
@@ -544,18 +546,19 @@ OFFER_RUN_TAG = "offer"
 
 
 def _where_listed(offer: OfferCandidate) -> dict[str, str]:
-    """Where the offer's site lists it: its id there and its address, when it has one. LangSmith's
-    full-text search does not index addresses nor numbers alone, so a metadata field is what
-    finds an offer by the address or the id read on its site."""
-    listed = {"native_id": offer.native_id}
-    if offer.url:
-        listed["url"] = offer.url
+    """Where the offer is listed: its address, and the part of it that names the offer
+    (`address_key`), as the source of that site reads it in any of its addresses for one offer
+    (`dedup.site_key`, without its `site:<site>:` prefix: LinkedIn's number, Upwork's digits
+    after `~`...). LangSmith's full-text search indexes neither addresses nor numbers alone, and
+    an address seen on a site often differs from the one a source records (a slug, a query), so
+    the key is what finds an offer from the address its site shows. None of it without an
+    address."""
+    if not offer.url:
+        return {}
+    listed = {"url": offer.url}
+    if key := site_key(offer.url):
+        listed["address_key"] = key.split(":", 2)[2]
     return listed
-
-
-def _offer_metadata(offer_id: str, offer: OfferCandidate) -> dict[str, str]:
-    """What every run of one offer carries: the app's id for it, its source and where it is."""
-    return {"offer_id": offer_id, "source": offer.source, **_where_listed(offer)}
 
 
 def name_offer_run(offer_id: str, offer: OfferCandidate) -> None:
@@ -566,7 +569,7 @@ def name_offer_run(offer_id: str, offer: OfferCandidate) -> None:
         return
     run.name = f"offer · {offer.title[:_BRANCH_TITLE_CHARS]}"
     run.add_tags([OFFER_RUN_TAG])
-    run.add_metadata(_offer_metadata(offer_id, offer))
+    run.add_metadata({"offer_id": offer_id, "source": offer.source, **_where_listed(offer)})
 
 
 def record_offer_verdict(verdict: QualifiedOffer | None) -> None:
@@ -588,9 +591,10 @@ def _score_of(offer: QualifiedOffer) -> int | None:
 
 
 def _name_offer_branch(stage: OfferStage, offer_id: str, offer: OfferCandidate) -> None:
-    """Name the current branch (its run in the run's trace) after the offer, with its id, source
-    and where it is listed, so the branch itself is the offer's stage and holds its LLM steps
-    directly.
+    """Name the current branch (its run in the run's trace) after the offer, with its id and
+    source, so the branch itself is the offer's stage and holds its LLM steps directly. Where
+    the offer is listed goes on its line only (`name_offer_run`): a search by address finds one
+    run per offer.
 
     LangSmith takes a run's name from its last update, sent when the branch ends. Untraced (no
     current run), nothing is done.
@@ -600,7 +604,7 @@ def _name_offer_branch(stage: OfferStage, offer_id: str, offer: OfferCandidate) 
         return
     branch.name = f"{stage} · {offer.title[:_BRANCH_TITLE_CHARS]}"
     branch.add_tags([f"stage:{stage}"])
-    branch.add_metadata(_offer_metadata(offer_id, offer))
+    branch.add_metadata({"offer_id": offer_id, "source": offer.source})
 
 
 def _tag_offer_outcome[Outcome: QualifiedOffer | OfferInProgress](outcome: Outcome) -> Outcome:

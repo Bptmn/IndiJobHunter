@@ -3,9 +3,10 @@
 LangSmith's project page takes its view from the URL, as LangSmith's own links do. The link opens
 the trace of the run that analysed the offer (`peek`, `peeked_trace`: a run's trace has the run's
 id; `start_time`: the run's, which is its trace's) with its tree filtered on the offer's id
-(`run_detail_filter`): its relevance and qualification, their LLM steps and calls, its detail
-page (docs/models-and-costs.md). Without the run's start, the link lists the project's runs
-filtered on the offer's `offer_id` metadata (`runview`, `searchModel`, `timeModel`).
+(`run_detail_filter`): its line, which holds its whole way, its relevance and qualification,
+their LLM steps and calls, its detail page (docs/models-and-costs.md). Without the run's start,
+the link lists the project's runs filtered on the offer's `offer_id` metadata (`runview`,
+`searchModel`, `timeModel`).
 """
 
 import json
