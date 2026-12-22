@@ -46,7 +46,9 @@ it follows are in `.claude/rules/sources.md`, loaded when you open a file of tha
 
 - `fetch_offers(SearchRequest) -> FetchResult` reads the result pages since the cursor; optional
   `fetch_offer_details(OfferCandidate)` reads a detail page, only for offers that passed the
-  relevance filter; `close()` closes the clients it opened (the run calls it when it ends).
+  relevance filter (those listed as a summary, or every one when the source sets
+  `reads_details_of_every_offer` for facts only that page states); `close()` closes the clients
+  it opened (the run calls it when it ends).
   A source that searches by keyword sets `supports_keywords` and lists on each item the keywords
   that found it (`RawItem.keywords`); one that stops before `since` says so (`truncated`).
 - Send the profile's `scope` as the contract's rule says: its contract types, its countries

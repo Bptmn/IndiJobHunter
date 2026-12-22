@@ -74,7 +74,9 @@ class FakeSource:
         truncated: bool = False,
         details: dict[str, str] | None = None,
         details_error: Exception | None = None,
+        reads_details_of_every_offer: bool = False,
     ) -> None:
+        self.reads_details_of_every_offer = reads_details_of_every_offer
         # Detail pages by native id: `fetch_offer_details` replaces the text with them.
         self.details = dict(details or {})
         self.details_error = details_error

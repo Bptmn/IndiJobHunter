@@ -54,6 +54,25 @@ def test_the_source_locality_comes_before_the_place_the_text_names() -> None:
     assert InboxOffer.of(offer, "to_review").location == "Czechia"
 
 
+def test_a_remote_offer_shows_the_places_its_site_says_the_client_wants() -> None:
+    # Upwork's client prefers Europe; the text names no place.
+    offer = _offer(
+        SourceFacts(remote_policy=RemotePolicy.FULL_REMOTE, remote_regions=["150"]),
+        ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.FULL_REMOTE)),
+    )
+    assert InboxOffer.of(offer, "to_review").remote_regions == ["150"]
+
+
+def test_the_places_the_text_limits_candidates_to_come_before_the_site_s() -> None:
+    offer = _offer(
+        SourceFacts(remote_policy=RemotePolicy.FULL_REMOTE, remote_regions=["150"]),
+        ExtractedOffer(
+            work_mode=WorkMode(remote_policy=RemotePolicy.FULL_REMOTE, remote_regions=["FR"])
+        ),
+    )
+    assert InboxOffer.of(offer, "to_review").remote_regions == ["FR"]
+
+
 def test_a_daily_rate_keeps_its_currency() -> None:
     offer = _offer(
         SourceFacts(),

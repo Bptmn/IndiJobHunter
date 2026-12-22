@@ -2078,6 +2078,8 @@ export interface components {
             /** Country */
             country?: string | null;
             remote_policy?: components["schemas"]["RemotePolicy"] | null;
+            /** Remote Regions */
+            remote_regions?: string[];
             /** Contract Types */
             contract_types?: components["schemas"]["ContractType"][];
             /** Currency */

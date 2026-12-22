@@ -1,14 +1,17 @@
 /**
  * Countries and regions as the API stores them: ISO 3166-1 alpha-2 codes ("FR"), and the UN M49
  * codes of Europe ("150") and the world ("001"), each standing for its countries
- * (`src/indijobhunter/domain/places.py`, whose list this one repeats). The countries' names come
- * from the browser, in English; the two regions' are in the messages, as not every
- * browser names them.
+ * (`src/indijobhunter/domain/places.py`, whose list this one repeats), and those of the Americas
+ * ("019") and Asia ("142"), which only a site names, where an offer's client wants its
+ * freelancers. The countries' names come from the browser, in English; the regions' are in the
+ * messages, as not every browser names them.
  */
 import { LOCALE, messages } from "@/messages";
 
 export const WORLDWIDE = "001";
 const EUROPE = "150";
+const AMERICAS = "019";
+const ASIA = "142";
 
 type PlaceOption = { code: string; name: string };
 
@@ -38,6 +41,8 @@ function foldForSearch(text: string): string {
 export function placeName(code: string): string {
   if (code === EUROPE) return messages.places.europe;
   if (code === WORLDWIDE) return messages.places.world;
+  if (code === AMERICAS) return messages.places.americas;
+  if (code === ASIA) return messages.places.asia;
   return displayNames.of(code) ?? code;
 }
 

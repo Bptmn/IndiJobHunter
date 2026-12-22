@@ -5,6 +5,11 @@ Codes, not names, so that a place compares whatever the language it was written 
 interface shows it in its own language: a country is its ISO 3166-1 alpha-2 code ("FR"), and the
 two regions are the UN M49 codes the browsers also name, Europe ("150") and the world ("001"). A
 region stands for the countries it contains. Each source turns a code into its site's value.
+
+Two continents more, the Americas ("019") and Asia ("142"), are read only where a source states
+the places an offer's candidates must live in (`limit_code`, `SourceFacts.remote_regions`):
+Upwork's clients name them. A profile never searches them, as no source could send them, and the
+extraction's remote regions stay countries, Europe and the world.
 """
 
 from indijobhunter.domain.text import fold_case_and_accents
@@ -278,6 +283,44 @@ EUROPEAN_COUNTRIES = frozenset(
 
 REGION_NAMES = {EUROPE: "Europe", WORLDWIDE: "Worldwide"}
 
+AMERICAS = "019"
+ASIA = "142"
+# The continents a site names as where candidates must live, with their countries as UN M49
+# lists them (Taiwan with Eastern Asia, as the sites list it): Upwork's clients name these two
+# (measured on 2026-12-22, `docs/sources.md`).
+CONTINENT_COUNTRIES = {
+    AMERICAS: frozenset(
+        {
+            # The Caribbean
+            "AG", "AI", "AW", "BB", "BL", "BQ", "BS", "CU", "CW", "DM", "DO", "GD", "GP", "HT",
+            "JM", "KN", "KY", "LC", "MF", "MQ", "MS", "PR", "SX", "TC", "TT", "VC", "VG", "VI",
+            # Central America
+            "BZ", "CR", "GT", "HN", "MX", "NI", "PA", "SV",
+            # South America
+            "AR", "BO", "BR", "BV", "CL", "CO", "EC", "FK", "GF", "GS", "GY", "PE", "PY", "SR",
+            "UY", "VE",
+            # Northern America
+            "BM", "CA", "GL", "PM", "US",
+        }
+    ),
+    ASIA: frozenset(
+        {
+            # Central Asia
+            "KG", "KZ", "TJ", "TM", "UZ",
+            # Eastern Asia
+            "CN", "HK", "JP", "KP", "KR", "MN", "MO", "TW",
+            # South-eastern Asia
+            "BN", "ID", "KH", "LA", "MM", "MY", "PH", "SG", "TH", "TL", "VN",
+            # Southern Asia
+            "AF", "BD", "BT", "IN", "IR", "LK", "MV", "NP", "PK",
+            # Western Asia
+            "AE", "AM", "AZ", "BH", "CY", "GE", "IL", "IQ", "JO", "KW", "LB", "OM", "PS", "QA",
+            "SA", "SY", "TR", "YE",
+        }
+    ),
+}  # fmt: skip
+CONTINENT_NAMES = {AMERICAS: "Americas", ASIA: "Asia"}
+
 # Other ways an offer or a source writes a place, folded (case and accents).
 _ALIASES = {
     "eu": EUROPE,
@@ -297,6 +340,7 @@ _ALIASES = {
     "united states of america": "US",
     "etats unis": "US",
     "czech republic": "CZ",
+    "turkey": "TR",
     "allemagne": "DE",
     "belgique": "BE",
     "suisse": "CH",
@@ -319,6 +363,7 @@ _BY_NAME = {
     **_ALIASES,
 }
 PLACE_CODES = frozenset({*COUNTRY_NAMES, *REGION_NAMES})
+_CONTINENT_BY_NAME = {_folded(name): code for code, name in CONTINENT_NAMES.items()}
 
 
 def place_code(value: str) -> str | None:
@@ -330,18 +375,34 @@ def place_code(value: str) -> str | None:
     return _BY_NAME.get(_folded(stripped))
 
 
+def limit_code(value: str) -> str | None:
+    """The code of a place an offer limits its candidates to: a place (`place_code`) or one of
+    the continents only such a limit names ("Americas"), or None when it is none of them."""
+    stripped = value.strip()
+    if stripped in CONTINENT_NAMES:
+        return stripped
+    return place_code(stripped) or _CONTINENT_BY_NAME.get(_folded(stripped))
+
+
+def limit_codes(values: list[str]) -> list[str]:
+    """The codes of the places an offer limits its candidates to (`limit_code`), in order and
+    without repeats; a value that names no place is dropped."""
+    return list(dict.fromkeys(code for value in values if (code := limit_code(value))))
+
+
 def place_name(code: str) -> str:
-    """The English name of a place code ("Europe", "Worldwide", "France")."""
-    return REGION_NAMES.get(code) or COUNTRY_NAMES[code]
+    """The English name of a place code ("Europe", "Worldwide", "Americas", "France")."""
+    return REGION_NAMES.get(code) or CONTINENT_NAMES.get(code) or COUNTRY_NAMES[code]
 
 
 def countries_in(code: str) -> frozenset[str]:
-    """The countries a place stands for: all of them for the world, Europe's, or itself."""
+    """The countries a place stands for: all of them for the world, a region's or a
+    continent's, or itself."""
     if code == WORLDWIDE:
         return frozenset(COUNTRY_NAMES)
     if code == EUROPE:
         return EUROPEAN_COUNTRIES
-    return frozenset({code})
+    return CONTINENT_COUNTRIES.get(code) or frozenset({code})
 
 
 def place_codes(values: list[str]) -> list[str]:

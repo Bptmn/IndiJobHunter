@@ -320,6 +320,59 @@ def test_pre_filter_excludes_an_offer_its_source_places_in_another_country(
     assert result.work_mode.reasons == [reason]
 
 
+def _reserved_to(*regions: str) -> OfferCandidate:
+    """A remote offer whose source names where candidates must, or should, live (Upwork's)."""
+    facts = SourceFacts(remote_policy=RemotePolicy.FULL_REMOTE, remote_regions=list(regions))
+    return _candidate().model_copy(update={"facts": facts})
+
+
+@pytest.mark.parametrize(
+    ("regions", "excluded"),
+    [
+        (("US",), True),
+        (("US", "CA"), True),
+        (("US", "150"), False),  # Europe holds France
+        (("FR",), False),
+        (("001",), False),
+    ],
+)
+def test_pre_filter_excludes_a_remote_offer_its_source_reserves_to_other_countries(
+    regions: tuple[str, ...], excluded: bool, profile: Profile
+) -> None:
+    result = pre_filter_offer(
+        _reserved_to(*regions), "offer-1", _remote_or_hybrid(profile), "run-1"
+    )
+    if not excluded:
+        assert result is None
+        return
+    assert result is not None
+    assert result.excluded_at == FilterStage.WORK_MODE
+    assert result.work_mode is not None
+    assert result.work_mode.reasons == ["remote_region_not_accepted"]
+
+
+def test_the_places_its_details_add_exclude_an_offer_before_any_llm_step(profile: Profile) -> None:
+    # Upwork names them only in the job's details, read after the pre-filter and the relevance.
+    llm = _llm()
+    offer = OfferInProgress(offer_id="offer-1", candidate=_reserved_to("US"), relevance=KEPT)
+    result = qualify_offer(offer, _remote_or_hybrid(profile), llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.EXCLUDED
+    assert result.excluded_at == FilterStage.WORK_MODE
+    assert result.work_mode is not None
+    assert result.work_mode.reasons == ["remote_region_not_accepted"]
+    assert llm.calls == []
+
+
+def test_an_offer_whose_source_names_the_user_s_country_goes_on_to_the_extraction(
+    profile: Profile,
+) -> None:
+    llm = _llm()
+    offer = OfferInProgress(offer_id="offer-1", candidate=_reserved_to("US", "150"), relevance=KEPT)
+    result = qualify_offer(offer, _remote_or_hybrid(profile), llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.QUALIFIED
+    assert _steps(llm) == ["extract", "score"]
+
+
 def test_pre_filter_excludes_a_stated_contract_outside_the_profile(profile: Profile) -> None:
     assert profile.contract_types == [ContractType.FREELANCE]
     result = pre_filter_offer(

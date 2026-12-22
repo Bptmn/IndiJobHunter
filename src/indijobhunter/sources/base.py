@@ -4,7 +4,8 @@ A source is a standalone module with two functions. `fetch_offers` receives the 
 `SearchRequest` as every other source (the profile's keywords and preferences) and returns the
 offers of its result pages, whose `facts` use the project's vocabulary. `fetch_offer_details`
 completes one offer from its detail page; the graph calls it only for an offer that passed the
-relevance filter and lacks details, so no request is spent on offers that are already seen or
+relevance filter and lacks details, or of a source that reads more of every offer
+(`reads_details_of_every_offer`), so no request is spent on offers that are already seen or
 off-topic. A source whose results are already complete (an API returning full descriptions)
 keeps the default, which returns the offer unchanged. A source that holds an HTTP client releases
 it in `close`, which the assembly calls once the run ends. Everything specific to a site (its
@@ -154,6 +155,10 @@ class Source(Protocol):
 
     name: str
     supports_keywords: bool  # True when `fetch_offers` narrows its search with the keywords
+    # True when `fetch_offer_details` reads facts its listing lacks for every offer, its text
+    # listed in full included (Upwork's places for candidates, which only the job's own query
+    # states): the graph then asks it for each offer that passed the relevance filter.
+    reads_details_of_every_offer: bool
 
     def fetch_offers(self, request: SearchRequest) -> FetchResult:
         """Return the offers published after `request.since` plus the cursor to resume from."""
@@ -162,10 +167,11 @@ class Source(Protocol):
     def fetch_offer_details(self, offer: OfferCandidate) -> OfferCandidate:
         """Return `offer` completed from its detail page (`has_full_details` set to True).
 
-        Called by the graph only for an offer of this source with `has_full_details` False that
-        passed the relevance filter, one offer at a time. When the details cannot be
-        read (page gone, budget spent, site refusing), return the offer unchanged or raise a
-        `SourceError`: the offer then carries on with its summary.
+        Called by the graph only for an offer of this source that passed the relevance filter,
+        one offer at a time: one with `has_full_details` False, or any of a source that
+        `reads_details_of_every_offer`, whose offer listed in full keeps its text and gains
+        facts. When the details cannot be read (page gone, budget spent, site refusing), return
+        the offer unchanged or raise a `SourceError`: the offer then carries on as listed.
         """
         ...
 
@@ -181,6 +187,7 @@ class BaseSource:
 
     name: str
     supports_keywords: bool = False
+    reads_details_of_every_offer: bool = False
 
     def fetch_offer_details(self, offer: OfferCandidate) -> OfferCandidate:
         """Default: offers are complete as listed (see `Source.fetch_offer_details`)."""

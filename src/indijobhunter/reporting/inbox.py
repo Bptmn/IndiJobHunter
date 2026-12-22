@@ -299,7 +299,8 @@ class InboxOffer(BaseModel):
             mission_duration=(extracted.duration if extracted else None) or facts.duration,
             language=(extracted.language if extracted else None) or facts.language,
             remote_policy=remote_policy,
-            remote_regions=work_mode.remote_regions if work_mode else [],
+            # Where the text limits candidates, else where the site says the client wants them.
+            remote_regions=(work_mode.remote_regions if work_mode else []) or facts.remote_regions,
             location=extracted.location_text if extracted else facts.locality,
             country=(work_mode.country if work_mode else None) or facts.country,
             contract_types=extracted.contract_types if extracted else facts.contract_types,

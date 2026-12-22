@@ -1267,6 +1267,25 @@ def test_an_offer_listed_as_a_summary_gets_its_page_and_one_listed_in_full_none(
     ]
 
 
+def test_an_offer_listed_in_full_gets_its_details_when_its_source_reads_every_offer_s(
+    profile: Profile, settings: Settings
+) -> None:
+    # Upwork lists its jobs in full and states their places for candidates in another query.
+    source = FakeSource("upwork", reads_details_of_every_offer=True)
+    ctx = run_context(profile, settings, {"upwork": source})
+    complete = OfferInProgress(
+        offer_id="b",
+        candidate=_summary_offer("upwork").model_copy(update={"has_full_details": True}),
+        relevance=KEPT,
+    )
+    told: list[Any] = []
+    nodes.fetch_offer_details(
+        _offer_state(complete), Runtime(context=ctx, stream_writer=told.append)
+    )
+    assert source.detail_calls == ["9"]
+    assert [(p.event, p.count, p.total) for p in told] == [("started", 0, 1), ("advanced", 1, 1)]
+
+
 def _offer_state(offer: OfferInProgress) -> OfferState:
     """The state of an offer's way once it passed the relevance filter."""
     return OfferState(candidate=offer.candidate, triage_summary="", relevant=[offer])
@@ -1339,14 +1358,17 @@ def test_detail_pages_of_two_sources_are_read_in_parallel_one_at_a_time_each(
         assert max(p.total or 0 for p in mine) == 3
 
 
-def test_offers_listed_in_full_go_first_with_the_triage_summary() -> None:
+def test_offers_listed_in_full_go_first_with_the_triage_summary(
+    profile: Profile, settings: Settings
+) -> None:
     summary = _summary_offer()
     full = summary.model_copy(update={"candidate_id": "linkedin:8", "has_full_details": True})
     to_rate = [
         OfferToRate(offer_id="o-summary", candidate=summary),
         OfferToRate(offer_id="o-full", candidate=full),
     ]
-    sends = nodes.send_offers_to_analyse({"to_rate": to_rate, "triage_summary": "kept AI"})
+    runtime = Runtime(context=run_context(profile, settings, {"linkedin": FakeSource("linkedin")}))
+    sends = nodes.send_offers_to_analyse({"to_rate": to_rate, "triage_summary": "kept AI"}, runtime)
     assert isinstance(sends, list)
     # The offer that needs no page never waits behind one that waits for its site, each with
     # the id the pre-filter gave it.
@@ -1354,4 +1376,25 @@ def test_offers_listed_in_full_go_first_with_the_triage_summary() -> None:
     assert [send.arg["offer_id"] for send in sends] == ["o-full", "o-summary"]
     assert {send.node for send in sends} == {"analyse_offer"}
     assert {send.arg["triage_summary"] for send in sends} == {"kept AI"}
-    assert nodes.send_offers_to_analyse({"to_rate": []}) == "emit_and_commit"
+    assert nodes.send_offers_to_analyse({"to_rate": []}, runtime) == "emit_and_commit"
+
+
+def test_an_offer_whose_source_reads_every_offer_s_details_goes_with_the_summaries(
+    profile: Profile, settings: Settings
+) -> None:
+    # Listed in full, an Upwork job still waits for its site's request: it never holds a branch
+    # ahead of the offers that need none.
+    upwork = _summary_offer("upwork").model_copy(update={"has_full_details": True})
+    full = _summary_offer("free_work").model_copy(update={"has_full_details": True})
+    sources = {
+        "upwork": FakeSource("upwork", reads_details_of_every_offer=True),
+        "free_work": FakeSource("free_work"),
+    }
+    runtime = Runtime(context=run_context(profile, settings, sources))
+    to_rate = [
+        OfferToRate(offer_id="o-upwork", candidate=upwork),
+        OfferToRate(offer_id="o-free-work", candidate=full),
+    ]
+    sends = nodes.send_offers_to_analyse({"to_rate": to_rate}, runtime)
+    assert isinstance(sends, list)
+    assert [send.arg["offer_id"] for send in sends] == ["o-free-work", "o-upwork"]
