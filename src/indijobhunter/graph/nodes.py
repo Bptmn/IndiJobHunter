@@ -15,7 +15,7 @@ and qualification is named after the offer and tagged with its outcome
 import functools
 import logging
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -629,14 +629,26 @@ def _tag_offer_outcome[Outcome: QualifiedOffer | OfferInProgress](outcome: Outco
 # offers that need no page are done while a site's pages are still being read.
 
 
-def send_offers_to_analyse(state: RunState) -> list[Send] | Literal["emit_and_commit"]:
+def _reads_a_page(offer: OfferCandidate, sources: Mapping[str, Source]) -> bool:
+    """Whether the offer, once relevant, asks its source for its page: one listed as a summary,
+    or any of a source that reads more of every offer (Upwork's places for candidates)."""
+    source = sources.get(offer.source)
+    return source is not None and (
+        not offer.has_full_details or source.reads_details_of_every_offer
+    )
+
+
+def send_offers_to_analyse(
+    state: RunState, runtime: Runtime[RunContext]
+) -> list[Send] | Literal["emit_and_commit"]:
     """One `analyse_offer` branch per offer kept by the code filters, or straight on. The offers
-    listed in full go first: they need no page, so none waits behind a site's queue of pages."""
+    that need no page go first, so none waits behind a site's queue of pages."""
     to_rate = state.get("to_rate", [])
     if not to_rate:
         return "emit_and_commit"
     summary = state.get("triage_summary", "")
-    in_order = sorted(to_rate, key=lambda offer: not offer.candidate.has_full_details)
+    sources = runtime.context.sources
+    in_order = sorted(to_rate, key=lambda offer: _reads_a_page(offer.candidate, sources))
     return [
         Send(
             "analyse_offer",
@@ -684,10 +696,7 @@ def fetch_offer_details(state: OfferState, runtime: Runtime[RunContext]) -> Offe
     ctx = runtime.context
     offer = state["relevant"][0]
     source = offer.candidate.source
-    reader = ctx.sources.get(source)
-    if reader is None or (
-        offer.candidate.has_full_details and not reader.reads_details_of_every_offer
-    ):
+    if not _reads_a_page(offer.candidate, ctx.sources):
         return {"to_qualify": [offer]}
 
     def tell(event: Literal["started", "advanced"]) -> Callable[[int, int], None]:

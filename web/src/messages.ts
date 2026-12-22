@@ -422,7 +422,8 @@ export const messages = {
       pre_filter_offers:
         "Sets aside the offers already seen in earlier runs and the duplicates (the same offer on several sites, or found by several keywords), then the offers your profile excludes: words in their title, language, work mode, contract, mission duration, daily rate.",
       rate_relevance: "Keeps the offers that match what you look for, from their listing, and sets the others aside.",
-      fetch_offer_details: "Opens the full listing of the offers kept, when the site only showed a summary.",
+      fetch_offer_details:
+        "Opens the full listing of the offers kept when the site only showed a summary, and reads on Upwork where each client wants its freelancers.",
       qualify_offer:
         "Reads each offer in full: sets aside those that miss your criteria (language, budget, work mode, contract, duration, rate, time zone, a fixed price too low for its work), then scores the others against your profile.",
     } as Record<string, string>,
@@ -639,6 +640,8 @@ export const messages = {
   places: {
     europe: "Europe",
     world: "World",
+    americas: "Americas",
+    asia: "Asia",
   },
   workMode: {
     title: "Location and work mode",

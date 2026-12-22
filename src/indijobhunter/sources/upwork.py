@@ -168,7 +168,7 @@ query JobPubDetailsQuery($id: ID!) {
 }"""
 # The errors the job's query answers for a job it does not show a visitor, as the page's own code
 # lists them (signed in only, private, for a local market, gone): such a job keeps what the search
-# gave. 8 of 55 recent jobs answered `error.job.requires.account` on 2026-12-22.
+# gave (`error.job.requires.account` on 18 of 158 recent jobs, `docs/sources.md`).
 HIDDEN_JOB_ERRORS = frozenset(
     {
         "error.job.is.private",
@@ -275,6 +275,9 @@ class UpworkSource(BaseSource):
         self._last_request_at: float | None = None  # for the pacing
         self._requests_sent = 0  # in the current collection, for the log of a switch to the proxy
         self._using_proxy = False  # set once the session switches to the proxy
+        # Set once a job's details failed: the next jobs keep what the search gave, rather than
+        # each waiting out a timeout or the site's refusals, or paying the proxy new sessions.
+        self._details_failed = False
 
     def fetch_offers(self, request: SearchRequest) -> FetchResult:
         """Read one search per keyword; keep the jobs published since the cursor. A refusal that
@@ -324,11 +327,22 @@ class UpworkSource(BaseSource):
 
         Unchanged when the job names none, when its query hides it from a visitor, or when it
         names a place the code does not know (a continent but the Americas and Asia): a limit read
-        in part could exclude a user who lives in the part left out, so it sets none."""
+        in part could exclude a user who lives in the part left out, so it sets none. A job whose
+        details fail is unchanged too, and so is every job after it in the run, as LinkedIn's
+        detail pages are once refused: a site refusing one would refuse the next at the same cost
+        in waits and proxy sessions."""
         ciphertext = _ciphertext(offer.url)
-        if ciphertext is None:
+        if ciphertext is None or self._details_failed:
             return offer
-        names = self._with_visitor_token(lambda token: self._job_places(ciphertext, token))
+        try:
+            names = self._with_visitor_token(lambda token: self._job_places(ciphertext, token))
+        except SourceError as exc:
+            self._details_failed = True
+            logger.warning(
+                "upwork: a job's details failed (%s), the next jobs keep what the search gave",
+                exc.message,
+            )
+            return offer
         codes = [limit_code(name) for name in names]
         unknown = [name for name, code in zip(names, codes, strict=True) if code is None]
         if unknown:

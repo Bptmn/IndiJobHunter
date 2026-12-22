@@ -45,7 +45,7 @@ OpenRouter passes each call to one of the providers that serve its model, and ea
 | freelancermap | each keyword, the window in days, the accepted contract types, the accepted work modes when the profile refuses one, and Europe when the profile's countries are all European |
 | Himalayas | each keyword, the accepted contract types, and each of the profile's countries as the candidates' country |
 | Welcome to the Jungle | each keyword, as a job title, and the accepted contract types as a filter |
-| Upwork | each keyword, and nothing else: no filter and no account; through the proxy of `HTTP_PROXY` once the site blocks a request or refuses it three times in a row (below), so the proxy's provider carries the search; the request for its visitor token carries no keyword |
+| Upwork | each keyword, no filter and no account, then the id of each job that passed the relevance filter, whose own query says where its client wants its freelancers, so the site learns which of its jobs match the profile; through the proxy of `HTTP_PROXY` once the site blocks a request or refuses it three times in a row (below), so the proxy's provider carries the searches and those ids; the request for its visitor token carries no keyword |
 | Codeur.com | nothing: it serves its whole feed, which the run reads in full |
 
 With `HTTP_PROXY` set, a source whose site blocks the machine's address (Cloudflare's check, HTTP 401 or 403) or refuses one of its requests for now three times in a row (HTTP 429, a site's own status such as LinkedIn's 999, a sign-in wall) sends what its row lists through that proxy for the rest of the run, so the proxy's provider carries it too; LinkedIn's signed-in search never does, nor a call to a model ([sources](sources.md#the-contract)).

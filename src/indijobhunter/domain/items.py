@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from indijobhunter.domain.places import limit_codes, place_code
+from indijobhunter.domain.places import limit_codes, place_code, place_codes
 
 
 class RemotePolicy(StrEnum):
@@ -261,7 +261,7 @@ class WorkMode(BaseModel):
     @classmethod
     def _regions_as_codes(cls, values: object) -> object:
         if isinstance(values, list):
-            return limit_codes([value for value in values if isinstance(value, str)])
+            return place_codes([value for value in values if isinstance(value, str)])
         return values
 
 

@@ -62,7 +62,7 @@ A run is a [LangGraph](https://github.com/langchain-ai/langgraph) workflow, one 
 4. **Filter for free** (`pre_filter_offers`): offers already seen and duplicates are dropped, then those your rules exclude from what the sources state.
 5. **Analyse each offer on its own** (`analyse_offer`), without waiting for the others:
    - **rate its relevance** (`rate_relevance`): a light model drops the off-topic offers;
-   - **read the full offer** (`fetch_offer_details`) when the source listed only a summary;
+   - **complete the offer** (`fetch_offer_details`) with what its listing lacks;
    - **qualify it** (`qualify_offer`): a model extracts the facts, your rules apply to them, and another scores the offer out of 100 on four criteria, each with its reason. A qualified offer shows in the inbox at once.
 6. **Emit** (`emit_and_commit`): the results go to the outputs, then memory records what was seen.
 

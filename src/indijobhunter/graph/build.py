@@ -52,7 +52,8 @@ from indijobhunter.graph.state import (
 # Branches going at once: the sources, and the offers on their way. They wait on the network (a
 # model's answer, a site's page) rather than work, so many go at once: a run of 300 offers rates
 # them in about 30 seconds instead of 2 minutes at 8. An offer waiting for its site's next page
-# holds one of them, so the offers that need no page are sent first (`send_offers_to_analyse`).
+# holds one of them, so the offers that need no page are sent first (`send_offers_to_analyse`):
+# those listed in full, but Upwork's, whose places for candidates each ask for a request.
 MAX_CONCURRENCY = 32
 # The node of an offer's own way, whose steps the runner follows inside each branch.
 OFFER_NODE = "analyse_offer"

@@ -6,9 +6,10 @@ interface shows it in its own language: a country is its ISO 3166-1 alpha-2 code
 two regions are the UN M49 codes the browsers also name, Europe ("150") and the world ("001"). A
 region stands for the countries it contains. Each source turns a code into its site's value.
 
-Two continents more, the Americas ("019") and Asia ("142"), are read only where an offer limits
-its candidates (`limit_code`): Upwork's clients name them. A profile never searches them, as no
-source could send them.
+Two continents more, the Americas ("019") and Asia ("142"), are read only where a source states
+the places an offer's candidates must live in (`limit_code`, `SourceFacts.remote_regions`):
+Upwork's clients name them. A profile never searches them, as no source could send them, and the
+extraction's remote regions stay countries, Europe and the world.
 """
 
 from indijobhunter.domain.text import fold_case_and_accents

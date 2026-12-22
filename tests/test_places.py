@@ -110,3 +110,9 @@ def test_a_source_s_continent_is_kept_when_its_facts_are_read_again():
         AMERICAS,
         "US",
     ]
+
+
+def test_the_extraction_s_remote_regions_stay_countries_europe_and_the_world():
+    # Its schema names only those: a continent the model writes sets no limit.
+    extracted = {"work_mode": {"remote_policy": "full_remote", "remote_regions": ["Asia", "US"]}}
+    assert ExtractedOffer.model_validate(extracted).work_mode.remote_regions == ["US"]

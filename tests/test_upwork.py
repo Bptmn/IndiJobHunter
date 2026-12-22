@@ -1021,7 +1021,7 @@ def test_a_job_that_names_no_place_is_left_as_listed(answer):
 
 
 def test_a_job_shown_only_signed_in_is_left_as_listed():
-    # 8 of 55 recent jobs answered so on 2026-12-22.
+    # 18 of 158 recent jobs answered so on 2026-12-22 (`docs/sources.md`).
     hidden = httpx.Response(
         200,
         json={
@@ -1057,10 +1057,40 @@ def test_a_place_the_code_does_not_know_sets_no_limit(caplog):
     ],
     ids=["refused-query", "no-job", "countries-not-a-list", "countries-not-names", "not-json"],
 )
-def test_a_changed_details_answer_is_an_unexpected_format(answer):
-    with pytest.raises(SourceError) as raised:
-        details_of(answer)
-    assert raised.value.kind is SourceErrorKind.UNEXPECTED_FORMAT
+def test_a_changed_details_answer_leaves_the_job_and_the_next_ones_as_listed(answer, caplog):
+    requests: list[httpx.Request] = []
+    caplog.set_level(logging.WARNING, logger="indijobhunter.sources.upwork")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if is_token_request(request):
+            return token_answer()
+        return answer if is_details_request(request) else httpx.Response(200, json=SEARCH)
+
+    source = make_source(handler)
+    offers = [OfferCandidate.from_raw_item(item) for item in fetch(source).items]
+    assert [source.fetch_offer_details(offer) for offer in offers] == offers
+    assert sum(1 for request in requests if is_details_request(request)) == 1
+    assert "the next jobs keep what the search gave" in caplog.text
+
+
+def test_a_refused_job_stops_the_details_of_the_run_without_more_proxy_sessions():
+    # A site that refuses one job's query would refuse the next at the same cost.
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if is_token_request(request):
+            return token_answer()
+        if is_details_request(request):
+            return httpx.Response(403, headers={"cf-mitigated": "challenge"})
+        return httpx.Response(200, json=SEARCH)
+
+    source = make_source(handler)
+    offers = [OfferCandidate.from_raw_item(item) for item in fetch(source).items]
+    assert [source.fetch_offer_details(offer) for offer in offers] == offers
+    # The first job's request and its retry with a fresh token, then nothing.
+    assert sum(1 for request in requests if is_details_request(request)) == 2
 
 
 def test_a_refused_details_request_fetches_a_fresh_token_and_retries_once():
