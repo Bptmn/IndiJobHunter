@@ -112,7 +112,7 @@ export function ApplicationDraft({
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <Tabs tab={tab} onChange={setTab} />
-                <ApplyBar apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
+                <ApplyActions apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
               </div>
             </div>
             {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
@@ -144,10 +144,10 @@ export function ApplicationDraft({
 /** Where to apply, and the button that marks the offer applied once the user sent it, on the tabs'
  * row at its right. That the user sends it themselves is said to screen readers; the buttons say it
  * on screen. */
-function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: ApplyLink | null; applied: boolean; onApplied: () => void; marking: boolean; failed: boolean }) {
+function ApplyActions({ apply, applied, onApplied, marking, failed }: { apply: ApplyLink | null; applied: boolean; onApplied: () => void; marking: boolean; failed: boolean }) {
   const text = messages.offers.draft;
   const demoLink = useDemoLinkHandlers();
-  // The detail's status saves share one state: the bar shows it once its own button was pressed,
+  // The detail's status saves share one state: these show it once their own button was pressed,
   // never a failure of another save (a status chosen earlier, the archive).
   const [pressed, setPressed] = useState(false);
   const mark = () => {
@@ -155,10 +155,12 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
     onApplied();
   };
   return (
-    <div role="group" aria-label={text.applying} aria-describedby="apply-hint" className="flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
-      <p id="apply-hint" className="sr-only">
-        {text.applyHint}
-      </p>
+    <div role="group" aria-label={text.applying} aria-describedby={applied ? undefined : "apply-hint"} className="flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
+      {!applied && (
+        <p id="apply-hint" className="sr-only">
+          {text.applyHint}
+        </p>
+      )}
       {applied && (
         <p className="flex items-center gap-2 text-sm font-medium">
           <Send aria-hidden className="size-4 shrink-0 text-brand" />
