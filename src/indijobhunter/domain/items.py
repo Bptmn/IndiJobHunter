@@ -54,6 +54,23 @@ def duration_of(months: float) -> MissionDuration:
     return MissionDuration.LONG
 
 
+# The questions a site asks when one applies, as many as an application form holds (Free-Work's
+# held four at most on 2026-12-22, over 500 postings), each one sentence.
+MAX_APPLICATION_QUESTIONS = 10
+MAX_APPLICATION_QUESTION_CHARS = 500
+
+
+class ApplicationQuestion(BaseModel):
+    """A question the site asks the candidate when they apply, with the choices it offers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=MAX_APPLICATION_QUESTION_CHARS)
+    # The answers offered ("Yes", "No"); empty for a question answered in free text.
+    choices: list[str] = Field(default_factory=list)
+    required: bool = False
+
+
 class SourceFacts(BaseModel):
     """What a source states about an offer, in the project's vocabulary: the common format every
     source fills, whatever its site calls these fields. Every field is optional.
@@ -93,6 +110,20 @@ class SourceFacts(BaseModel):
     # duration or a seniority). A key ending in `_label` is a free label set by the poster,
     # which the offer text overrides.
     extra: dict[str, Any] = Field(default_factory=dict)
+    # Where the candidate applies when it is not the offer's own page (an employer's careers
+    # site), as the site links it; None when one applies on the offer's page, or the site does
+    # not say. And the questions the site's application form asks, which the application draft
+    # answers. Neither is shown to the run's LLM steps (`analysis/extract.py`).
+    apply_url: str | None = None
+    application_questions: list[ApplicationQuestion] = Field(
+        default_factory=list, max_length=MAX_APPLICATION_QUESTIONS
+    )
+
+    @field_validator("apply_url")
+    @classmethod
+    def _web_address(cls, value: str | None) -> str | None:
+        # An address of the site's answer, untrusted: only a web address is kept.
+        return value if value and value.startswith(("https://", "http://")) else None
 
     @field_validator("country", mode="before")
     @classmethod

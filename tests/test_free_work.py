@@ -140,6 +140,28 @@ def test_a_full_posting_maps_to_the_common_format():
     assert "## Company\n\nACME Conseil is a fictional consultancy." in item.text
 
 
+def test_a_posting_applied_to_on_the_site_states_its_form_questions_in_order():
+    facts = fetch(make_source(json_handler([]))).items[0].facts
+    assert facts.apply_url is None  # applied to on Free-Work itself
+    assert [(q.text, q.choices, q.required) for q in facts.application_questions] == [
+        ("Are you available to start within a month?", ["OUI", "NON"], True),
+        ("Describe an agent you shipped to production.", [], False),
+    ]  # the blank one left out
+
+
+def test_a_posting_applied_to_elsewhere_states_the_address():
+    facts = fetch(make_source(json_handler([]))).items[1].facts
+    assert facts.apply_url == "https://careers.example.com/jobs/data-engineer"
+    assert facts.application_questions == []
+
+
+def test_an_application_address_that_is_no_web_address_is_left_out():
+    member = {**PAGE["hydra:member"][1], "applicationUrl": "javascript:alert(1)"}
+    answer = {**PAGE, "hydra:member": [member]}
+    source = make_source(lambda request: httpx.Response(200, json=answer))
+    assert fetch(source).items[0].facts.apply_url is None
+
+
 def test_a_partly_remote_posting_is_hybrid_and_states_its_city():
     item = fetch(make_source(json_handler([]))).items[1]
     assert item.facts.remote_policy == RemotePolicy.HYBRID

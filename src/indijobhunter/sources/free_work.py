@@ -7,6 +7,10 @@ it reads the whole feed. The profile's contract types go in the `contracts` filt
 comes complete, so there is no detail page: its description, the profile wanted and the company
 as Markdown sections, and as key facts its work mode (`remoteMode`), contracts, daily rate,
 location, skills, language (`locale`) and duration (a figure and its unit: day, month or year).
+Where to apply comes with it: on Free-Work itself (`applicationType` "turnover", which needs an
+account of the site), or on the address it links (`applicationType` "url", `applicationUrl`), and
+the questions of the site's application form (`applicationForm.questions`), for the draft to
+answer.
 """
 
 import logging
@@ -20,6 +24,9 @@ from pydantic import Field
 
 from indijobhunter.domain.items import (
     DAYS_PER_MONTH,
+    MAX_APPLICATION_QUESTION_CHARS,
+    MAX_APPLICATION_QUESTIONS,
+    ApplicationQuestion,
     ContractType,
     MissionDuration,
     RawItem,
@@ -251,8 +258,38 @@ class FreeWorkSource(BaseSource):
                     )
                     if value is not None
                 },
+                apply_url=clean_text(member.get("applicationUrl"))
+                if member.get("applicationType") == "url"
+                else None,
+                application_questions=_application_questions(member.get("applicationForm")),
             ),
         )
+
+
+def _application_questions(form: Any) -> list[ApplicationQuestion]:
+    """The questions of a posting's application form, in the site's order, with the labels of
+    the choices it offers (none for a free-text question); empty when it has no form."""
+    if not isinstance(form, dict):
+        return []
+    entries = [q for q in form.get("questions") or [] if isinstance(q, dict)]
+    entries.sort(key=lambda q: json_number(q.get("position")) or 0.0)
+    questions: list[ApplicationQuestion] = []
+    for entry in entries:
+        text = clean_text(entry.get("title"))
+        if not text:
+            continue
+        choices = sorted(
+            (c for c in entry.get("choices") or [] if isinstance(c, dict)),
+            key=lambda c: json_number(c.get("position")) or 0.0,
+        )
+        questions.append(
+            ApplicationQuestion(
+                text=text[:MAX_APPLICATION_QUESTION_CHARS],
+                choices=[label for c in choices if (label := clean_text(c.get("label")))],
+                required=entry.get("required") is True,
+            )
+        )
+    return questions[:MAX_APPLICATION_QUESTIONS]
 
 
 # The units of a posting's duration, in months; the site's values measured on 2026-11-17 over

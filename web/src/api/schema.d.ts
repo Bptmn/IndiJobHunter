@@ -433,15 +433,16 @@ export interface paths {
         get?: never;
         /**
          * Change Draft
-         * @description Keep the draft as the user changed it, or wrote it without the AI, its gaps as they were;
-         *     a blank text forgets the draft and answers null.
+         * @description Keep the draft as the user changed it, or wrote it without the AI, its gaps and answers as
+         *     they were; a blank text forgets the draft and answers null.
          */
         put: operations["change_draft_offers__offer_id__application_draft_put"];
         /**
          * Write Draft
          * @description Ask the AI for the draft of an application to the offer, from the profile against the
-         *     offer's text, following the user's note (one call), and keep it with the offer in place of the
-         *     one it had. The note is kept nowhere.
+         *     offer's text, following the user's note, with an answer to each question of the site's
+         *     application form (one call), and keep it with the offer in place of the one it had. The note
+         *     is kept nowhere.
          */
         post: operations["write_draft_offers__offer_id__application_draft_post"];
         delete?: never;
@@ -725,6 +726,11 @@ export interface components {
              */
             gaps: string[];
             /**
+             * Answers
+             * @description Each question of the site's application form, as the draft was written, with its answer, empty where the user answers it themselves; empty for an offer whose site asks none, and for a draft written by hand.
+             */
+            answers: components["schemas"]["DraftAnswer"][];
+            /**
              * Updated At
              * Format: date-time
              */
@@ -752,6 +758,21 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /**
+         * ApplicationQuestion
+         * @description A question the site asks the candidate when they apply, with the choices it offers.
+         */
+        ApplicationQuestion: {
+            /** Text */
+            text: string;
+            /** Choices */
+            choices?: string[];
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
         };
         /**
          * ArchiveUpdate
@@ -945,6 +966,19 @@ export interface components {
             dates: string;
             /** Highlights */
             highlights?: string[];
+        };
+        /**
+         * DraftAnswer
+         * @description A question of the site's application form and the draft's answer to it, empty where the
+         *     person answers it themselves.
+         */
+        DraftAnswer: {
+            /** Question */
+            question: string;
+            /** Choices */
+            choices?: string[];
+            /** Answer */
+            answer: string;
         };
         /**
          * EffortEstimate
@@ -2076,6 +2110,10 @@ export interface components {
             extra?: {
                 [key: string]: unknown;
             };
+            /** Apply Url */
+            apply_url?: string | null;
+            /** Application Questions */
+            application_questions?: components["schemas"]["ApplicationQuestion"][];
         };
         /**
          * SourceInfo

@@ -1337,7 +1337,7 @@
           "inbox"
         ],
         "summary": "Write Draft",
-        "description": "Ask the AI for the draft of an application to the offer, from the profile against the\noffer's text, following the user's note (one call), and keep it with the offer in place of the\none it had. The note is kept nowhere.",
+        "description": "Ask the AI for the draft of an application to the offer, from the profile against the\noffer's text, following the user's note, with an answer to each question of the site's\napplication form (one call), and keep it with the offer in place of the one it had. The note\nis kept nowhere.",
         "operationId": "write_draft_offers__offer_id__application_draft_post",
         "parameters": [
           {
@@ -1408,7 +1408,7 @@
           "inbox"
         ],
         "summary": "Change Draft",
-        "description": "Keep the draft as the user changed it, or wrote it without the AI, its gaps as they were;\na blank text forgets the draft and answers null.",
+        "description": "Keep the draft as the user changed it, or wrote it without the AI, its gaps and answers as\nthey were; a blank text forgets the draft and answers null.",
         "operationId": "change_draft_offers__offer_id__application_draft_put",
         "parameters": [
           {
@@ -2134,6 +2134,14 @@
             "title": "Gaps",
             "description": "What the offer asks that the profile did not state, as listed when the draft was written, for the user to add if it is true; empty for a draft written by hand."
           },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/DraftAnswer"
+            },
+            "type": "array",
+            "title": "Answers",
+            "description": "Each question of the site's application form, as the draft was written, with its answer, empty where the user answers it themselves; empty for an offer whose site asks none, and for a draft written by hand."
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -2144,6 +2152,7 @@
         "required": [
           "text",
           "gaps",
+          "answers",
           "updated_at"
         ],
         "title": "ApplicationDraft",
@@ -2178,6 +2187,35 @@
         "type": "object",
         "title": "ApplicationDraftRequest",
         "description": "What the user tells the AI for one draft of their application."
+      },
+      "ApplicationQuestion": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ApplicationQuestion",
+        "description": "A question the site asks the candidate when they apply, with the choices it offers."
       },
       "ArchiveUpdate": {
         "properties": {
@@ -2543,6 +2581,33 @@
         ],
         "title": "CvPosition",
         "description": "A position of the CV: in full under \"Experience\", its line then its highlights, or on one\nline under \"Other experience\" when it has none (its place then left out)."
+      },
+      "DraftAnswer": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 1200,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "DraftAnswer",
+        "description": "A question of the site's application form and the draft's answer to it, empty where the\nperson answers it themselves."
       },
       "EffortEstimate": {
         "properties": {
@@ -5243,6 +5308,25 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Extra"
+          },
+          "apply_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Url"
+          },
+          "application_questions": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Application Questions"
           }
         },
         "additionalProperties": false,

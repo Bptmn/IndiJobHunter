@@ -228,8 +228,16 @@ def keep_quoted_remote_regions(
 
 
 def facts_for_prompt(facts: SourceFacts) -> str:
-    """The source's facts as compact JSON for a prompt, empty fields left out."""
-    return facts.model_dump_json(exclude_none=True, exclude_defaults=True) or "{}"
+    """The source's facts as compact JSON for a prompt, empty fields left out, and those that only
+    serve the application (where to apply, the form's questions), which judge nothing."""
+    return (
+        facts.model_dump_json(
+            exclude_none=True,
+            exclude_defaults=True,
+            exclude={"apply_url", "application_questions"},
+        )
+        or "{}"
+    )
 
 
 def extract_offer(

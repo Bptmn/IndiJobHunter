@@ -16,6 +16,7 @@ from fakes import FakeSource, realistic_llm
 from langgraph.store.memory import InMemoryStore
 from langsmith import uuid7
 
+from indijobhunter.analysis.application_draft import DraftAnswer
 from indijobhunter.config.postgres_parameter_store import PROFILE_KEY, PostgresParameterStore
 from indijobhunter.config.profile import Profile, load_profile
 from indijobhunter.domain.items import RawItem, RemotePolicy, SourceFacts
@@ -235,11 +236,12 @@ def test_a_later_run_never_changes_the_users_decision_nor_draft_on_an_offer(
     assert decided is not None
     [(opened_at,)] = _rows(store.conninfo, "select opened_at from app.offers")
     assert opened_at is not None  # a decision counts as opening the offer
-    inbox.save_application_draft(offer.offer_id, "Hello,\n\nMy draft.", ["Kubernetes"])
+    answer = DraftAnswer(question="Available next month?", choices=["Yes", "No"], answer="Yes")
+    inbox.save_application_draft(offer.offer_id, "Hello,\n\nMy draft.", ["Kubernetes"], [answer])
     [draft_written] = _rows(
         store.conninfo,
-        "select application_draft, application_draft_gaps, application_draft_updated_at"
-        " from app.offers",
+        "select application_draft, application_draft_gaps, application_draft_answers,"
+        " application_draft_updated_at from app.offers",
     )
 
     # A later run qualifies the same offer again: its row is updated, the decision is not.
@@ -258,7 +260,8 @@ def test_a_later_run_never_changes_the_users_decision_nor_draft_on_an_offer(
         store.conninfo,
         """select first_run_id, last_run_id, tracking_status, tracking_note,
                   tracking_updated_at, opened_at,
-                  application_draft, application_draft_gaps, application_draft_updated_at
+                  application_draft, application_draft_gaps, application_draft_answers,
+                  application_draft_updated_at
            from app.offers""",
     )
     assert rows == [

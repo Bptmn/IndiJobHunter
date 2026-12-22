@@ -119,7 +119,9 @@ def write_demo_data(database_url: str, now: datetime) -> None:
     for native_id in DEMO_OPENED:
         inbox.mark_opened(native_ids[native_id])
     for draft in DEMO_DRAFTS:
-        inbox.save_application_draft(native_ids[draft.native_id], draft.text, draft.gaps)
+        inbox.save_application_draft(
+            native_ids[draft.native_id], draft.text, draft.gaps, draft.answers
+        )
     for cv in DEMO_CVS:
         inbox.save_tailored_cv(native_ids[cv.native_id], cv.content)
 

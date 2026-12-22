@@ -25,7 +25,7 @@ from indijobhunter.database import DatabaseNewerThanCodeError, apply_migrations,
 from indijobhunter.domain.triage import DismissalReason
 from indijobhunter.memory import SeenOffer
 from indijobhunter.memory_backends import open_postgres_store
-from indijobhunter.reporting.inbox import MAX_NOTE_CHARS, TrackingStatus
+from indijobhunter.reporting.inbox import MAX_NOTE_CHARS, ApplicationDraft, TrackingStatus
 from indijobhunter.sinks.postgres_results import RunTrigger, StoredRunState
 
 pytestmark = pytest.mark.database
@@ -211,22 +211,60 @@ def test_an_application_draft_is_kept_whole_and_as_long_as_the_api_takes_at_most
     _insert_offer(database_url, run_id)
     draft = """
         update app.offers set application_draft = repeat('x', %s),
-          application_draft_gaps = '[]', application_draft_updated_at = now()
+          application_draft_gaps = '[]', application_draft_answers = '[]',
+          application_draft_updated_at = now()
     """
     _execute(database_url, draft, MAX_DRAFT_CHARS)
     for length in (0, MAX_DRAFT_CHARS + 1):
         with pytest.raises(errors.CheckViolation):
             _execute(database_url, draft, length)
-    # Its text, its gaps and when it was saved go together.
+    # Its text, its gaps, its answers and when it was saved go together.
     for partial in (
         "application_draft = null",
         "application_draft_gaps = null",
+        "application_draft_answers = null",
         "application_draft_updated_at = null",
     ):
         with pytest.raises(errors.CheckViolation):
             _execute(database_url, f"update app.offers set {partial}")
-    with pytest.raises(errors.CheckViolation):
-        _execute(database_url, "update app.offers set application_draft_gaps = '{}'")
+    for not_a_list in ("application_draft_gaps = '{}'", "application_draft_answers = '{}'"):
+        with pytest.raises(errors.CheckViolation):
+            _execute(database_url, f"update app.offers set {not_a_list}")
+
+
+def test_a_draft_kept_before_the_answers_gets_none(database_url: str, run_id: UUID) -> None:
+    """`0011` gives each draft kept before it an empty list of answers, as a draft written by hand,
+    which the code then reads; an offer without a draft keeps none."""
+    migration = next(path for path in migrations() if path.name.startswith("0011_"))
+    # The table as the migrations before it left it, a draft kept on one offer of two.
+    _execute(
+        database_url,
+        "alter table app.offers drop constraint offers_application_draft_answers_whole_check,"
+        " drop column application_draft_answers",
+    )
+    _insert_offer(database_url, run_id, offer_id="drafted")
+    _insert_offer(database_url, run_id, offer_id="bare")
+    _execute(
+        database_url,
+        """
+        update app.offers set application_draft = 'Hello', application_draft_gaps = '["Go"]',
+          application_draft_updated_at = now()
+        where offer_id = 'drafted'
+        """,
+    )
+    _execute(database_url, migration.read_text())
+    rows = _execute(
+        database_url,
+        "select offer_id, application_draft_answers from app.offers order by offer_id",
+    )
+    assert rows == [("bare", None), ("drafted", [])]
+    [(text, gaps, answers, updated_at)] = _execute(
+        database_url,
+        "select application_draft, application_draft_gaps, application_draft_answers,"
+        " application_draft_updated_at from app.offers where offer_id = 'drafted'",
+    )
+    draft = ApplicationDraft(text=text, gaps=gaps, answers=answers, updated_at=updated_at)
+    assert (draft.gaps, draft.answers) == (["Go"], [])  # the shape the code reads
 
 
 def test_only_a_dismissed_offer_has_a_reason_one_of_those_offered(
