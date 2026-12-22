@@ -225,6 +225,19 @@ describe("the application draft", () => {
     Reflect.deleteProperty(navigator, "clipboard");
   });
 
+  it("opens from one button, then on the tab last shown", async () => {
+    renderDetail({ ...detail, application_draft: written });
+    const panel = await screen.findByRole("region", { name: text.title });
+    expect(within(panel).getAllByRole("button").map((button) => button.textContent)).toEqual([text.open]);
+    await openWindow(text.open);
+    expect(screen.getByRole("tab", { name: text.tabMessage }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: text.tabCv }));
+    fireEvent.click(screen.getByRole("button", { name: messages.ui.close }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openWindow(text.open);
+    expect(screen.getByRole("tab", { name: text.tabCv }).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("links where to apply, and marks the offer applied with its note kept", async () => {
     const candidate = { ...detail.offer.candidate, facts: { apply_url: "https://careers.example.com/jobs/1" } };
     const tracking = { ...detail.tracking, status: "interested", note: "Call on Monday" };

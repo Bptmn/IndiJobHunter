@@ -71,7 +71,9 @@ export function ApplicationDraft({
 }) {
   const text = messages.offers.draft;
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("message");
+  // The window opens on the message, or on the CV when it is all that is kept; then on the tab last
+  // shown while the offer stays open.
+  const [tab, setTab] = useState<Tab>(cv && !draft ? "cv" : "message");
   // The changes not saved yet outlive the window: closed and opened again on this offer, it shows
   // them. They belong to the draft they changed: a new draft written meanwhile, which the user agreed
   // would replace theirs, shows instead. The detail is keyed by the offer, so another offer starts
@@ -100,7 +102,10 @@ export function ApplicationDraft({
             "md:h-[min(52rem,calc(100dvh-4rem))] md:w-[calc(100%-4rem)] md:max-w-[78rem] md:rounded-4xl md:overflow-hidden",
           )}
         >
-          <div className="flex min-h-0 flex-1 flex-col">
+          {/* On a phone the whole window scrolls, the bar after the tab's content, so the keyboard
+              leaves the text typed in sight; from a tablet on, each tab scrolls on its own above the
+              bar. */}
+          <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto">
             <div className="flex flex-col gap-4 border-b border-border px-5 pt-5 pr-16 pb-4 md:px-8 md:pt-7">
               <div className="flex min-w-0 flex-col gap-1">
                 <DialogTitle className="text-xl">{text.title}</DialogTitle>
@@ -108,10 +113,9 @@ export function ApplicationDraft({
               </div>
               <Tabs tab={tab} onChange={setTab} />
             </div>
-            {/* Each tab scrolls on its own, so on a phone, its parts stacked, it ends above the bar at
-                the window's foot. Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
+            {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
                 the CV and a writing under way outlive a switch of tab while the window is open. */}
-            <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex flex-1 flex-col md:min-h-0 md:overflow-y-auto">
               <DraftWindow
                 offerId={offerId}
                 draft={draft}
@@ -120,7 +124,7 @@ export function ApplicationDraft({
                 onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
               />
             </div>
-            <div role="tabpanel" id="application-cv" aria-labelledby="application-tab-cv" hidden={tab !== "cv"} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div role="tabpanel" id="application-cv" aria-labelledby="application-tab-cv" hidden={tab !== "cv"} className="flex flex-1 flex-col md:min-h-0 md:overflow-y-auto">
               <CvWindow
                 offerId={offerId}
                 cv={cv}
@@ -149,8 +153,7 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
   };
   return (
     <div role="group" aria-label={text.applying} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-brand-soft px-5 py-3 md:px-8">
-      {/* On a phone the hint gives the bar's room to the screen: the link and the button say it. */}
-      <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground max-md:hidden")}>
+      <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground")}>
         {applied && <Send aria-hidden className="size-4 shrink-0 text-brand" />}
         {applied ? text.applied : text.applyHint}
       </p>
@@ -201,8 +204,8 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
           aria-controls={`application-${id}`}
           onClick={() => onChange(id)}
           className={cn(
-            "inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            tab === id ? "bg-primary text-primary-foreground" : "border-[1.5px] border-border bg-card text-foreground hover:bg-muted",
+            "inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-5 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            tab === id ? "border-transparent bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted",
           )}
         >
           {icon}

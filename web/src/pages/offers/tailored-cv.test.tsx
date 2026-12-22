@@ -100,7 +100,8 @@ describe("the tailored CV", () => {
   it("saves the user's changes, the PDF waiting for them", async () => {
     renderDetail({ ...detail, tailored_cv: kept(content) });
     fireEvent.click(await screen.findByRole("button", { name: messages.offers.draft.open }));
-    fireEvent.click(screen.getByRole("tab", { name: messages.offers.draft.tabCv }));
+    // A CV kept with no message opens the window on it.
+    expect(screen.getByRole("tab", { name: messages.offers.draft.tabCv }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(await screen.findByRole("radio", { name: text.edit }));
     fireEvent.change(screen.getByLabelText(text.headline), { target: { value: "Analytics engineer" } });
     expect(screen.getByText(text.unsaved)).toBeTruthy();
