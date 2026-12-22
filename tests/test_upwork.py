@@ -29,7 +29,6 @@ from indijobhunter.sources.upwork import (
     RETRY_WAITS,
     SEARCH_URL,
     TOKEN_URL,
-    WORKLOADS,
     UpworkOptions,
     UpworkSource,
     _CurlSite,
@@ -1119,10 +1118,21 @@ def test_an_offer_at_an_address_of_another_shape_is_left_as_listed():
     assert source.fetch_offer_details(offer) == offer
 
 
-def test_reads_the_hours_a_week_of_an_hourly_job_as_its_workload():
-    # "Less than 30 hrs/week" groups `AS_NEEDED` with `PART_TIME`, as the site's filter does.
-    assert WORKLOADS == {
-        "FULL_TIME": Workload.FULL_TIME,
-        "PART_TIME": Workload.PART_TIME,
-        "AS_NEEDED": Workload.PART_TIME,
-    }
+@pytest.mark.parametrize(
+    ("hours", "workload"),
+    [
+        ("FULL_TIME", Workload.FULL_TIME),  # "More than 30 hrs/week"
+        # "Less than 30 hrs/week" groups `AS_NEEDED` with `PART_TIME`, as the site's filter does.
+        ("PART_TIME", Workload.PART_TIME),
+        ("AS_NEEDED", Workload.PART_TIME),
+        ("NOT_SURE", None),
+        ("A_NEW_VALUE", None),
+        (None, None),
+    ],
+)
+def test_reads_the_hours_a_week_of_an_hourly_job_as_its_workload(hours, workload):
+    job = copy.deepcopy(RESULTS[0])
+    job["jobTile"]["job"]["hourlyEngagementType"] = hours
+    answer = payload([job])
+    item = fetch(make_source(site([], search=lambda _: httpx.Response(200, json=answer)))).items[0]
+    assert item.facts.workload is workload

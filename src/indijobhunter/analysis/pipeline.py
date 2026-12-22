@@ -17,7 +17,7 @@ final `QualifiedOffer` (excluded or in error) carrying the costs it already incu
 from typing import Any
 
 from indijobhunter.analysis.contract import contract_accepted
-from indijobhunter.analysis.duration import duration_accepted
+from indijobhunter.analysis.duration import duration_accepted, stated_duration
 from indijobhunter.analysis.effort import (
     estimate_effort,
     fixed_price_in_euros,
@@ -321,8 +321,7 @@ def unconfirmed_requirements(
     stated = extracted.contract_types or candidate.facts.contract_types
     if not stated and set(profile.contract_types) != set(ContractType):
         unconfirmed.append("contract")
-    duration_stated = extracted.duration is not None and not extracted.duration_assumed
-    if not duration_stated and set(profile.durations) != set(MissionDuration):
+    if stated_duration(extracted) is None and set(profile.durations) != set(MissionDuration):
         unconfirmed.append("duration")
     return unconfirmed
 
@@ -419,7 +418,7 @@ def qualify_offer(
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.WORK_MODE)
         elif contract_accepted(extracted.contract_types, profile.contract_types) is False:
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.CONTRACT)
-        elif duration_accepted(extracted.duration, profile.durations) is False:
+        elif duration_accepted(stated_duration(extracted), profile.durations) is False:
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.DURATION)
         elif rate_too_low(
             profile.min_daily_rate,

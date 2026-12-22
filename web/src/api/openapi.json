@@ -2769,7 +2769,7 @@
               }
             ],
             "title": "Duration Months",
-            "description": "The mission's duration in months, the longest figure the offer states, or null."
+            "description": "The mission's duration in months, the longest figure the offer states, 1 for a short mission it names without a figure, or null."
           },
           "days_a_week": {
             "anyOf": [

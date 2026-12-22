@@ -1055,7 +1055,7 @@ export interface components {
             duration_text?: string | null;
             /**
              * Duration Months
-             * @description The mission's duration in months, the longest figure the offer states, or null.
+             * @description The mission's duration in months, the longest figure the offer states, 1 for a short mission it names without a figure, or null.
              */
             duration_months?: number | null;
             /**

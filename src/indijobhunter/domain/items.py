@@ -335,14 +335,16 @@ class ExtractedOffer(BaseModel):
     duration_months: float | None = Field(
         default=None,
         description=(
-            "The mission's duration in months, the longest figure the offer states, or null."
+            "The mission's duration in months, the longest figure the offer states, 1 for a "
+            "short mission it names without a figure, or null."
         ),
     )
     # The bucket of the duration: the source's when it states one, else that of `duration_months`
     # (`analysis/extract.py`); None when neither is known.
     duration: SkipJsonSchema[MissionDuration | None] = None  # set by code, never asked of the model
     # True when neither the source nor the text states a duration and the offer is no fixed-price
-    # project: such a mission is taken as long, and stays marked to check (`analysis/extract.py`).
+    # project: such a mission is taken as long, which the inbox sorts on, but no filter excludes on
+    # it and it stays marked to check (`analysis/extract.py`, `analysis/duration.py`).
     duration_assumed: SkipJsonSchema[bool] = False
     days_a_week: float | None = Field(
         default=None,

@@ -746,6 +746,35 @@ def test_a_duration_read_in_the_text_outside_the_profile_s_excludes_before_the_s
     assert _steps(llm) == ["extract"]
 
 
+@pytest.mark.parametrize("budget", [None, 3000.0])
+def test_an_unstated_duration_is_kept_and_marked_whatever_the_profile_accepts(
+    profile: Profile, settings: Settings, budget: float | None
+) -> None:
+    # Taken as long for the inbox, but for a fixed price: never excluded on it, even by a
+    # profile that refuses long missions, and its score sees no duration.
+    def no_duration(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
+        return ExtractedOffer(
+            budget_min=budget,
+            budget_max=budget,
+            work_mode=WorkMode(remote_policy=RemotePolicy.FULL_REMOTE),
+            contract_types=[ContractType.FREELANCE],
+        )
+
+    short_only = _accepting(profile, MissionDuration.SHORT, MissionDuration.INTERMEDIATE)
+    short_only = short_only.model_copy(update={"min_daily_rate": None})  # no work to count
+    llm = _llm(extract=no_duration)
+    result = qualify_offer(_rated(llm, short_only, settings), short_only, llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.QUALIFIED
+    assert result.unconfirmed_requirements == ["duration"]
+    assert result.extracted is not None
+    assumed = budget is None
+    assert result.extracted.duration_assumed is assumed
+    assert result.extracted.duration == (MissionDuration.LONG if assumed else None)
+    assert _steps(llm)[-1] == "score"
+    score_prompt = "\n".join(str(message.content) for message in llm.calls_messages[-1])
+    assert '"duration": null' in score_prompt and "duration_assumed" not in score_prompt
+
+
 def test_an_unknown_duration_is_kept_and_marked_when_the_profile_accepts_only_some(
     profile: Profile,
 ) -> None:
