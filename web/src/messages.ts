@@ -41,7 +41,7 @@ export const messages = {
       startAgain: "Everyone shares the demo, so starting again from zero is off here. Any change is reset every hour.",
       dailyRun: "The daily run searches for new offers every day at the time you choose. The demo does not run one: install the app to have your search run every day.",
       offerLink: "The demo's offers are invented, so their links lead nowhere. In your own install, this opens the offer on the site that lists it.",
-      applicationDraft: "The AI drafts your application to an offer from your profile and the offer's text. The demo shows a draft on the offer under Applied: install the app to have yours written.",
+      applicationDraft: "The AI drafts your application to an offer from your profile and the offer's text. The demo shows a draft on the offer under Applied, and one answering its site's questions under Interested: install the app to have yours written.",
       tailoredCv: "The AI writes a CV in English tailored to an offer from your profile. The demo shows a CV on the offer under Applied: install the app to have yours written.",
     },
   },

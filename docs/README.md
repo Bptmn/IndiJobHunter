@@ -329,7 +329,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - **Offers**, the main screen:
   - run now and the run's live funnel, and the latest run's failed sources run again, which completes that run; the statuses with their counts, then Archived;
   - seven filters (period, work mode, country, contract, pay, duration, source), each choice with its count, the order, and a search by keywords;
-  - the list, 50 at a time, and the selected offer with its score explained, and, in a window, the application to it: the draft of the message, which the AI writes on request and the user formats, saves and copies, and on a second tab a CV in English tailored to the offer, shown as its page, changed part by part, downloaded as a PDF;
+  - the list, 50 at a time, and the selected offer with its score explained, and, in a window, the application to it: where to apply and "I applied", the draft of the message, which the AI writes on request with its answers to the site's questions and the user formats, saves and copies, and on a second tab a CV in English tailored to the offer, shown as its page, changed part by part, downloaded as a PDF;
   - status, filters, search and offer in the address; on a phone, the list and the offer take the screen in turn.
 - **The other pages**: Profile, Search criteria, Keywords and Sources ([parameters](#parameters)); History, the last 30 runs with their funnel, cost and duration; Settings; then, at the menu's foot, the FAQ (how a run works, what it costs, good practices, where the data goes) and Sign out.
 - **The folders**: `pages/` one per screen, `components/` what several screens share, `hooks/` the screens' behaviour, `lib/` the queries, formatting and session, `messages.ts` every visible text.

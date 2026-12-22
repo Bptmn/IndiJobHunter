@@ -4,7 +4,7 @@ interface's editor shows formatted (paragraphs, a little bold, a short list), wh
 asks that the profile does not state (the gaps), for the user to add themselves if it is true, and
 an answer to each question the site's application form asks (`SourceFacts.application_questions`),
 empty where the profile does not settle it. The user sends it all themselves: the app never
-applies in their place (docs/decisions.md, "Applying").
+applies in their place (docs/decisions.md, "Applying: the app prepares, the user sends").
 
 One caller, on the user's request only: the API's `POST /offers/{offer_id}/application-draft`,
 which keeps the draft with the offer for the user to change (docs/api.md). A run never writes one.
