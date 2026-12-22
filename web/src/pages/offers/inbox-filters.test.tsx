@@ -34,6 +34,7 @@ const COUNTS: Schemas["FilterCounts"] = {
   contract: { freelance: 24, permanent: 0, unknown: 3 },
   pay: { rate: 9, fixed_price: 0, unknown: 15 },
   duration: { short: 4, intermediate: 0, long: 14, unknown: 6 },
+  workload: { full_time: 11, part_time: 0, unknown: 13 },
   source: [
     { source: "free_work", count: 20 },
     { source: "codeur", count: 0 },
@@ -134,6 +135,14 @@ describe("the inbox's filters", () => {
     expect((durations.getByRole("button", { name: "2 to 6 months (0)" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("filters on how much of a week a mission takes", async () => {
+    const onChange = openFilters();
+    const workloads = group("Workload");
+    fireEvent.click(await workloads.findByRole("button", { name: "Full time (11)" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...IN_FRANCE, workloads: ["full_time"] });
+    expect((workloads.getByRole("button", { name: "Part time (0)" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("keeps its choices in the address and drops a value the API would refuse", () => {
     const filters: InboxFilters = {
       period: "24h",
@@ -142,12 +151,13 @@ describe("the inbox's filters", () => {
       contracts: ["freelance"],
       pay: ["fixed_price", "unknown"],
       durations: ["long", "unknown"],
+      workloads: ["full_time", "unknown"],
       sources: ["codeur"],
     };
     const params = writeFilters(new URLSearchParams("status=interested&offer=o1"), filters);
     expect(params.get("status")).toBe("interested");
     expect(readFilters(params)).toEqual(filters);
-    const odd = new URLSearchParams("period=all&mode=remote&mode=hybrid&mode=hybrid&country=France&contract=internship&pay=hourly&duration=forever&source=Free-Work");
+    const odd = new URLSearchParams("period=all&mode=remote&mode=hybrid&mode=hybrid&country=France&contract=internship&pay=hourly&duration=forever&workload=always&source=Free-Work");
     expect(readFilters(odd)).toEqual({ ...NO_FILTERS, workModes: ["hybrid"] });
   });
 });

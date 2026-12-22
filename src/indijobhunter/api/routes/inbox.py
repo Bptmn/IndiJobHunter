@@ -55,6 +55,7 @@ from indijobhunter.reporting.inbox import (
     SourceChoice,
     Tracking,
     TrackingStatus,
+    WorkloadChoice,
     start_of_today,
 )
 
@@ -155,7 +156,15 @@ def list_offers(
         list[DurationChoice],
         Query(
             description="Only the missions of one of these durations: `short` (under 2 months), "
-            "`intermediate` (2 to under 6), `long` (6 or more), `unknown` (none stated)."
+            "`intermediate` (2 to under 6), `long` (6 or more, or none stated by a mission "
+            "that is not a fixed-price project), `unknown` (none stated by a fixed-price project)."
+        ),
+    ] = [],  # noqa: B006
+    workload: Annotated[
+        list[WorkloadChoice],
+        Query(
+            description="Only the missions taking one of these parts of a week: `full_time` "
+            "(30 hours or more), `part_time` (less), `unknown` (none stated)."
         ),
     ] = [],  # noqa: B006
     source: Annotated[
@@ -193,6 +202,7 @@ def list_offers(
         contracts=contract,
         pay=pay,
         durations=duration,
+        workloads=workload,
         sources=source,
         search=search,
     )

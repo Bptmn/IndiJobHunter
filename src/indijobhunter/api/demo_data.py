@@ -32,6 +32,7 @@ from indijobhunter.domain.items import (
     SourceFacts,
     WorkMode,
     duration_of,
+    workload_of,
 )
 from indijobhunter.domain.output import (
     Event,
@@ -160,6 +161,8 @@ class DemoOffer:
     effort_days: tuple[float, float, str] | None = None
     duration_months: float | None = None
     duration_text: str | None = None
+    # The days a week the text states, which `workload_of` buckets.
+    days_a_week: float | None = None
     stack: list[str] = field(default_factory=list)
     contract_types: list[ContractType] = field(default_factory=lambda: [ContractType.FREELANCE])
     # A copy of the same offer found on another source, merged into it.
@@ -242,6 +245,8 @@ class DemoOffer:
             duration_text=self.duration_text,
             duration_months=months,
             duration=duration_of(months) if months is not None else None,
+            days_a_week=self.days_a_week,
+            workload=workload_of(self.days_a_week) if self.days_a_week else None,
             language=self.language,
             location_text=self.location,
             daily_rate_min=daily[0] if daily else None,
@@ -303,7 +308,8 @@ _OLDEST_RUN = [
         "un assistant qui répond aux gestionnaires à partir des conditions générales et des "
         "avenants des contrats. Vous construirez la chaîne d'indexation, la recherche hybride et "
         "l'évaluation des réponses, avec l'équipe data interne. Stack : Python, LangChain, "
-        "PostgreSQL avec pgvector. Mission en full remote, démarrage sous deux semaines.",
+        "PostgreSQL avec pgvector. Mission à temps plein en full remote, démarrage sous deux "
+        "semaines.",
         language="fr",
         keywords=["RAG", "IA générative"],
         published_hours_before=9,
@@ -312,6 +318,7 @@ _OLDEST_RUN = [
         daily_rate=(600, 700),
         duration_months=6,
         duration_text="6 mois renouvelables",
+        days_a_week=5,
         stack=["Python", "LangChain", "PostgreSQL", "pgvector"],
         also_on="linkedin",
         relevance=(9, "A document RAG assistant, the core of what you look for."),
@@ -618,6 +625,7 @@ _YESTERDAY_RUN = [
         hourly_rate=(75, 90, "USD"),
         duration_months=3,
         duration_text="1 to 3 months",
+        days_a_week=2.5,
         stack=["Python", "LangGraph", "PDF parsing"],
         relevance=(9, "An invoice-processing agent in LangGraph."),
         ratings=_ratings(

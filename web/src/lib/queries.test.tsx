@@ -38,6 +38,7 @@ describe("the queries and actions of the screens", () => {
           contracts: ["unknown"],
           pay: ["fixed_price"],
           durations: ["long", "unknown"],
+          workloads: ["full_time"],
           sources: ["codeur", "free_work"],
         }, "kube sécu"),
       { wrapper },
@@ -52,6 +53,7 @@ describe("the queries and actions of the screens", () => {
     expect(url.searchParams.getAll("contract")).toEqual(["unknown"]);
     expect(url.searchParams.getAll("pay")).toEqual(["fixed_price"]);
     expect(url.searchParams.getAll("duration")).toEqual(["long", "unknown"]);
+    expect(url.searchParams.getAll("workload")).toEqual(["full_time"]);
     expect(url.searchParams.getAll("source")).toEqual(["codeur", "free_work"]);
     expect(url.searchParams.get("search")).toBe("kube sécu");
   });
@@ -61,7 +63,7 @@ describe("the queries and actions of the screens", () => {
     const { result } = renderHook(() => useInbox("to_review", NO_FILTERS, ""), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const sent = new URL(sentRequests[0]?.url ?? "").searchParams;
-    expect(["period", "work_mode", "country", "contract", "pay", "source"].some((name) => sent.has(name))).toBe(false);
+    expect(["period", "work_mode", "country", "contract", "pay", "duration", "workload", "source"].some((name) => sent.has(name))).toBe(false);
   });
 
   it("records that an offer is opened, and stops marking it new at once", async () => {

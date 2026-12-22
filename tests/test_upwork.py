@@ -8,7 +8,13 @@ import httpx
 import pytest
 
 import indijobhunter.sources.upwork as upwork_module
-from indijobhunter.domain.items import ContractType, MissionDuration, OfferCandidate, RemotePolicy
+from indijobhunter.domain.items import (
+    ContractType,
+    MissionDuration,
+    OfferCandidate,
+    RemotePolicy,
+    Workload,
+)
 from indijobhunter.domain.output import SourceErrorKind
 from indijobhunter.sources.base import (
     CollectionStopped,
@@ -23,6 +29,7 @@ from indijobhunter.sources.upwork import (
     RETRY_WAITS,
     SEARCH_URL,
     TOKEN_URL,
+    WORKLOADS,
     UpworkOptions,
     UpworkSource,
     _CurlSite,
@@ -172,6 +179,7 @@ def test_maps_a_hourly_job_to_the_common_format():
     assert facts.extra == {"seniority": "Expert"}
     assert facts.duration is MissionDuration.LONG  # "3 to 6 months": its longest bound
     assert facts.duration_text == "3 to 6 months"  # the site's words, which the inbox shows
+    assert facts.workload is Workload.FULL_TIME  # "More than 30 hrs/week"
     # The pay as amounts too, which the filters and the inbox read.
     assert facts.currency == "USD"
     assert (facts.hourly_rate_min, facts.hourly_rate_max) == (80.0, 90.0)
@@ -182,6 +190,7 @@ def test_maps_a_fixed_price_job():
     item = fetch(make_source(site([]))).items[1]
     assert item.facts.duration is MissionDuration.SHORT  # "Less than 1 month"
     assert item.facts.duration_text == "Less than 1 month"
+    assert item.facts.workload is None  # a fixed-price job states no hours a week
     assert item.facts.extra == {"seniority": "Intermediate"}
     assert item.facts.currency == "USD"
     assert (item.facts.budget_min, item.facts.budget_max) == (1100.0, 1100.0)
@@ -192,6 +201,7 @@ def test_maps_a_weekly_retainer_job_without_skills():
     item = fetch(make_source(site([]))).items[2]
     assert item.facts.duration is MissionDuration.LONG  # "More than 6 months"
     assert item.facts.duration_text == "More than 6 months"
+    assert item.facts.workload is None  # "I don't know yet"
     assert item.facts.skills == []
     assert item.facts.extra == {
         "pay_label": "$1,500 / week",
@@ -1107,3 +1117,12 @@ def test_an_offer_at_an_address_of_another_shape_is_left_as_listed():
         update={"url": "https://www.upwork.com/freelance-jobs/apply/x"}
     )
     assert source.fetch_offer_details(offer) == offer
+
+
+def test_reads_the_hours_a_week_of_an_hourly_job_as_its_workload():
+    # "Less than 30 hrs/week" groups `AS_NEEDED` with `PART_TIME`, as the site's filter does.
+    assert WORKLOADS == {
+        "FULL_TIME": Workload.FULL_TIME,
+        "PART_TIME": Workload.PART_TIME,
+        "AS_NEEDED": Workload.PART_TIME,
+    }

@@ -285,6 +285,7 @@ CASES: dict[str, Case] = {
                 "remote_policy",
                 "remote_regions",
                 "skills",
+                "workload",
                 "extra.pay_label",
                 "extra.seniority",
             }

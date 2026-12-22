@@ -2,13 +2,13 @@
  * One offer in the list: score, title, whether it is new, and what decides at a glance; in the
  * archive, which holds every status, its status too.
  */
-import { CircleHelp, Clock, Coins, Laptop, MapPin } from "lucide-react";
+import { CalendarDays, CircleHelp, Clock, Coins, Laptop, MapPin } from "lucide-react";
 
 import type { Schemas } from "@/api/client";
 import { Fact } from "@/pages/offers/fact";
 import { ScoreBadge } from "@/pages/offers/score-badge";
 import { messages } from "@/messages";
-import { formatDuration, formatPay, formatUnconfirmed, formatWorkMode } from "@/lib/format";
+import { formatDuration, formatPay, formatUnconfirmed, formatWorkMode, formatWorkload } from "@/lib/format";
 import { TRACKING_STATUS_ICONS } from "@/lib/tracking-status";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,7 @@ export function OfferRow({
   const workMode = formatWorkMode(offer.remote_policy, offer.remote_regions);
   const unconfirmed = formatUnconfirmed(offer.unconfirmed_requirements);
   const duration = formatDuration(offer);
+  const workload = formatWorkload(offer.workload);
   return (
     <button
       type="button"
@@ -64,6 +65,7 @@ export function OfferRow({
           {workMode && <Fact icon={Laptop} label={labels.workMode} size="sm">{workMode}</Fact>}
           {offer.location && <Fact icon={MapPin} label={labels.location} size="sm">{offer.location}</Fact>}
           {duration && <Fact icon={Clock} label={labels.duration} size="sm">{duration}</Fact>}
+          {workload && <Fact icon={CalendarDays} label={labels.workload} size="sm">{workload}</Fact>}
           {unconfirmed && <Fact icon={CircleHelp} label={labels.unconfirmed} size="sm" tone="warning">{unconfirmed}</Fact>}
         </span>
       </span>

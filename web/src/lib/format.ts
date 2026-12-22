@@ -177,10 +177,10 @@ export function formatUnconfirmed(requirements: Schemas["InboxOffer"]["unconfirm
 
 /** How long a mission lasts: in the site's or the offer's own words ("1 to 3 months") when the
  * offer is written in English, else its longest figure ("6 months" for "6 mois", "3 weeks" under a
- * month, "3 days" under a week), else its bucket ("2 to 6 months"), or null. The bucket is what the
- * filters use. */
+ * month, "3 days" under a week), else its bucket ("2 to 6 months"), said to be assumed when the
+ * offer words none and was taken as long, or null. The bucket is what the filters use. */
 export function formatDuration(
-  offer: Pick<Schemas["InboxOffer"], "duration" | "duration_months" | "mission_duration" | "language">,
+  offer: Pick<Schemas["InboxOffer"], "duration" | "duration_months" | "mission_duration" | "duration_assumed" | "language">,
 ): string | null {
   const stated = offer.duration?.trim();
   const inEnglish = !offer.language || offer.language.toLowerCase() === "en";
@@ -196,7 +196,13 @@ export function formatDuration(
     return numberFormat({ style: "unit", unit: "month", unitDisplay: "long", maximumFractionDigits: 1 }).format(months);
   }
   if (stated) return stated;
+  if (offer.duration_assumed) return messages.offers.assumedDuration;
   return offer.mission_duration ? messages.offers.durations[offer.mission_duration] : null;
+}
+
+/** How much of a week a mission takes ("Full time"), or null when the offer states none. */
+export function formatWorkload(workload: Schemas["InboxOffer"]["workload"]): string | null {
+  return workload ? messages.offers.workloads[workload] : null;
 }
 
 /** "today", "yesterday" or "22 Oct". */

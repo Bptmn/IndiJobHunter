@@ -58,6 +58,7 @@ export function useInbox(tab: InboxTab, filters: InboxFilters, search: string) {
               contract: filters.contracts,
               pay: filters.pay,
               duration: filters.durations,
+              workload: filters.workloads,
               source: filters.sources,
               search: search || undefined,
               offset: pageParam,

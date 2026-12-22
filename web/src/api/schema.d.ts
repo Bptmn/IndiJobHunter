@@ -1058,6 +1058,11 @@ export interface components {
              * @description The mission's duration in months, the longest figure the offer states, or null.
              */
             duration_months?: number | null;
+            /**
+             * Days A Week
+             * @description The days a week the work takes, when the offer states it, or null.
+             */
+            days_a_week?: number | null;
             /** Language */
             language?: string | null;
             /** Location Text */
@@ -1138,6 +1143,10 @@ export interface components {
             };
             /** Duration */
             duration: {
+                [key: string]: number;
+            };
+            /** Workload */
+            workload: {
                 [key: string]: number;
             };
             /** Source */
@@ -1361,6 +1370,12 @@ export interface components {
             /** Duration Months */
             duration_months?: number | null;
             mission_duration?: components["schemas"]["MissionDuration"] | null;
+            /**
+             * Duration Assumed
+             * @default false
+             */
+            duration_assumed: boolean;
+            workload?: components["schemas"]["Workload"] | null;
             /** Language */
             language?: string | null;
             remote_policy: components["schemas"]["RemotePolicy"] | null;
@@ -2103,6 +2118,7 @@ export interface components {
             duration?: components["schemas"]["MissionDuration"] | null;
             /** Duration Text */
             duration_text?: string | null;
+            workload?: components["schemas"]["Workload"] | null;
             /** Extra */
             extra?: {
                 [key: string]: unknown;
@@ -2587,6 +2603,12 @@ export interface components {
             /** Explanation */
             explanation: string;
         };
+        /**
+         * Workload
+         * @description How much of a working week a mission takes, which the inbox filters on.
+         * @enum {string}
+         */
+        Workload: "full_time" | "part_time";
     };
     responses: never;
     parameters: never;
@@ -3339,8 +3361,10 @@ export interface operations {
                 contract?: ("freelance" | "permanent" | "unknown")[];
                 /** @description Only the offers paid in one of these ways: `rate` (a daily or hourly rate), `fixed_price` (a budget), `unknown` (neither stated). */
                 pay?: ("rate" | "fixed_price" | "unknown")[];
-                /** @description Only the missions of one of these durations: `short` (under 2 months), `intermediate` (2 to under 6), `long` (6 or more), `unknown` (none stated). */
+                /** @description Only the missions of one of these durations: `short` (under 2 months), `intermediate` (2 to under 6), `long` (6 or more, or none stated by a mission that is not a fixed-price project), `unknown` (none stated by a fixed-price project). */
                 duration?: ("short" | "intermediate" | "long" | "unknown")[];
+                /** @description Only the missions taking one of these parts of a week: `full_time` (30 hours or more), `part_time` (less), `unknown` (none stated). */
+                workload?: ("full_time" | "part_time" | "unknown")[];
                 /** @description Only the offers found on one of these sources. */
                 source?: string[];
                 /** @description Only the offers holding every word of it, each at the start of a word, case and accents ignored, in their title, company, location, skills or text; blank: every offer. */

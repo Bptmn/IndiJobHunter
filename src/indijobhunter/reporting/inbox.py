@@ -19,7 +19,7 @@ from pydantic import AwareDatetime, BaseModel, Field, PrivateAttr, StringConstra
 
 from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS, DraftAnswer
 from indijobhunter.analysis.cv_tailoring import CvContent
-from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
+from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy, Workload
 from indijobhunter.domain.money import monthly_pay_per_day
 from indijobhunter.domain.output import QualifiedOffer, Requirement, RunSummary
 from indijobhunter.domain.text import fold_case_and_accents, word_start_pattern
@@ -58,7 +58,12 @@ PAY_CHOICES: tuple[PayChoice, ...] = ("rate", "fixed_price", "unknown")
 # How long a mission lasts (`MissionDuration`), or `unknown` for an offer that states no duration.
 DurationChoice = Literal["short", "intermediate", "long", "unknown"]
 DURATION_CHOICES: tuple[DurationChoice, ...] = ("short", "intermediate", "long", "unknown")
-FilterName = Literal["period", "work_mode", "country", "contract", "pay", "duration", "source"]
+# How much of a week a mission takes (`Workload`), or `unknown` for an offer that states none.
+WorkloadChoice = Literal["full_time", "part_time", "unknown"]
+WORKLOAD_CHOICES: tuple[WorkloadChoice, ...] = ("full_time", "part_time", "unknown")
+FilterName = Literal[
+    "period", "work_mode", "country", "contract", "pay", "duration", "workload", "source"
+]
 # The longest search the inbox takes: a few words, never a text.
 MAX_SEARCH_CHARS = 200
 MAX_NOTE_CHARS = 2000
@@ -231,10 +236,15 @@ class InboxOffer(BaseModel):
     monthly_pay_per_day_max: float | None = None
     # How long the mission lasts in the site's or the offer's own words, its longest figure in
     # months, and its bucket, stated by its source or read in its text; None when unknown. The
-    # interface shows the words in the offer's language only (`formatDuration`).
+    # interface shows the words in the offer's language only (`formatDuration`). A bucket taken as
+    # long because the offer states none is `duration_assumed`.
     duration: str | None
     duration_months: float | None = None
     mission_duration: MissionDuration | None = None
+    duration_assumed: bool = False
+    # How much of a week the mission takes, stated by its source or read in its text; None when
+    # unknown.
+    workload: Workload | None = None
     # The language the offer is written in (ISO 639-1), read in its text, else its source's.
     language: str | None = None
     remote_policy: RemotePolicy | None
@@ -297,6 +307,8 @@ class InboxOffer(BaseModel):
             duration=extracted.duration_text if extracted else None,
             duration_months=extracted.duration_months if extracted else None,
             mission_duration=(extracted.duration if extracted else None) or facts.duration,
+            duration_assumed=extracted.duration_assumed if extracted else False,
+            workload=(extracted.workload if extracted else None) or facts.workload,
             language=(extracted.language if extracted else None) or facts.language,
             remote_policy=remote_policy,
             # Where the text limits candidates, else where the site says the client wants them.
@@ -344,6 +356,11 @@ class InboxOffer(BaseModel):
         """The duration the inbox filters on: the one known, else `unknown`."""
         return self.mission_duration.value if self.mission_duration else "unknown"
 
+    @property
+    def workload_choice(self) -> WorkloadChoice:
+        """The workload the inbox filters on: the one known, else `unknown`."""
+        return self.workload.value if self.workload else "unknown"
+
     def published_within(self, period: PublicationPeriod, now: datetime) -> bool:
         return self.published_at >= now - timedelta(hours=PERIOD_HOURS[period])
 
@@ -379,6 +396,7 @@ class InboxFilters(BaseModel):
     contracts: list[ContractChoice] = Field(default_factory=list)
     pay: list[PayChoice] = Field(default_factory=list)
     durations: list[DurationChoice] = Field(default_factory=list)
+    workloads: list[WorkloadChoice] = Field(default_factory=list)
     sources: list[SourceChoice] = Field(default_factory=list)
     search: str = Field(default="", max_length=MAX_SEARCH_CHARS)
 
@@ -395,6 +413,12 @@ class InboxFilters(BaseModel):
             ignoring != "duration"
             and self.durations
             and offer.duration_choice not in self.durations
+        ):
+            return False
+        if (
+            ignoring != "workload"
+            and self.workloads
+            and offer.workload_choice not in self.workloads
         ):
             return False
         if ignoring != "period" and self.period and not offer.published_within(self.period, now):
@@ -433,6 +457,7 @@ class FilterCounts(BaseModel):
     contract: dict[ContractChoice, int]
     pay: dict[PayChoice, int]
     duration: dict[DurationChoice, int]
+    workload: dict[WorkloadChoice, int]
     # The sources of the statuses' offers, whatever the filters, and those chosen, most offers
     # first; an offer found on several sources counts for each.
     source: list[SourceCount]
@@ -453,6 +478,7 @@ def count_filter_choices(
     by_contract = kept_by_the_others("contract")
     by_pay = kept_by_the_others("pay")
     durations = Counter(offer.duration_choice for offer in kept_by_the_others("duration"))
+    workloads = Counter(offer.workload_choice for offer in kept_by_the_others("workload"))
     sources = Counter(
         source for offer in kept_by_the_others("source") for source in set(offer.sources)
     )
@@ -479,6 +505,7 @@ def count_filter_choices(
         },
         pay={pay: sum(offer.is_paid(pay) for offer in by_pay) for pay in PAY_CHOICES},
         duration={duration: durations[duration] for duration in DURATION_CHOICES},
+        workload={workload: workloads[workload] for workload in WORKLOAD_CHOICES},
         source=[SourceCount(source=name, count=sources[name]) for name in listed_sources],
     )
 

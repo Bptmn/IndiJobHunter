@@ -243,6 +243,20 @@ An offer is excluded by rules in code, free, predictable and tested, before any 
 - **Time zones are a range of UTC offsets** the user can work in, compared in code with the range the extraction reads in the offer, widened by the overlap it asks for: one range holds both "UK or Gulf hours from Paris" and "four hours of overlap with New York". An offer that names no time zone is kept without a badge, since most name none.
 - **An offer that leaves a requirement unstated** (contract, work mode, duration) is kept with a badge, and the inbox filters on "not stated". A score penalty would mix certainty into fit, and excluding would lose the many offers that state nothing.
 
+### A mission that states no duration
+
+*2026-12-23.*
+
+A mission whose site and text state no duration is taken as long, 6 months or more, unless it is a fixed-price project: read in the inbox, the offers that said nothing of their length were long missions, often renewed, as time-and-materials work usually is, and a "not stated" choice held them apart from the long ones the user looks for. A fixed price pays for a scoped piece of work, whose length its price says more of than a default would, so its duration stays unknown. The assumption is one rule of code over the facts read (`_with_duration_assumed`, `analysis/extract.py`), never asked of the model; what could contradict it is read as a fact: a short mission named without a figure ("mission courte", "a few weeks") is one month. A profile that refuses long missions excludes such an offer, as it would a stated one, and the offer stays marked to check, its duration shown as assumed. The offers stored before were brought to it by a migration.
+
+### Full time or part time
+
+*2026-12-23.*
+
+- **A workload in two buckets**, full time from 30 hours a week (3.75 days of 8 hours) and part time below, rather than a count of days: Upwork, which states it, splits its hourly jobs there ("More than 30 hrs/week"), and four days a week, as a time-and-materials mission often takes, then counts as full time. The extraction reads the days a week the text states (`days_a_week`), and code buckets them, as it does the months of a duration.
+- **An inbox filter, not a criterion**: most offers state no workload (about one in five says it in its text: a regular expression over the 244 offers of an inbox on 2026-12-23), so a criterion that excludes would set aside little and could hide a good offer whose site says nothing.
+- **No "time and materials or fixed price" choice of its own**: what tells them apart is already filtered on, the pay (a rate or a fixed price), the duration and now the workload, so a time-and-materials mission ("régie") is a long, full-time one paid by a rate.
+
 ### The countries where one can work
 
 *2026-11-06, last changed 2026-11-29.*

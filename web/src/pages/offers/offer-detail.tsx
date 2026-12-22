@@ -11,7 +11,7 @@
  * status on the line under it; the status changes from a triage bar fixed at the bottom of the
  * screen, and the reasons to dismiss open in a sheet over the offer.
  */
-import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, ChevronDown, CircleHelp, CircleX, Clock, Coins, Globe, Hourglass, Laptop, MapPin, Pencil, Sunrise } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, CalendarDays, ChevronDown, CircleHelp, CircleX, Clock, Coins, Globe, Hourglass, Laptop, MapPin, Pencil, Sunrise } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
@@ -27,7 +27,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { messages } from "@/messages";
 import { useDemoLinkHandlers } from "@/lib/demo-unavailable";
-import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
+import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode, formatWorkload } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
 import { useOffer, useSaveArchived, useSaveNote, useSaveTracking, useUser } from "@/lib/queries";
 import { DISMISSAL_REASONS, type DismissalReason, type TrackingStatus } from "@/lib/tracking-status";
@@ -91,6 +91,7 @@ export function OfferDetail({
   const unconfirmed = formatUnconfirmed(summary.unconfirmed_requirements);
   const timeZone = formatTimeZone(extracted?.time_zone);
   const duration = formatDuration(summary);
+  const workload = formatWorkload(summary.workload);
   const effort = formatEffort(offer.effort, summary.budget_max, summary.budget_currency);
   const links = siteLinks(offer.sources, offer.urls_by_source ?? {});
   // Where the user applies: the address the site links for it (an employer's careers site), else
@@ -239,6 +240,7 @@ export function OfferDetail({
           {location && <Fact icon={MapPin} label={labels.location}>{location}</Fact>}
           {timeZone && <Fact icon={Sunrise} label={labels.timeZone}>{timeZone}</Fact>}
           <Fact icon={Clock} label={labels.duration}>{duration ?? text.unknown}</Fact>
+          <Fact icon={CalendarDays} label={labels.workload}>{workload ?? text.unknown}</Fact>
           {client && <Fact icon={Building2} label={labels.client}>{client}</Fact>}
           {language && <Fact icon={Globe} label={labels.language}>{language.toUpperCase()}</Fact>}
           {unconfirmed && <Fact icon={CircleHelp} label={labels.unconfirmed} tone="warning">{unconfirmed}</Fact>}
