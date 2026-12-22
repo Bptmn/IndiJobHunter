@@ -284,7 +284,6 @@ export const messages = {
       gaps: "Not in your profile: add these yourself if they are true.",
       answers: "The site's questions, answered for its form",
       answersHint: "Copy each answer into the site's form, or change it there.",
-      required: "Required",
       choices: (choices: string[]) => `Choices: ${choices.join(", ")}`,
       yoursToAnswer: "Yours to answer: your profile does not settle it.",
       copyAnswer: (n: number) => `Copy the answer to question ${n}`,

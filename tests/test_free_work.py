@@ -143,10 +143,21 @@ def test_a_full_posting_maps_to_the_common_format():
 def test_a_posting_applied_to_on_the_site_states_its_form_questions_in_order():
     facts = fetch(make_source(json_handler([]))).items[0].facts
     assert facts.apply_url is None  # applied to on Free-Work itself
-    assert [(q.text, q.choices, q.required) for q in facts.application_questions] == [
-        ("Are you available to start within a month?", ["OUI", "NON"], True),
-        ("Describe an agent you shipped to production.", [], False),
+    assert [(q.text, q.choices) for q in facts.application_questions] == [
+        ("Are you available to start within a month?", ["OUI", "NON"]),
+        ("Describe an agent you shipped to production.", []),
     ]  # the blank one left out
+
+
+def test_a_multiple_choice_question_is_answered_in_words():
+    member = {**PAGE["hydra:member"][0]}
+    form = member["applicationForm"]
+    multiple = {**form["questions"][1], "type": "multiple_choice"}
+    member["applicationForm"] = {**form, "questions": [multiple]}
+    answer = {**PAGE, "hydra:member": [member]}
+    source = make_source(lambda request: httpx.Response(200, json=answer))
+    [question] = fetch(source).items[0].facts.application_questions
+    assert question.choices == []
 
 
 def test_a_posting_applied_to_elsewhere_states_the_address():
@@ -156,10 +167,11 @@ def test_a_posting_applied_to_elsewhere_states_the_address():
 
 
 def test_an_application_address_that_is_no_web_address_is_left_out():
-    member = {**PAGE["hydra:member"][1], "applicationUrl": "javascript:alert(1)"}
-    answer = {**PAGE, "hydra:member": [member]}
-    source = make_source(lambda request: httpx.Response(200, json=answer))
-    assert fetch(source).items[0].facts.apply_url is None
+    for address in ("javascript:alert(1)", "http://careers.example.com/jobs/1"):
+        member = {**PAGE["hydra:member"][1], "applicationUrl": address}
+        answer = {**PAGE, "hydra:member": [member]}
+        source = make_source(lambda request, answer=answer: httpx.Response(200, json=answer))
+        assert fetch(source).items[0].facts.apply_url is None
 
 
 def test_a_partly_remote_posting_is_hybrid_and_states_its_city():

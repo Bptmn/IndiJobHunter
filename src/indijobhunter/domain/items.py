@@ -55,9 +55,11 @@ def duration_of(months: float) -> MissionDuration:
 
 
 # The questions a site asks when one applies, as many as an application form holds (Free-Work's
-# held four at most on 2026-12-22, over 500 postings), each one sentence.
+# held four at most on 2026-12-22, over 500 postings), each one sentence, with a few short choices.
 MAX_APPLICATION_QUESTIONS = 10
 MAX_APPLICATION_QUESTION_CHARS = 500
+MAX_APPLICATION_CHOICES = 10
+MAX_APPLICATION_CHOICE_CHARS = 200
 
 
 class ApplicationQuestion(BaseModel):
@@ -66,9 +68,8 @@ class ApplicationQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=MAX_APPLICATION_QUESTION_CHARS)
-    # The answers offered ("Yes", "No"); empty for a question answered in free text.
-    choices: list[str] = Field(default_factory=list)
-    required: bool = False
+    # The answers offered, one to pick ("Yes", "No"); empty for a question answered in free text.
+    choices: list[str] = Field(default_factory=list, max_length=MAX_APPLICATION_CHOICES)
 
 
 class SourceFacts(BaseModel):
@@ -122,8 +123,9 @@ class SourceFacts(BaseModel):
     @field_validator("apply_url")
     @classmethod
     def _web_address(cls, value: str | None) -> str | None:
-        # An address of the site's answer, untrusted: only a web address is kept.
-        return value if value and value.startswith(("https://", "http://")) else None
+        # An address of the site's answer, untrusted: only an `https` one is kept, the one kind
+        # the interface links.
+        return value if value and value[:8].lower() == "https://" else None
 
     @field_validator("country", mode="before")
     @classmethod

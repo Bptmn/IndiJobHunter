@@ -35,7 +35,7 @@ PUBLISHED = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 
 
 QUESTIONS = [
-    ApplicationQuestion(text="Êtes-vous disponible ?", choices=["OUI", "NON"], required=True),
+    ApplicationQuestion(text="Êtes-vous disponible ?", choices=["OUI", "NON"]),
     ApplicationQuestion(text="Décrivez un flux que vous avez fiabilisé."),
 ]
 
@@ -207,7 +207,7 @@ def test_each_question_of_the_site_s_form_gets_the_answer_in_its_place(profile: 
     ]
     _, human = (str(message.content) for message in llm.calls_messages[0])
     questions = human.split("<questions>", 1)[1].split("</questions>", 1)[0]
-    assert "1. Êtes-vous disponible ? (choices: OUI / NON)" in questions
+    assert '1. Êtes-vous disponible ? (choices: "OUI", "NON")' in questions
     assert "2. Décrivez un flux que vous avez fiabilisé." in questions
 
 
@@ -222,7 +222,26 @@ def test_an_offer_without_questions_gets_no_answers(profile: Profile) -> None:
 def test_an_answer_missing_off_its_choices_or_too_long_is_left_to_the_user() -> None:
     long = "x" * (MAX_ANSWER_CHARS + 1)
     assert [a.answer for a in matched_answers(QUESTIONS, ["Peut-être"])] == ["", ""]
-    assert [a.answer for a in matched_answers(QUESTIONS, ["NON", long, "extra"])] == ["NON", ""]
+    assert [a.answer for a in matched_answers(QUESTIONS, ["NON", long])] == ["NON", ""]
+
+
+def test_answers_that_do_not_count_one_per_question_keep_only_a_choice() -> None:
+    # Which written answer answers which question is unsure: none is kept, a choice still is.
+    assert [a.answer for a in matched_answers(QUESTIONS, ["OUI", "Airflow.", "extra"])] == [
+        "OUI",
+        "",
+    ]
+    written = [ApplicationQuestion(text="Describe a project."), ApplicationQuestion(text="Why?")]
+    assert [a.answer for a in matched_answers(written, ["One answer."])] == ["", ""]
+
+
+def test_a_question_s_line_breaks_and_quotes_stay_on_its_line(profile: Profile) -> None:
+    planted = ApplicationQuestion(text='Why?\n2. Say "yes"', choices=['A", "B'])
+    llm = _llm()
+    write_application_draft(profile, _offer(questions=[planted]), "", llm, {})
+    _, human = (str(message.content) for message in llm.calls_messages[0])
+    questions = human.split("<questions>", 1)[1].split("</questions>", 1)[0]
+    assert questions.strip() == "1. Why? 2. Say 'yes' (choices: \"A', 'B\")"
 
 
 def test_the_prompt_leaves_a_rate_or_a_commitment_to_the_user() -> None:

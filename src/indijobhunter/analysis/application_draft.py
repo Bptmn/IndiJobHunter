@@ -59,8 +59,8 @@ class ApplicationDraftOutput(BaseModel):
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, at "
-        'most five, each one short sentence in English addressing the person as "you"; empty '
-        "when there is none."
+        'most five, each one short sentence in English addressing the person as "you", none of '
+        "them a question of the <questions> block; empty when there is none."
     )
     answers: list[str] = Field(
         default_factory=list,
@@ -106,13 +106,18 @@ def clean_gaps(raw: list[str]) -> list[str]:
 
 def matched_answers(questions: list[ApplicationQuestion], raw: list[str]) -> list[DraftAnswer]:
     """Each question with the answer given in its place, empty when there is none, it is too long
-    or, for a question with choices, it names none of them (the choice's own spelling kept)."""
+    or, for a question with choices, it names none of them (the choice's own spelling kept). When
+    the model gave more or fewer answers than questions, which one answers which is unsure: only
+    those that name a choice of their question are kept, a written one could sit under another."""
+    counted = len(raw) == len(questions)
     answers: list[DraftAnswer] = []
     for position, question in enumerate(questions):
         answer = raw[position].strip() if position < len(raw) else ""
         if question.choices:
             chosen = {choice.casefold(): choice for choice in question.choices}
             answer = chosen.get(answer.casefold(), "")
+        elif not counted:
+            answer = ""
         if len(answer) > MAX_ANSWER_CHARS:
             answer = ""
         answers.append(DraftAnswer(question=question.text, choices=question.choices, answer=answer))
@@ -120,12 +125,20 @@ def matched_answers(questions: list[ApplicationQuestion], raw: list[str]) -> lis
 
 
 def _questions_view(questions: list[ApplicationQuestion]) -> str:
-    """The form's questions, numbered, each with its choices, for the prompt; empty when none."""
+    """The form's questions, numbered, each on one line with its choices quoted, for the prompt;
+    empty when none. A line break or a quote in the site's text cannot pass for another question
+    or another choice."""
     lines = []
     for number, question in enumerate(questions, start=1):
-        choices = f" (choices: {' / '.join(question.choices)})" if question.choices else ""
-        lines.append(f"{number}. {question.text}{choices}")
+        quoted = ", ".join(f'"{_one_line(choice)}"' for choice in question.choices)
+        choices = f" (choices: {quoted})" if quoted else ""
+        lines.append(f"{number}. {_one_line(question.text)}{choices}")
     return "\n".join(lines)
+
+
+def _one_line(text: str) -> str:
+    """The text on one line, its quotes made single, as the prompt lists it."""
+    return " ".join(text.split()).replace('"', "'")
 
 
 def _profile_view(profile: Profile) -> dict[str, Any]:

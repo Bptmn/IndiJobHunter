@@ -2201,12 +2201,8 @@
               "type": "string"
             },
             "type": "array",
+            "maxItems": 10,
             "title": "Choices"
-          },
-          "required": {
-            "type": "boolean",
-            "title": "Required",
-            "default": false
           }
         },
         "additionalProperties": false,

@@ -24,6 +24,8 @@ from pydantic import Field
 
 from indijobhunter.domain.items import (
     DAYS_PER_MONTH,
+    MAX_APPLICATION_CHOICE_CHARS,
+    MAX_APPLICATION_CHOICES,
     MAX_APPLICATION_QUESTION_CHARS,
     MAX_APPLICATION_QUESTIONS,
     ApplicationQuestion,
@@ -268,7 +270,9 @@ class FreeWorkSource(BaseSource):
 
 def _application_questions(form: Any) -> list[ApplicationQuestion]:
     """The questions of a posting's application form, in the site's order, with the labels of
-    the choices it offers (none for a free-text question); empty when it has no form."""
+    the choices it offers to pick one of (`single_choice`); empty when it has no form. A
+    `multiple_choice` question keeps no choices, so it is answered in words, which name those that
+    apply: the draft's answer to a question with choices is one of them."""
     if not isinstance(form, dict):
         return []
     entries = [q for q in form.get("questions") or [] if isinstance(q, dict)]
@@ -278,15 +282,18 @@ def _application_questions(form: Any) -> list[ApplicationQuestion]:
         text = clean_text(entry.get("title"))
         if not text:
             continue
+        offered = entry.get("choices") if entry.get("type") != "multiple_choice" else None
         choices = sorted(
-            (c for c in entry.get("choices") or [] if isinstance(c, dict)),
+            (c for c in offered or [] if isinstance(c, dict)),
             key=lambda c: json_number(c.get("position")) or 0.0,
         )
+        labels = [label for c in choices if (label := clean_text(c.get("label")))]
         questions.append(
             ApplicationQuestion(
                 text=text[:MAX_APPLICATION_QUESTION_CHARS],
-                choices=[label for c in choices if (label := clean_text(c.get("label")))],
-                required=entry.get("required") is True,
+                choices=[label[:MAX_APPLICATION_CHOICE_CHARS] for label in labels][
+                    :MAX_APPLICATION_CHOICES
+                ],
             )
         )
     return questions[:MAX_APPLICATION_QUESTIONS]

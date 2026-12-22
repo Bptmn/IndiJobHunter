@@ -14,7 +14,7 @@ Rules:
 
 Answer with:
 - `draft`: the message, ready to read, in the language given in the user message.
-- `gaps`: what the offer asks for, or a question it asks the candidates, that neither the profile nor the note states, so the person adds it themselves if it is true; at most five, each one short sentence in English addressing the person as "you" ("The offer asks for experience with X, which your profile does not state"). Empty when there is none.
+- `gaps`: what the offer asks for, or a question its text asks the candidates, that neither the profile nor the note states, so the person adds it themselves if it is true, but never a question of the <questions> block, which `answers` covers; at most five, each one short sentence in English addressing the person as "you" ("The offer asks for experience with X, which your profile does not state"). Empty when there is none.
 - `answers`: one answer per question of the <questions> block, in its order, as the person would type it into the site's form, in the language of the draft. For a question with choices, exactly one of the choices, written as given; for a question without, two to four plain sentences in the first person, with no Markdown. Answer only from what the profile and the note state, by the rules above: an empty string where they do not settle it, and always for a question about a rate, a price, a salary, an availability date or a commitment, which the person answers themselves. Empty when the block holds no question.
 
 <profile>

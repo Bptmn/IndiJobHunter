@@ -284,14 +284,11 @@ _FW_20481_QUESTIONS = [
     ApplicationQuestion(
         text="Avez-vous déjà mis en production un assistant RAG ?",
         choices=["Oui", "Non"],
-        required=True,
     ),
     ApplicationQuestion(
         text="Décrivez un projet RAG que vous avez mené.",
     ),
-    ApplicationQuestion(
-        text="Êtes-vous d'accord avec le TJM proposé ?", choices=["Oui", "Non"], required=True
-    ),
+    ApplicationQuestion(text="Êtes-vous d'accord avec le TJM proposé ?", choices=["Oui", "Non"]),
 ]
 
 # The offers of each run, oldest run first. French offers on the French boards, English ones on

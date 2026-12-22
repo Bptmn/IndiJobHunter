@@ -208,7 +208,7 @@ describe("the application draft", () => {
       { question: "Describe an agent you built.", choices: [], answer: "A triage agent." },
       { question: "Do you agree with the rate?", choices: ["Yes", "No"], answer: "" },
     ];
-    const questions = answers.map(({ question, choices }) => ({ text: question, choices, required: true }));
+    const questions = answers.map(({ question, choices }) => ({ text: question, choices }));
     const candidate = { ...detail.offer.candidate, facts: { application_questions: questions } };
     renderDetail({ ...detail, offer: { ...detail.offer, candidate }, application_draft: { ...written, answers } });
     await openWindow(text.open);

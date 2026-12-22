@@ -148,6 +148,13 @@ export function ApplicationDraft({
 function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: ApplyLink | null; applied: boolean; onApplied: () => void; marking: boolean; failed: boolean }) {
   const text = messages.offers.draft;
   const demoLink = useDemoLinkHandlers();
+  // The detail's status saves share one state: the bar shows it once its own button was pressed,
+  // never a failure of another save (a status chosen earlier, the archive).
+  const [pressed, setPressed] = useState(false);
+  const mark = () => {
+    setPressed(true);
+    onApplied();
+  };
   return (
     <div role="group" aria-label={text.applying} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border bg-brand-soft px-5 py-3 md:px-8">
       <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground")}>
@@ -167,12 +174,12 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
         </a>
       )}
       {!applied && (
-        <Button disabled={marking} onClick={onApplied}>
+        <Button disabled={marking} onClick={mark}>
           <Send aria-hidden />
-          {marking ? text.markingApplied : text.markApplied}
+          {pressed && marking ? text.markingApplied : text.markApplied}
         </Button>
       )}
-      {failed && (
+      {pressed && failed && !marking && (
         <p role="alert" className="w-full text-sm font-semibold text-destructive">
           {text.markAppliedFailed}
         </p>

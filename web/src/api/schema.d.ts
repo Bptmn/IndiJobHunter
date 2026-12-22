@@ -768,11 +768,6 @@ export interface components {
             text: string;
             /** Choices */
             choices?: string[];
-            /**
-             * Required
-             * @default false
-             */
-            required: boolean;
         };
         /**
          * ArchiveUpdate
