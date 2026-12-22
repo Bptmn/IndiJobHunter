@@ -281,8 +281,9 @@ def write_draft(
     services: Services,
 ) -> ApplicationDraft:
     """Ask the AI for the draft of an application to the offer, from the profile against the
-    offer's text, following the user's note (one call), and keep it with the offer in place of the
-    one it had. The note is kept nowhere."""
+    offer's text, following the user's note, with an answer to each question of the site's
+    application form (one call), and keep it with the offer in place of the one it had. The note
+    is kept nowhere."""
     settings = parameters.load_settings()
     detail = inbox.read_offer(
         offer_id,
@@ -301,7 +302,7 @@ def write_draft(
         raise HTTPException(
             502, f"no usable draft was written (cost ${written.cost.cost_usd or 0.0:.4f})"
         )
-    saved = inbox.save_application_draft(offer_id, written.text, written.gaps)
+    saved = inbox.save_application_draft(offer_id, written.text, written.gaps, written.answers)
     if saved is None:  # the offer was deleted while the AI wrote
         raise HTTPException(404, f"no offer {offer_id}")
     return saved
@@ -315,8 +316,8 @@ def write_draft(
 def change_draft(
     offer_id: str, body: ApplicationDraftChange, inbox: InboxStore
 ) -> ApplicationDraft | None:
-    """Keep the draft as the user changed it, or wrote it without the AI, its gaps as they were;
-    a blank text forgets the draft and answers null."""
+    """Keep the draft as the user changed it, or wrote it without the AI, its gaps and answers as
+    they were; a blank text forgets the draft and answers null."""
     text = body.text.strip()
     if not text:
         if not inbox.delete_application_draft(offer_id):

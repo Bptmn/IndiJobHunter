@@ -29,7 +29,12 @@ const detail = {
 };
 // As the AI writes it: a line break as a single newline, and characters the editor writes back
 // escaped (`&`, `_`), which no change of the user's makes.
-const written = { text: "Hello,\n\nI built **a triage agent** for R&D, in snake_case.\n\nBest regards,\nSam", gaps: ["The offer asks for Airflow, which your profile does not state."], updated_at: published };
+const written = {
+  text: "Hello,\n\nI built **a triage agent** for R&D, in snake_case.\n\nBest regards,\nSam",
+  gaps: ["The offer asks for Airflow, which your profile does not state."],
+  answers: [],
+  updated_at: published,
+};
 
 // Each draft written or saved is a new one, as the API dates it.
 let drafts = 0;
@@ -56,6 +61,11 @@ function renderDetail(
     if (path === "/offers/offer-1/application-draft" && request.method === "PUT") {
       const { text: kept } = await request.json();
       return keep(kept.trim() ? newDraft(kept.trim()) : null);
+    }
+    if (path === "/offers/offer-1/tracking" && request.method === "PUT") {
+      const tracking = { ...(await request.json()), updated_at: published, archived_at: null };
+      stored = { ...stored, tracking };
+      return json(tracking);
     }
     if (path === "/me") return json({ version: "0.0.0", demo: false });
     return json([]);
@@ -188,5 +198,46 @@ describe("the application draft", () => {
     fireEvent.click(await screen.findByRole("button", { name: text.write }));
     expect(explain).toHaveBeenCalledWith("applicationDraft");
     expect(sent("POST")).toHaveLength(0);
+  });
+
+  it("shows the answers to the site's questions, each copied on its own, and leaves the others to the user", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const answers = [
+      { question: "Available within a month?", choices: ["Yes", "No"], answer: "Yes" },
+      { question: "Describe an agent you built.", choices: [], answer: "A triage agent." },
+      { question: "Do you agree with the rate?", choices: ["Yes", "No"], answer: "" },
+    ];
+    const questions = answers.map(({ question, choices }) => ({ text: question, choices }));
+    const candidate = { ...detail.offer.candidate, facts: { application_questions: questions } };
+    renderDetail({ ...detail, offer: { ...detail.offer, candidate }, application_draft: { ...written, answers } });
+    await openWindow(text.open);
+
+    expect(screen.getByText(text.readsQuestions(3))).toBeTruthy();
+    const section = await screen.findByRole("region", { name: text.answers });
+    expect(within(section).getByText("1. Available within a month?")).toBeTruthy();
+    expect(within(section).getByText("Yes")).toBeTruthy();
+    expect(within(section).getByText(text.yoursToAnswer)).toBeTruthy();
+    // A written answer is copied for the site's form; a choice is ticked there, and one left to the user has none.
+    fireEvent.click(within(section).getByRole("button", { name: text.copyAnswer(2) }));
+    expect(writeText).toHaveBeenCalledWith("A triage agent.");
+    for (const n of [1, 3]) expect(within(section).queryByRole("button", { name: text.copyAnswer(n) })).toBeNull();
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("links where to apply, and marks the offer applied with its note kept", async () => {
+    const candidate = { ...detail.offer.candidate, facts: { apply_url: "https://careers.example.com/jobs/1" } };
+    const tracking = { ...detail.tracking, status: "interested", note: "Call on Monday" };
+    renderDetail({ ...detail, offer: { ...detail.offer, candidate }, tracking });
+    await openWindow();
+
+    const bar = screen.getByRole("group", { name: text.applying });
+    const link = within(bar).getByRole("link", { name: messages.offers.applyOn("careers.example.com") });
+    expect(link.getAttribute("href")).toBe("https://careers.example.com/jobs/1");
+    fireEvent.click(within(bar).getByRole("button", { name: text.markApplied }));
+    await waitFor(() => expect(within(bar).getByText(text.applied)).toBeTruthy());
+    const put = sentRequests.find((request) => request.method === "PUT" && new URL(request.url).pathname.endsWith("/tracking"));
+    expect(await put?.clone().json()).toEqual({ status: "applied", reason: null, note: "Call on Monday" });
+    expect(within(bar).queryByRole("button", { name: text.markApplied })).toBeNull();
   });
 });

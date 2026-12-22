@@ -30,7 +30,7 @@
     "skills": [{"name": {"en": "Teamwork", "fr": "Travail d'équipe"}, "reference": "s-1"}],
     "offices": [{"city": "Lyon", "country_code": "FR"}],
     "organization": {"name": "Atelier Fictif", "slug": "atelier-fictif"},
-    "apply_url": null,
+    "apply_url": "https://careers.example.com/jobs/ingenieur-ia",
     "archived_at": null,
     "ats": "wkit",
     "has_applied": false,

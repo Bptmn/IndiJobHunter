@@ -219,6 +219,7 @@ def test_the_detail_completes_the_offer():
     }
     assert completed.facts.remote_policy is RemotePolicy.FULL_REMOTE  # kept from the listing
     assert completed.facts.duration is MissionDuration.LONG  # 6 months at least
+    assert completed.facts.apply_url == "https://careers.example.com/jobs/ingenieur-ia"
 
 
 @pytest.mark.parametrize(

@@ -58,7 +58,14 @@ def test_the_demo_fills_the_inbox_and_history_on_the_current_schema(database_url
         if (detail := inbox.read_offer(offer.offer_id, archive_after_days=30, time_zone="UTC"))
         and detail.application_draft is not None
     ]
-    assert [d.offer.candidate.native_id for d in with_draft] == [d.native_id for d in DEMO_DRAFTS]
+    assert sorted(d.offer.candidate.native_id for d in with_draft) == sorted(
+        d.native_id for d in DEMO_DRAFTS
+    )
+    # A draft answers the questions of its offer's site, one by one.
+    for detail in with_draft:
+        questions = detail.offer.candidate.facts.application_questions
+        assert detail.application_draft is not None
+        assert [a.question for a in detail.application_draft.answers] == [q.text for q in questions]
     # Every source knows where it would start again: the inbox offers no first run.
     assert read_stored_offers(database_url, archive_after_days=30).first_run is False
 

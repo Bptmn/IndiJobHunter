@@ -17,7 +17,7 @@ from psycopg.rows import class_row, dict_row
 from psycopg.types.json import Jsonb
 from pydantic import AwareDatetime, BaseModel, Field, PrivateAttr, StringConstraints
 
-from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
+from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS, DraftAnswer
 from indijobhunter.analysis.cv_tailoring import CvContent
 from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
 from indijobhunter.domain.money import monthly_pay_per_day
@@ -75,7 +75,7 @@ _TRACKING_SQL = """
 # The draft of an application, each column named after the `ApplicationDraft` field it fills.
 _DRAFT_SQL = """
   application_draft as text, application_draft_gaps as gaps,
-  application_draft_updated_at as updated_at
+  application_draft_answers as answers, application_draft_updated_at as updated_at
 """
 # The CV tailored to an offer, each column named after the `TailoredCv` field it fills.
 _CV_SQL = "tailored_cv as content, tailored_cv_updated_at as updated_at"
@@ -539,6 +539,11 @@ class ApplicationDraft(BaseModel):
         description="What the offer asks that the profile did not state, as listed when the "
         "draft was written, for the user to add if it is true; empty for a draft written by hand."
     )
+    answers: list[DraftAnswer] = Field(
+        description="Each question of the site's application form, as the draft was written, "
+        "with its answer, empty where the user answers it themselves; empty for an offer whose "
+        "site asks none, and for a draft written by hand."
+    )
     updated_at: AwareDatetime
 
 
@@ -688,7 +693,8 @@ class PostgresInbox:
                 f"""
                 select o.offer, {_FOUND_AT_SQL} as found_at, {_TRACKING_SQL},
                   {_IS_NEW_SQL} as is_new, application_draft, application_draft_gaps,
-                  application_draft_updated_at, tailored_cv, tailored_cv_updated_at
+                  application_draft_answers, application_draft_updated_at, tailored_cv,
+                  tailored_cv_updated_at
                 from app.offers o
                 join app.runs r on r.run_id = o.first_run_id
                 where o.offer_id = %(offer)s
@@ -712,6 +718,7 @@ class PostgresInbox:
             draft = ApplicationDraft(
                 text=row["application_draft"],
                 gaps=row["application_draft_gaps"],
+                answers=row["application_draft_answers"],
                 updated_at=row["application_draft_updated_at"],
             )
         cv = None
@@ -726,7 +733,7 @@ class PostgresInbox:
         )
 
     def save_application_draft(
-        self, offer_id: str, text: str, gaps: list[str]
+        self, offer_id: str, text: str, gaps: list[str], answers: list[DraftAnswer]
     ) -> ApplicationDraft | None:
         """Keep the draft the AI wrote for the offer, in place of the one it had; None when there
         is no such offer."""
@@ -735,23 +742,29 @@ class PostgresInbox:
             f"""
             update app.offers
             set application_draft = %(text)s, application_draft_gaps = %(gaps)s,
-              application_draft_updated_at = now()
+              application_draft_answers = %(answers)s, application_draft_updated_at = now()
             where offer_id = %(offer)s
             returning {_DRAFT_SQL}
             """,
-            {"offer": offer_id, "text": text, "gaps": Jsonb(gaps)},
+            {
+                "offer": offer_id,
+                "text": text,
+                "gaps": Jsonb(gaps),
+                "answers": Jsonb([answer.model_dump(mode="json") for answer in answers]),
+            },
         )
         return saved[0] if saved else None
 
     def change_application_draft(self, offer_id: str, text: str) -> ApplicationDraft | None:
-        """Keep the draft's text as the user changed it, its gaps as they were (none for a draft
-        the user wrote without the AI); None when there is no such offer."""
+        """Keep the draft's text as the user changed it, its gaps and answers as they were (none
+        for a draft the user wrote without the AI); None when there is no such offer."""
         saved = self._models(
             ApplicationDraft,
             f"""
             update app.offers
             set application_draft = %(text)s,
               application_draft_gaps = coalesce(application_draft_gaps, '[]'::jsonb),
+              application_draft_answers = coalesce(application_draft_answers, '[]'::jsonb),
               application_draft_updated_at = now()
             where offer_id = %(offer)s
             returning {_DRAFT_SQL}
@@ -761,13 +774,14 @@ class PostgresInbox:
         return saved[0] if saved else None
 
     def delete_application_draft(self, offer_id: str) -> bool:
-        """Forget the offer's draft, its gaps with it; False when there is no such offer."""
+        """Forget the offer's draft, its gaps and answers with it; False when there is no such
+        offer."""
         return bool(
             self._rows(
                 """
                 update app.offers
                 set application_draft = null, application_draft_gaps = null,
-                  application_draft_updated_at = null
+                  application_draft_answers = null, application_draft_updated_at = null
                 where offer_id = %(offer)s
                 returning 1
                 """,

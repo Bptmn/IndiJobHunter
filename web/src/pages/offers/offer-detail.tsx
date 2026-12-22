@@ -5,14 +5,14 @@
  * offer the user applied to is archived from here, or put back with the applications. The note
  * saves with its button, like every free text. The offer's text comes from third parties: its
  * Markdown is shown without raw HTML or links (`OfferText`), and only its sources' `https`
- * addresses are links.
+ * addresses are links, with where to apply when the site links another address for it.
  *
  * On a phone the banner is shorter, the title beside a smaller score, the sources' logos and the
  * status on the line under it; the status changes from a triage bar fixed at the bottom of the
  * screen, and the reasons to dismiss open in a sheet over the offer.
  */
 import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Building2, ChevronDown, CircleHelp, CircleX, Clock, Coins, Globe, Hourglass, Laptop, MapPin, Pencil, Sunrise } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
 import { ApplicationDraft } from "@/pages/offers/application-draft";
@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { messages } from "@/messages";
-import { useExplainIfDemo } from "@/lib/demo-unavailable";
+import { useDemoLinkHandlers } from "@/lib/demo-unavailable";
 import { formatCriterion, formatDay, formatDuration, formatEffort, formatPay, formatTimeZone, formatUnconfirmed, formatWorkMode } from "@/lib/format";
 import { safeHref, siteLinks, siteName } from "@/lib/offer-links";
 import { useOffer, useSaveArchived, useSaveNote, useSaveTracking, useUser } from "@/lib/queries";
@@ -92,6 +92,11 @@ export function OfferDetail({
   const timeZone = formatTimeZone(extracted?.time_zone);
   const duration = formatDuration(summary);
   const effort = formatEffort(offer.effort, summary.budget_max, summary.budget_currency);
+  const links = siteLinks(offer.sources, offer.urls_by_source ?? {});
+  // Where the user applies: the address the site links for it (an employer's careers site), else
+  // the offer's own page on its first site.
+  const applyHref = safeHref(facts.apply_url ?? undefined);
+  const apply = applyHref ? { href: applyHref, host: siteName(applyHref) } : (links[0] ?? null);
 
   const choosingReason = choosingReasonFor?.offerId === offerId;
   // The detail stays mounted from one offer to the next: a failure is this offer's only.
@@ -245,7 +250,19 @@ export function OfferDetail({
         <OfferText>{offer.candidate.text}</OfferText>
 
         <div className="flex flex-wrap gap-2">
-          {siteLinks(offer.sources, offer.urls_by_source ?? {}).map((link) => (
+          {applyHref && apply && (
+            <a
+              href={apply.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              {...demoLink}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] border-muted px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
+            >
+              {text.applyOn(apply.host)}
+              <ArrowUpRight aria-hidden className="size-4" />
+            </a>
+          )}
+          {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -299,7 +316,19 @@ export function OfferDetail({
           </div>
         </details>
 
-        <ApplicationDraft key={`draft-${offerId}`} offerId={offerId} offerTitle={offer.title} draft={detail.data.application_draft ?? null} cv={detail.data.tailored_cv ?? null} />
+        <ApplicationDraft
+          key={`draft-${offerId}`}
+          offerId={offerId}
+          offerTitle={offer.title}
+          draft={detail.data.application_draft ?? null}
+          cv={detail.data.tailored_cv ?? null}
+          questions={facts.application_questions?.length ?? 0}
+          apply={apply}
+          applied={tracking.status === "applied"}
+          onApplied={() => save("applied")}
+          marking={saveTracking.isPending}
+          markFailed={saveFailed}
+        />
 
         {/* While a reason is asked, the note is next to the reasons. */}
         {!choosingReason && (
@@ -359,20 +388,6 @@ function OfferSourceLogos({ sources, urls, size }: { sources: string[]; urls?: R
       </a>
     );
   });
-}
-
-/**
- * A demo's offers are invented, so a link to an offer's site explains it leads nowhere instead of
- * opening, whether clicked or middle-clicked into a new tab; on an install of one's own, it opens.
- */
-function useDemoLinkHandlers() {
-  const explainIfDemo = useExplainIfDemo();
-  const explainInstead = (event: MouseEvent<HTMLAnchorElement>) => {
-    // A right click opens the browser's menu, left as it is.
-    if (event.button > 1) return;
-    if (explainIfDemo("offerLink")) event.preventDefault();
-  };
-  return { onClick: explainInstead, onAuxClick: explainInstead };
 }
 
 /** The note and the reasons to dismiss: a reason, or "No reason", dismisses the offer with the note. */

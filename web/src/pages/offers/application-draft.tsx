@@ -7,12 +7,15 @@
  * the site. The CV tab has the same left side and the CV on its right (`tailored-cv.tsx`). The AI
  * writes each on the user's request only, from their profile against the offer's text, and the
  * API keeps it with the offer, the draft as Markdown. A new one replaces the one kept, so the window
- * asks first. What the offer asks that the profile does not state shows under the draft, for the
- * user to add if it is true.
+ * asks first. Under the draft, the draft's answers to the questions of the site's form, each copied
+ * on its own (one the profile does not settle is left to the user), then what the offer asks that
+ * the profile does not state, for the user to add if it is true. Over both tabs, where to apply
+ * (the address the site links for it, else the offer's page) and "I applied", which marks the offer
+ * applied: the user sends the application themselves, the app never does.
  *
  * On a phone the window takes the whole screen and its two parts stack, the note first.
  */
-import { Check, CircleHelp, Copy, FileText, FileUser, Sparkles, Star, UserRound } from "lucide-react";
+import { ArrowUpRight, Check, CircleHelp, Copy, FileText, FileUser, ListChecks, Send, Sparkles, Star, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
@@ -21,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { messages } from "@/messages";
 import { MAX_DRAFT_CHARS, MAX_DRAFT_NOTE_CHARS } from "@/lib/caps";
-import { useExplainIfDemo } from "@/lib/demo-unavailable";
+import { useDemoLinkHandlers, useExplainIfDemo } from "@/lib/demo-unavailable";
 import { errorText } from "@/lib/error-text";
 import { editorMarkdown, plainText, useDraftEditor } from "@/lib/draft-markdown";
 import { useApplicationDraftWriting, useSaveApplicationDraft, useWriteApplicationDraft } from "@/lib/queries";
@@ -38,8 +41,34 @@ type Edited = { markdown: string; of: string };
 /** The CV as the user changed it, and the CV kept it changed. */
 type EditedCv = { content: CvContent; of: string };
 type Tab = "message" | "cv";
+/** Where the user applies: an address and its site's name. */
+type ApplyLink = { href: string; host: string };
 
-export function ApplicationDraft({ offerId, offerTitle, draft, cv }: { offerId: string; offerTitle: string; draft: Draft | null; cv: TailoredCv | null }) {
+export function ApplicationDraft({
+  offerId,
+  offerTitle,
+  draft,
+  cv,
+  questions,
+  apply,
+  applied,
+  onApplied,
+  marking,
+  markFailed,
+}: {
+  offerId: string;
+  offerTitle: string;
+  draft: Draft | null;
+  cv: TailoredCv | null;
+  /** How many questions the site's form asks, which the draft answers. */
+  questions: number;
+  apply: ApplyLink | null;
+  applied: boolean;
+  /** Marks the offer applied, as its status's control does (the inbox then moves on). */
+  onApplied: () => void;
+  marking: boolean;
+  markFailed: boolean;
+}) {
   const text = messages.offers.draft;
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("message");
@@ -88,12 +117,14 @@ export function ApplicationDraft({ offerId, offerTitle, draft, cv }: { offerId: 
               </div>
               <Tabs tab={tab} onChange={setTab} />
             </div>
+            <ApplyBar apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
             {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
                 the CV and a writing under way outlive a switch of tab while the window is open. */}
             <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex min-h-0 flex-1 flex-col">
               <DraftWindow
                 offerId={offerId}
                 draft={draft}
+                questions={questions}
                 edited={draft && edited?.of === draft.updated_at ? edited.markdown : null}
                 onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
               />
@@ -110,6 +141,50 @@ export function ApplicationDraft({ offerId, offerTitle, draft, cv }: { offerId: 
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+/** Where to apply, and the button that marks the offer applied once the user sent it. */
+function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: ApplyLink | null; applied: boolean; onApplied: () => void; marking: boolean; failed: boolean }) {
+  const text = messages.offers.draft;
+  const demoLink = useDemoLinkHandlers();
+  // The detail's status saves share one state: the bar shows it once its own button was pressed,
+  // never a failure of another save (a status chosen earlier, the archive).
+  const [pressed, setPressed] = useState(false);
+  const mark = () => {
+    setPressed(true);
+    onApplied();
+  };
+  return (
+    <div role="group" aria-label={text.applying} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border bg-brand-soft px-5 py-3 md:px-8">
+      <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground")}>
+        {applied && <Send aria-hidden className="size-4 shrink-0 text-brand" />}
+        {applied ? text.applied : text.applyHint}
+      </p>
+      {apply && (
+        <a
+          href={apply.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          {...demoLink}
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] border-muted bg-card px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
+        >
+          {messages.offers.applyOn(apply.host)}
+          <ArrowUpRight aria-hidden className="size-4" />
+        </a>
+      )}
+      {!applied && (
+        <Button disabled={marking} onClick={mark}>
+          <Send aria-hidden />
+          {pressed && marking ? text.markingApplied : text.markApplied}
+        </Button>
+      )}
+      {pressed && failed && !marking && (
+        <p role="alert" className="w-full text-sm font-semibold text-destructive">
+          {text.markAppliedFailed}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -146,11 +221,13 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
 function DraftWindow({
   offerId,
   draft,
+  questions,
   edited,
   onEdited,
 }: {
   offerId: string;
   draft: Draft | null;
+  questions: number;
   edited: string | null;
   onEdited: (markdown: string | null) => void;
 }) {
@@ -191,6 +268,7 @@ function DraftWindow({
             <Read icon={<UserRound aria-hidden className="size-4" />}>{text.readsProfile}</Read>
             <Read icon={<FileText aria-hidden className="size-4" />}>{text.readsOffer}</Read>
             <Read icon={<Star aria-hidden className="size-4" />}>{text.readsScore}</Read>
+            {questions > 0 && <Read icon={<ListChecks aria-hidden className="size-4" />}>{text.readsQuestions(questions)}</Read>}
           </ul>
         </Step>
         <Step number={2} title={text.note} labelFor="draft-note">
@@ -348,6 +426,7 @@ function DraftPanel({
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 md:px-8">
         <DraftContent editor={editor} className={cn("flex-1", writing && "opacity-60")} />
+        {draft.answers.length > 0 && <DraftAnswers answers={draft.answers} copyable={clipboard !== undefined} />}
         {draft.gaps.length > 0 && (
           <div className="flex flex-col gap-1.5 rounded-3xl bg-brand-soft p-4 text-sm">
             <p className="flex gap-2 font-medium">
@@ -377,5 +456,59 @@ function DraftPanel({
         </Button>
       </div>
     </>
+  );
+}
+
+/** The draft's answer to each question of the site's form, in its order, a written one copied on its
+ * own; a question the profile does not settle says it is the user's to answer. */
+function DraftAnswers({ answers, copyable }: { answers: Draft["answers"]; copyable: boolean }) {
+  const text = messages.offers.draft;
+  return (
+    <section aria-labelledby="draft-answers" className="flex flex-col gap-3 rounded-3xl border border-border p-4 text-sm">
+      <div className="flex flex-col gap-0.5">
+        <h4 id="draft-answers" className="flex gap-2 font-semibold">
+          <ListChecks aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
+          {text.answers}
+        </h4>
+        <p className="text-muted-foreground">{text.answersHint}</p>
+      </div>
+      <ol className="flex flex-col gap-3">
+        {answers.map((answer, index) => (
+          <li key={index} className="flex flex-col gap-1.5 border-t border-border pt-3">
+            <p className="font-medium">
+              {index + 1}. {answer.question}
+            </p>
+            {answer.choices && answer.choices.length > 0 && <p className="text-muted-foreground">{text.choices(answer.choices)}</p>}
+            {answer.answer ? (
+              <div className="flex items-start gap-2">
+                <p className="flex-1 rounded-2xl bg-muted px-3 py-2 whitespace-pre-line">{answer.answer}</p>
+                {/* A choice is ticked on the site's form; a written answer is pasted there. */}
+                {copyable && !answer.choices?.length && <CopyAnswer answer={answer.answer} label={text.copyAnswer(index + 1)} />}
+              </div>
+            ) : (
+              <p className="flex gap-2 text-muted-foreground">
+                <CircleHelp aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
+                {text.yoursToAnswer}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Copies one answer as plain text, for a field of the site's form. */
+function CopyAnswer({ answer, label }: { answer: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    navigator.clipboard.writeText(answer).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  return (
+    <Button variant="outline" size="icon" aria-label={label} title={label} onClick={copy}>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+    </Button>
   );
 }

@@ -12,7 +12,9 @@ with no date order nor date filter, so each search is read to its last page, up 
 A listed job states its contract, its remote policy (`fulltime` is fully remote), its office,
 its publication time and, when set, its pay (per day, in euros, a daily rate). Its text comes from
 the detail endpoint, `GET /api/v3/organizations/<company slug>/jobs/<job slug>`, read only for
-the offers that passed the relevance filter: the item's `native_id` is that path. Collective.work
+the offers that passed the relevance filter: the item's `native_id` is that path. The detail also
+gives `apply_url` for a job applied to on another site (the employer's careers site or its own
+ATS), null for one applied to on Welcome to the Jungle. Collective.work
 copies its jobs at `/jobs/<reference>`; this source gives `/fr/jobs/<reference>`, and both
 addresses share one key, so the deduplication merges the copies with the job read here.
 """
@@ -140,7 +142,8 @@ class WelcomeToTheJungleSource(BaseSource):
         return FetchResult(items=list(merged.values()), new_cursor=newest)
 
     def fetch_offer_details(self, offer: OfferCandidate) -> OfferCandidate:
-        """Complete `offer` with its detail: description, profile wanted, company, skills."""
+        """Complete `offer` with its detail: description, profile wanted, company, skills, and
+        where one applies."""
         if offer.has_full_details:
             return offer
         company, _, job_slug = offer.native_id.partition("/")
@@ -275,14 +278,19 @@ def _offer_completed_from_detail(offer: OfferCandidate, job: dict[str, Any]) -> 
         },
     }
     language = job.get("language")
-    facts = offer.facts.model_copy(
-        update={
+    # Validated, unlike a copy, so the address's own check applies (`SourceFacts.apply_url`).
+    facts = SourceFacts.model_validate(
+        offer.facts.model_dump()
+        | {
             "skills": list(dict.fromkeys(tools)),
             "language": language.split("-")[0].lower() if isinstance(language, str) else None,
             "duration": _contract_duration(
                 job.get("contract_duration_min"), job.get("contract_duration_max")
             ),
             "extra": extra,
+            # A job applied to on another site (the employer's own), which the job's page links;
+            # null for one applied to on Welcome to the Jungle.
+            "apply_url": clean_text(job.get("apply_url")),
         }
     )
     return offer.model_copy(update={"text": text, "facts": facts, "has_full_details": True})

@@ -1,7 +1,10 @@
 """The draft of an application to one offer, written by the LLM from the profile against the
 offer's own text, in one call: the message the user sends the client, in Markdown that the
-interface's editor shows formatted (paragraphs, a little bold, a short list), and what the offer
-asks that the profile does not state (the gaps), for the user to add themselves if it is true.
+interface's editor shows formatted (paragraphs, a little bold, a short list), what the offer
+asks that the profile does not state (the gaps), for the user to add themselves if it is true, and
+an answer to each question the site's application form asks (`SourceFacts.application_questions`),
+empty where the profile does not settle it. The user sends it all themselves: the app never
+applies in their place (docs/decisions.md, "Applying: the app prepares, the user sends").
 
 One caller, on the user's request only: the API's `POST /offers/{offer_id}/application-draft`,
 which keeps the draft with the offer for the user to change (docs/api.md). A run never writes one.
@@ -22,6 +25,7 @@ from pydantic import BaseModel, Field
 from indijobhunter.analysis.extract import MAX_ANALYSED_TEXT_CHARS
 from indijobhunter.analysis.prompting import as_yaml, build_messages
 from indijobhunter.config.profile import Profile
+from indijobhunter.domain.items import ApplicationQuestion
 from indijobhunter.domain.output import QualifiedOffer
 from indijobhunter.domain.results import StepCost
 from indijobhunter.llm.client import LLMClient
@@ -38,6 +42,8 @@ MAX_GAP_CHARS = 300
 # Each criterion's explanation, as the score wrote it: a sentence; the cap bounds what a long one
 # adds to the prompt.
 MAX_EXPLANATION_CHARS = 400
+# An answer to one question of the site's form: a choice, or a few sentences of free text.
+MAX_ANSWER_CHARS = 1200
 # An ISO 639-1 code, the shape the extraction is asked for.
 LANGUAGE_CODE = re.compile(r"[a-z]{2}")
 
@@ -53,17 +59,35 @@ class ApplicationDraftOutput(BaseModel):
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, at "
-        'most five, each one short sentence in English addressing the person as "you"; empty '
-        "when there is none."
+        'most five, each one short sentence in English addressing the person as "you", none of '
+        "them a question of the <questions> block; empty when there is none."
     )
+    answers: list[str] = Field(
+        default_factory=list,
+        description="One answer per question of the <questions> block, in its order, in the "
+        "offer's language: one of the choices given, written as given, or a few sentences for a "
+        "question without choices; an empty string where the profile and the note do not settle "
+        "it. Empty when the block holds no question.",
+    )
+
+
+class DraftAnswer(BaseModel):
+    """A question of the site's application form and the draft's answer to it, empty where the
+    person answers it themselves."""
+
+    question: str
+    choices: list[str] = Field(default_factory=list)
+    answer: str = Field(max_length=MAX_ANSWER_CHARS)
 
 
 @dataclass(frozen=True)
 class WrittenDraft:
-    """The draft as the model wrote it, its gaps cleaned, and what the call cost."""
+    """The draft as the model wrote it, its gaps cleaned, its answers matched to the questions,
+    and what the call cost."""
 
     text: str
     gaps: list[str]
+    answers: list[DraftAnswer]
     cost: StepCost
 
 
@@ -78,6 +102,43 @@ def clean_gaps(raw: list[str]) -> list[str]:
         seen.add(gap.casefold())
         kept.append(gap)
     return kept[:MAX_DRAFT_GAPS]
+
+
+def matched_answers(questions: list[ApplicationQuestion], raw: list[str]) -> list[DraftAnswer]:
+    """Each question with the answer given in its place, empty when there is none, it is too long
+    or, for a question with choices, it names none of them (the choice's own spelling kept). When
+    the model gave more or fewer answers than questions, which one answers which is unsure: only
+    those that name a choice of their question are kept, a written one could sit under another."""
+    counted = len(raw) == len(questions)
+    answers: list[DraftAnswer] = []
+    for position, question in enumerate(questions):
+        answer = raw[position].strip() if position < len(raw) else ""
+        if question.choices:
+            chosen = {choice.casefold(): choice for choice in question.choices}
+            answer = chosen.get(answer.casefold(), "")
+        elif not counted:
+            answer = ""
+        if len(answer) > MAX_ANSWER_CHARS:
+            answer = ""
+        answers.append(DraftAnswer(question=question.text, choices=question.choices, answer=answer))
+    return answers
+
+
+def _questions_view(questions: list[ApplicationQuestion]) -> str:
+    """The form's questions, numbered, each on one line with its choices quoted, for the prompt;
+    empty when none. A line break or a quote in the site's text cannot pass for another question
+    or another choice."""
+    lines = []
+    for number, question in enumerate(questions, start=1):
+        quoted = ", ".join(f'"{_one_line(choice)}"' for choice in question.choices)
+        choices = f" (choices: {quoted})" if quoted else ""
+        lines.append(f"{number}. {_one_line(question.text)}{choices}")
+    return "\n".join(lines)
+
+
+def _one_line(text: str) -> str:
+    """The text on one line, its quotes made single, as the prompt lists it."""
+    return " ".join(text.split()).replace('"', "'")
 
 
 def _profile_view(profile: Profile) -> dict[str, Any]:
@@ -132,7 +193,9 @@ def write_application_draft(
     metadata: dict[str, Any],
 ) -> WrittenDraft:
     """Ask the model for the draft of an application to `offer` from `profile`, following the
-    user's `note` for this draft (empty: none)."""
+    user's `note` for this draft (empty: none), with an answer to each question of the site's
+    application form."""
+    questions = offer.candidate.facts.application_questions
     messages = build_messages(
         STEP,
         profile=as_yaml(_profile_view(profile)),
@@ -141,9 +204,15 @@ def write_application_draft(
         text=offer.candidate.text[:MAX_ANALYSED_TEXT_CHARS],
         facts=as_yaml(facts_view(offer)),
         assessment=as_yaml(assessment_view(offer)),
+        questions=_questions_view(questions),
         note=note.strip(),
         language=_language_of(offer),
     )
     result = llm.invoke_structured(STEP, ApplicationDraftOutput, messages, metadata)
     output = result.parsed
-    return WrittenDraft(text=output.draft.strip(), gaps=clean_gaps(output.gaps), cost=result.cost)
+    return WrittenDraft(
+        text=output.draft.strip(),
+        gaps=clean_gaps(output.gaps),
+        answers=matched_answers(questions, output.answers),
+        cost=result.cost,
+    )

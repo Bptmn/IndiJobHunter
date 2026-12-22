@@ -58,7 +58,54 @@
         "contractor",
         "permanent",
         "volunteer"
-      ]
+      ],
+      "applicationType": "turnover",
+      "applicationForm": {
+        "@type": "ApplicationForm",
+        "id": 1,
+        "questions": [
+          {
+            "@type": "ApplicationFormQuestion",
+            "id": 12,
+            "title": "Describe an agent you shipped to production.",
+            "required": false,
+            "type": "free_text",
+            "position": 1,
+            "choices": []
+          },
+          {
+            "@type": "ApplicationFormQuestion",
+            "id": 11,
+            "title": "Are you available to start within a month?",
+            "required": true,
+            "type": "single_choice",
+            "position": 0,
+            "choices": [
+              {
+                "@type": "ApplicationFormQuestionChoice",
+                "id": 2,
+                "label": "NON",
+                "position": 1
+              },
+              {
+                "@type": "ApplicationFormQuestionChoice",
+                "id": 1,
+                "label": "OUI",
+                "position": 0
+              }
+            ]
+          },
+          {
+            "@type": "ApplicationFormQuestion",
+            "id": 13,
+            "title": "   ",
+            "required": true,
+            "type": "free_text",
+            "position": 2,
+            "choices": []
+          }
+        ]
+      }
     },
     {
       "@type": "JobPosting",
@@ -111,7 +158,10 @@
         }
       ],
       "publishedAt": "2026-10-20T15:10:00+02:00",
-      "locale": "fr_FR"
+      "locale": "fr_FR",
+      "applicationType": "url",
+      "applicationUrl": "https://careers.example.com/jobs/data-engineer",
+      "applicationForm": null
     },
     {
       "@type": "JobPosting",

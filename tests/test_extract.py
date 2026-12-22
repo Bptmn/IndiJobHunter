@@ -17,6 +17,7 @@ from indijobhunter.analysis.extract import (
 from indijobhunter.analysis.work_mode import evaluate_work_mode
 from indijobhunter.config.profile import WorkModePolicy
 from indijobhunter.domain.items import (
+    ApplicationQuestion,
     ContractType,
     ExtractedOffer,
     OfferCandidate,
@@ -242,6 +243,15 @@ def test_facts_for_prompt_leaves_empty_fields_out() -> None:
     assert facts_for_prompt(SourceFacts()) == "{}"
     text = facts_for_prompt(SourceFacts(company="ACME", extra={"employment_type_label": "Full"}))
     assert text == '{"company":"ACME","extra":{"employment_type_label":"Full"}}'
+
+
+def test_facts_for_prompt_leaves_out_what_only_the_application_needs() -> None:
+    facts = SourceFacts(
+        company="ACME",
+        apply_url="https://careers.example.com/1",
+        application_questions=[ApplicationQuestion(text="Available?", choices=["Yes", "No"])],
+    )
+    assert facts_for_prompt(facts) == '{"company":"ACME"}'
 
 
 def _candidate_with_text(

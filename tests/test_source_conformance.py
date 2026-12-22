@@ -119,6 +119,8 @@ CASES: dict[str, Case] = {
         site=_free_work_site,
         facts=frozenset(
             {
+                "application_questions",
+                "apply_url",
                 "company",
                 "contract_types",
                 "country",
@@ -239,6 +241,7 @@ CASES: dict[str, Case] = {
         site=_welcome_to_the_jungle_site,
         facts=frozenset(
             {
+                "apply_url",
                 "company",
                 "contract_types",
                 "country",

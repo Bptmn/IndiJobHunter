@@ -13,6 +13,7 @@ from datetime import UTC, datetime, time, timedelta
 
 from langsmith import uuid7
 
+from indijobhunter.analysis.application_draft import DraftAnswer
 from indijobhunter.analysis.cv_tailoring import CvContent, CvPosition
 from indijobhunter.analysis.scoring import (
     CriteriaRatingOutput,
@@ -23,6 +24,7 @@ from indijobhunter.config.postgres_parameter_store import PROFILE_KEY
 from indijobhunter.config.profile import Profile
 from indijobhunter.dedup import offer_id_for
 from indijobhunter.domain.items import (
+    ApplicationQuestion,
     ContractType,
     ExtractedOffer,
     OfferCandidate,
@@ -163,6 +165,9 @@ class DemoOffer:
     # A copy of the same offer found on another source, merged into it.
     also_on: str | None = None
     unconfirmed: list[Requirement] = field(default_factory=list)
+    # Where one applies, when not on the offer's page, and the questions of the site's form.
+    apply_url: str | None = None
+    application_questions: list[ApplicationQuestion] = field(default_factory=list)
 
     def url(self, source: str) -> str:
         return f"https://example.com/demo/{source}/{self.native_id}"
@@ -177,7 +182,12 @@ class DemoOffer:
             published_at=published_at,
             title=self.title,
             text=self.text,
-            facts=SourceFacts(company=self.client, language=self.language),
+            facts=SourceFacts(
+                company=self.client,
+                language=self.language,
+                apply_url=self.apply_url,
+                application_questions=self.application_questions,
+            ),
             keywords=self.keywords,
         )
         sources = [self.source] + ([self.also_on] if self.also_on else [])
@@ -269,6 +279,18 @@ def _ratings(
     return dict(zip(criteria, zip((work, skills, role, clarity), why, strict=True), strict=True))
 
 
+# The questions Free-Work's form asks for one offer, which its draft answers.
+_FW_20481_QUESTIONS = [
+    ApplicationQuestion(
+        text="Avez-vous déjà mis en production un assistant RAG ?",
+        choices=["Oui", "Non"],
+    ),
+    ApplicationQuestion(
+        text="Décrivez un projet RAG que vous avez mené.",
+    ),
+    ApplicationQuestion(text="Êtes-vous d'accord avec le TJM proposé ?", choices=["Oui", "Non"]),
+]
+
 # The offers of each run, oldest run first. French offers on the French boards, English ones on
 # the international ones, as the sources list them.
 _OLDEST_RUN = [
@@ -307,6 +329,7 @@ _OLDEST_RUN = [
         ),
         justification="A strong fit: a production RAG platform close to one you designed, fully "
         "remote, at your rate.",
+        application_questions=_FW_20481_QUESTIONS,
     ),
     DemoOffer(
         source="collective",
@@ -1105,9 +1128,11 @@ class DemoDraft:
     native_id: str
     text: str
     gaps: list[str]
+    answers: list[DraftAnswer] = field(default_factory=list)
 
 
-# The draft of the application already sent, drawn from the example profile against the offer.
+# The draft of the application already sent, and of one the user is about to send with the
+# answers to its site's questions, drawn from the example profile against the offer.
 DEMO_DRAFTS = (
     DemoDraft(
         "co-7731",
@@ -1125,6 +1150,36 @@ DEMO_DRAFTS = (
         "Best regards,\n"
         "Alex Martin",
         ["The offer asks for evaluation on past tickets, which your profile does not detail."],
+    ),
+    DemoDraft(
+        "fw-20481",
+        "Bonjour,\n\n"
+        "Un assistant qui répond aux gestionnaires à partir des conditions générales et des "
+        "avenants, c'est le type de système que je construis. J'ai conçu **une plateforme RAG "
+        "documentaire pour une scale-up de la legal-tech**, de l'indexation à la recherche.\n\n"
+        "Ce que j'apporterais à votre projet :\n\n"
+        "- la chaîne d'indexation et la recherche hybride en Python ;\n"
+        "- PostgreSQL, sur lequel j'ai bâti trois ans de pipelines de données ;\n"
+        "- une mise en production, pas une démo.\n\n"
+        "Pourrions-nous échanger cette semaine sur vos contrats et sur ce que l'équipe data a "
+        "déjà en place ?\n\n"
+        "Bien cordialement,\n"
+        "Alex Martin",
+        ["The offer asks for LangChain and pgvector, which your profile does not state."],
+        [
+            DraftAnswer(question=q.text, choices=q.choices, answer=answer)
+            for q, answer in zip(
+                _FW_20481_QUESTIONS,
+                [
+                    "Oui",
+                    "J'ai conçu une plateforme RAG documentaire pour une scale-up de la "
+                    "legal-tech, en freelance. Je construis ces systèmes jusqu'à leur mise en "
+                    "production, en Python.",
+                    "",  # a rate: the user's to answer
+                ],
+                strict=True,
+            )
+        ],
     ),
 )
 
