@@ -244,15 +244,20 @@ describe("the application draft", () => {
     renderDetail({ ...detail, offer: { ...detail.offer, candidate }, tracking });
     await openWindow();
 
-    const bar = screen.getByRole("group", { name: text.applying });
-    // At the window's foot, under the tabs' content.
-    expect(screen.getByRole("tabpanel").compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const link = within(bar).getByRole("link", { name: messages.offers.applyOn("careers.example.com") });
+    const actions = screen.getByRole("group", { name: text.applying });
+    // On the tabs' row, without the hint on screen: it describes the group to screen readers.
+    expect(screen.getByRole("tablist").parentElement?.contains(actions)).toBe(true);
+    expect(actions.getAttribute("aria-describedby")).toBe("apply-hint");
+    expect(document.getElementById("apply-hint")?.className).toContain("sr-only");
+    const link = within(actions).getByRole("link", { name: messages.offers.applyOn("careers.example.com") });
     expect(link.getAttribute("href")).toBe("https://careers.example.com/jobs/1");
-    fireEvent.click(within(bar).getByRole("button", { name: text.markApplied }));
-    await waitFor(() => expect(within(bar).getByText(text.applied)).toBeTruthy());
+    fireEvent.click(within(actions).getByRole("button", { name: text.markApplied }));
+    await waitFor(() => expect(within(actions).getByText(text.applied)).toBeTruthy());
     const put = sentRequests.find((request) => request.method === "PUT" && new URL(request.url).pathname.endsWith("/tracking"));
     expect(await put?.clone().json()).toEqual({ status: "applied", reason: null, note: "Call on Monday" });
-    expect(within(bar).queryByRole("button", { name: text.markApplied })).toBeNull();
+    expect(within(actions).queryByRole("button", { name: text.markApplied })).toBeNull();
+    // Once applied, nothing tells to apply any more.
+    expect(actions.getAttribute("aria-describedby")).toBeNull();
+    expect(document.getElementById("apply-hint")).toBeNull();
   });
 });
