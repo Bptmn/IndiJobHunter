@@ -232,6 +232,8 @@ describe("the application draft", () => {
     await openWindow();
 
     const bar = screen.getByRole("group", { name: text.applying });
+    // At the window's foot, under the tabs' content.
+    expect(screen.getByRole("tabpanel").compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const link = within(bar).getByRole("link", { name: messages.offers.applyOn("careers.example.com") });
     expect(link.getAttribute("href")).toBe("https://careers.example.com/jobs/1");
     fireEvent.click(within(bar).getByRole("button", { name: text.markApplied }));

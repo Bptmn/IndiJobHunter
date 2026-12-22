@@ -1,7 +1,7 @@
 /**
  * The application to one offer: the message to the client and a CV in English, each tailored to
- * the offer. The offer's detail shows a panel with a button for each, which opens a window over
- * the page on its tab. On the Message tab, on its left, what the AI reads, the user's optional
+ * the offer. The offer's detail shows a panel with one button, which opens a window over the page,
+ * its two tabs under its title, on the tab last shown. On the Message tab, on its left, what the AI reads, the user's optional
  * note and the button to write the draft; on its right, the draft in a rich text editor
  * (`draft-editor.tsx`, `lib/draft-markdown.ts`), saved with its button and copied to be sent from
  * the site. The CV tab has the same left side and the CV on its right (`tailored-cv.tsx`). The AI
@@ -9,14 +9,14 @@
  * API keeps it with the offer, the draft as Markdown. A new one replaces the one kept, so the window
  * asks first. Under the draft, the draft's answers to the questions of the site's form, each copied
  * on its own (one the profile does not settle is left to the user), then what the offer asks that
- * the profile does not state, for the user to add if it is true. Over both tabs, where to apply
- * (the address the site links for it, else the offer's page) and "I applied", which marks the offer
- * applied: the user sends the application themselves, the app never does.
+ * the profile does not state, for the user to add if it is true. Under both tabs, at the window's
+ * foot, where to apply (the address the site links for it, else the offer's page) and "I applied",
+ * which marks the offer applied: the user sends the application themselves, the app never does.
  *
  * On a phone the window takes the whole screen and its two parts stack, the note first.
  */
-import { ArrowUpRight, Check, CircleHelp, Copy, FileText, FileUser, ListChecks, Send, Sparkles, Star, UserRound } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Check, CircleHelp, Copy, FileText, FileUser, ListChecks, MessageSquareText, Send, Sparkles, Star, UserRound } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "@/api/client";
 import { fieldClasses } from "@/components/form";
@@ -78,10 +78,7 @@ export function ApplicationDraft({
   // without them. The same holds for the CV.
   const [edited, setEdited] = useState<Edited | null>(null);
   const [editedCv, setEditedCv] = useState<EditedCv | null>(null);
-  const openOn = (opened: Tab) => {
-    setTab(opened);
-    setOpen(true);
-  };
+  const kept = Boolean(draft || cv);
 
   return (
     <section aria-labelledby="application-draft" className="flex flex-wrap items-center gap-3 rounded-3xl bg-brand-soft p-4">
@@ -89,18 +86,12 @@ export function ApplicationDraft({
         <h3 id="application-draft" className="font-semibold">
           {text.title}
         </h3>
-        <p className="text-sm text-muted-foreground">{draft || cv ? text.entryKept : text.entry}</p>
+        <p className="text-sm text-muted-foreground">{kept ? text.entryKept : text.entry}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => openOn("message")}>
-          {draft ? <FileText aria-hidden /> : <Sparkles aria-hidden />}
-          {draft ? text.open : text.start}
-        </Button>
-        <Button variant="outline" onClick={() => openOn("cv")}>
-          {cv ? <FileUser aria-hidden /> : <Sparkles aria-hidden />}
-          {cv ? messages.offers.cv.open : messages.offers.cv.start}
-        </Button>
-      </div>
+      <Button onClick={() => setOpen(true)}>
+        {kept ? <FileText aria-hidden /> : <Sparkles aria-hidden />}
+        {kept ? text.open : text.start}
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className={cn(
@@ -110,17 +101,17 @@ export function ApplicationDraft({
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-wrap items-end gap-x-6 gap-y-3 px-5 pt-5 pr-16 md:px-8 md:pt-7">
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-col gap-4 border-b border-border px-5 pt-5 pr-16 pb-4 md:px-8 md:pt-7">
+              <div className="flex min-w-0 flex-col gap-1">
                 <DialogTitle className="text-xl">{text.title}</DialogTitle>
                 <DialogDescription>{offerTitle}</DialogDescription>
               </div>
               <Tabs tab={tab} onChange={setTab} />
             </div>
-            <ApplyBar apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
-            {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
+            {/* Each tab scrolls on its own, so on a phone, its parts stacked, it ends above the bar at
+                the window's foot. Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
                 the CV and a writing under way outlive a switch of tab while the window is open. */}
-            <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex min-h-0 flex-1 flex-col">
+            <div role="tabpanel" id="application-message" aria-labelledby="application-tab-message" hidden={tab !== "message"} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <DraftWindow
                 offerId={offerId}
                 draft={draft}
@@ -129,7 +120,7 @@ export function ApplicationDraft({
                 onEdited={(markdown) => setEdited(draft && markdown !== null ? { markdown, of: draft.updated_at } : null)}
               />
             </div>
-            <div role="tabpanel" id="application-cv" aria-labelledby="application-tab-cv" hidden={tab !== "cv"} className="flex min-h-0 flex-1 flex-col">
+            <div role="tabpanel" id="application-cv" aria-labelledby="application-tab-cv" hidden={tab !== "cv"} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <CvWindow
                 offerId={offerId}
                 cv={cv}
@@ -137,6 +128,7 @@ export function ApplicationDraft({
                 onEdited={(content) => setEditedCv(cv && content !== null ? { content, of: cv.updated_at } : null)}
               />
             </div>
+            <ApplyBar apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
           </div>
         </DialogContent>
       </Dialog>
@@ -156,8 +148,9 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
     onApplied();
   };
   return (
-    <div role="group" aria-label={text.applying} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border bg-brand-soft px-5 py-3 md:px-8">
-      <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground")}>
+    <div role="group" aria-label={text.applying} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-brand-soft px-5 py-3 md:px-8">
+      {/* On a phone the hint gives the bar's room to the screen: the link and the button say it. */}
+      <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground max-md:hidden")}>
         {applied && <Send aria-hidden className="size-4 shrink-0 text-brand" />}
         {applied ? text.applied : text.applyHint}
       </p>
@@ -188,16 +181,17 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
   );
 }
 
-/** The window's two tabs, the message and the CV. */
+/** The window's two tabs, the message and the CV, as two buttons under its title: the one shown
+ * filled, the other outlined. */
 function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
   const text = messages.offers.draft;
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "message", label: text.tabMessage },
-    { id: "cv", label: text.tabCv },
+  const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
+    { id: "message", label: text.tabMessage, icon: <MessageSquareText aria-hidden className="size-4" /> },
+    { id: "cv", label: text.tabCv, icon: <FileUser aria-hidden className="size-4" /> },
   ];
   return (
-    <div role="tablist" aria-label={text.tabs} className="flex gap-1 rounded-full bg-muted p-1">
-      {tabs.map(({ id, label }) => (
+    <div role="tablist" aria-label={text.tabs} className="flex flex-wrap gap-2">
+      {tabs.map(({ id, label, icon }) => (
         <button
           key={id}
           id={`application-tab-${id}`}
@@ -207,10 +201,11 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
           aria-controls={`application-${id}`}
           onClick={() => onChange(id)}
           className={cn(
-            "h-9 rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            tab === id ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground",
+            "inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            tab === id ? "bg-primary text-primary-foreground" : "border-[1.5px] border-border bg-card text-foreground hover:bg-muted",
           )}
         >
+          {icon}
           {label}
         </button>
       ))}
