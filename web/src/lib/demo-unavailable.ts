@@ -6,7 +6,7 @@
  * `useExplainIfDemo`; the window lives in the app's shell (components/demo-unavailable.tsx),
  * which alone reads whether the instance is a demo.
  */
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, type MouseEvent } from "react";
 
 /** What a demo does not offer, each explained in its own words. */
 export type DemoUnavailable = "run" | "profileImport" | "keywordGeneration" | "deleteOffers" | "startAgain" | "dailyRun" | "offerLink" | "applicationDraft" | "tailoredCv";
@@ -32,4 +32,18 @@ export function useExplainIfDemo(): (what: DemoUnavailable) => boolean {
     },
     [demo, explain],
   );
+}
+
+/**
+ * A demo's offers are invented, so a link to an offer's site explains it leads nowhere instead of
+ * opening, whether clicked or middle-clicked into a new tab; on an install of one's own, it opens.
+ */
+export function useDemoLinkHandlers() {
+  const explainIfDemo = useExplainIfDemo();
+  const explainInstead = (event: MouseEvent<HTMLAnchorElement>) => {
+    // A right click opens the browser's menu, left as it is.
+    if (event.button > 1) return;
+    if (explainIfDemo("offerLink")) event.preventDefault();
+  };
+  return { onClick: explainInstead, onAuxClick: explainInstead };
 }
