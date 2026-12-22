@@ -2,8 +2,9 @@
 
 1. `pre_filter_offer`: deterministic checks on what the source states (no LLM).
 2. `rate_offer_relevance`: the light relevance filter on the offer as listed.
-3. `qualify_offer`: the language and budget filters, a second relevance pass on the full text of
-   an offer first rated on a summary, extraction of the full text, the filters that need it (work
+3. `qualify_offer`: the language filter, the work mode its source states once its details are
+   read, the budget filter, a second relevance pass on the full text of an offer first rated on
+   a summary, extraction of the full text, the filters that need it (work
    mode, contract, duration, daily rate, a monthly pay's included, budget, time zone, then a fixed
    price over the work's estimated days), then the score, which excludes an offer under
    `MIN_SCORE_KEPT`.
@@ -49,7 +50,7 @@ from indijobhunter.domain.output import (
     QualifiedOffer,
     Requirement,
 )
-from indijobhunter.domain.results import OfferInProgress, StepCost, WorkModeStatus
+from indijobhunter.domain.results import OfferInProgress, StepCost, WorkModeStatus, WorkModeVerdict
 from indijobhunter.llm.client import LLMClient, LLMStepError
 
 
@@ -79,18 +80,29 @@ def _final_offer(
 
 
 def _declared_work_mode(candidate: OfferCandidate) -> WorkMode | None:
-    """The work mode and country the source itself declared, or None when it states neither, nor
-    a locality (which places an offer for a profile's home area, `analysis/work_mode.py`).
-
-    A source states no remote regions: they are read in the text.
-    """
+    """The work mode, country and remote regions the source itself declared, or None when it
+    states none of them, nor a locality (which places an offer for a profile's home area,
+    `analysis/work_mode.py`)."""
     facts = candidate.facts
     stated_mode = facts.remote_policy not in (None, RemotePolicy.UNKNOWN)
-    if not stated_mode and facts.country is None and not facts.locality:
+    if not (stated_mode or facts.country or facts.locality or facts.remote_regions):
         return None
     return WorkMode(
-        remote_policy=facts.remote_policy or RemotePolicy.UNKNOWN, country=facts.country
+        remote_policy=facts.remote_policy or RemotePolicy.UNKNOWN,
+        country=facts.country,
+        remote_regions=facts.remote_regions,
     )
+
+
+def _work_mode_the_source_excludes(
+    candidate: OfferCandidate, profile: Profile
+) -> WorkModeVerdict | None:
+    """The verdict that excludes the offer on the work mode its source declared, or None."""
+    declared = _declared_work_mode(candidate)
+    if declared is None:
+        return None
+    verdict = evaluate_work_mode(declared, profile.work_mode, candidate.facts.locality)
+    return verdict if verdict.status == WorkModeStatus.EXCLUDED else None
 
 
 def pre_filter_offer(
@@ -123,18 +135,16 @@ def pre_filter_offer(
             excluded_at=FilterStage.LANGUAGE,
             offer_language=language,
         )
-    declared = _declared_work_mode(candidate)
-    if declared is not None:
-        verdict = evaluate_work_mode(declared, profile.work_mode, candidate.facts.locality)
-        if verdict.status == WorkModeStatus.EXCLUDED:
-            return _final_offer(
-                candidate,
-                offer_id,
-                run_id,
-                status=OfferStatus.EXCLUDED,
-                excluded_at=FilterStage.WORK_MODE,
-                work_mode=verdict,
-            )
+    verdict = _work_mode_the_source_excludes(candidate, profile)
+    if verdict is not None:
+        return _final_offer(
+            candidate,
+            offer_id,
+            run_id,
+            status=OfferStatus.EXCLUDED,
+            excluded_at=FilterStage.WORK_MODE,
+            work_mode=verdict,
+        )
     if contract_accepted(candidate.facts.contract_types, profile.contract_types) is False:
         return _final_offer(
             candidate,
@@ -351,8 +361,9 @@ def qualify_offer(
     *,
     triage_summary: str = "",
 ) -> QualifiedOffer:
-    """Apply the language and budget filters, rate again on its full text an offer whose
-    relevance read only a summary, extract the facts of the offer's text, apply the work-mode,
+    """Apply the language, source's work-mode and budget filters, rate again on its full text an
+    offer whose relevance read only a summary, extract the facts of the offer's text, apply the
+    work-mode,
     contract, duration, daily-rate (a monthly pay's included), budget and time-zone filters on
     them, then the fixed-price filter on the work's estimated days, and score what passes: an
     offer scored under `MIN_SCORE_KEPT` is excluded.
@@ -368,6 +379,14 @@ def qualify_offer(
     if unaccepted is not None:
         fields.update(
             status=OfferStatus.EXCLUDED, excluded_at=FilterStage.LANGUAGE, offer_language=unaccepted
+        )
+        return _final_offer(candidate, offer.offer_id, run_id, **fields)
+    # What the source states once its details are read (where Upwork's client wants its
+    # freelancers), checked as the pre-filter checked the listing, before any costly step.
+    source_verdict = _work_mode_the_source_excludes(candidate, profile)
+    if source_verdict is not None:
+        fields.update(
+            status=OfferStatus.EXCLUDED, excluded_at=FilterStage.WORK_MODE, work_mode=source_verdict
         )
         return _final_offer(candidate, offer.offer_id, run_id, **fields)
     # For an offer listed as a summary, only once its page is read: a site may list a daily-rate

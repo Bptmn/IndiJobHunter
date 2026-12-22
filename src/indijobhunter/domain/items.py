@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from indijobhunter.domain.places import place_code, place_codes
+from indijobhunter.domain.places import limit_codes, place_code
 
 
 class RemotePolicy(StrEnum):
@@ -87,6 +87,11 @@ class SourceFacts(BaseModel):
     # Code of the country the offer is in ("FR", `domain/places.py`), when the site states it.
     country: str | None = None
     remote_policy: RemotePolicy | None = None
+    # Codes of the countries or regions the site says a remote offer's candidates must live in, or
+    # the client prefers them to (Upwork's, `sources/upwork.py`); empty when the site states
+    # none. The work-mode filter excludes a user living elsewhere, as for the remote regions the
+    # extraction reads in the text (`analysis/work_mode.py`).
+    remote_regions: list[str] = Field(default_factory=list)
     contract_types: list[ContractType] = Field(default_factory=list)
     # ISO 4217 code of every amount below ("USD" for a dollar amount); None for euros, the currency
     # of most sites. The pay filters compare their euro equivalents (`domain/money.py`).
@@ -131,6 +136,13 @@ class SourceFacts(BaseModel):
     @classmethod
     def _country_as_code(cls, value: object) -> object:
         return place_code(value) if isinstance(value, str) else value
+
+    @field_validator("remote_regions", mode="before")
+    @classmethod
+    def _regions_as_codes(cls, values: object) -> object:
+        if isinstance(values, list):
+            return limit_codes([value for value in values if isinstance(value, str)])
+        return values
 
     @field_validator("currency")
     @classmethod
@@ -249,7 +261,7 @@ class WorkMode(BaseModel):
     @classmethod
     def _regions_as_codes(cls, values: object) -> object:
         if isinstance(values, list):
-            return place_codes([value for value in values if isinstance(value, str)])
+            return limit_codes([value for value in values if isinstance(value, str)])
         return values
 
 

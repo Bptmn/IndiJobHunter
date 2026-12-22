@@ -5177,6 +5177,13 @@
               }
             ]
           },
+          "remote_regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remote Regions"
+          },
           "contract_types": {
             "items": {
               "$ref": "#/components/schemas/ContractType"
