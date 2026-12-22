@@ -159,7 +159,7 @@ Each is kept with its reasons, and the alternatives set aside, in [decisions](de
 | `pre_filter_offers` | Skips the offers already seen, merges duplicates, and excludes in code what the profile rules out on what the sites state. | [Memory](#memory), [Parameters](#parameters) |
 | `analyse_offer` | Sends each new offer its own way through the three steps below, one branch per offer, without waiting for the others; a qualified offer reaches the inbox at once. | [Outputs](#outputs) |
 | `rate_relevance` | A light model rates the offer as listed, 0 to 10; below the threshold, it is excluded. | [Models and costs](#models-and-costs) |
-| `fetch_offer_details` | Reads the detail page of a relevant offer listed with only a summary, one page at a time per site. | [Sources](#sources) |
+| `fetch_offer_details` | Reads the detail page of a relevant offer listed with only a summary, or the facts a site states only there (Upwork's location), one page at a time per site. | [Sources](#sources) |
 | `qualify_offer` | Checks the language and the budget on the full text, rates again an offer rated on a summary, extracts the facts, applies the filters to them, counts a fixed price's days of work, scores. | [Models and costs](#models-and-costs) |
 | `emit_and_commit` | Builds the result and the run's summary, sends the events to the outputs, then commits memory (unless it is a dry run). | [Outputs](#outputs), [Memory](#memory) |
 
@@ -442,10 +442,10 @@ work_mode: {accepted: [full_remote], countries: [FR, "150"], residence_country: 
 - **One standalone module per site** in `sources/`, found automatically and registered with a `SourceSpec`: its name, its options model, its display name, logo and description for the interface, and the key shared by every address of one of its offers (`url_key`).
 - **The eight sites**:
   - Free-Work (a public JSON API), Himalayas (a documented search API), Welcome to the Jungle (its job preview's public API), Collective.work (its search page's GraphQL API), freelancermap (the JSON in its search page), Codeur.com (the RSS feed of every project), Upwork (its GraphQL job search, signed out), and LinkedIn (its result cards as a guest, or the web app's Voyager API signed in);
-  - all but Codeur.com search by keyword; LinkedIn, Codeur.com and Welcome to the Jungle list summaries, whose detail page is read for the relevant offers.
+  - all but Codeur.com search by keyword; LinkedIn, Codeur.com and Welcome to the Jungle list summaries, whose detail page is read for the relevant offers, and Upwork's job query gives each relevant job's location.
 - **The contract** (`sources/base.py`):
   - `fetch_offers(SearchRequest) -> FetchResult` reads the result pages published since the source's cursor, for the keywords and the profile's scope (contract types, countries, work modes, the home area);
-  - `fetch_offer_details` completes one offer from its detail page, only for new offers that passed the relevance filter;
+  - `fetch_offer_details` completes one offer from its detail page, only for new offers that passed the relevance filter, listed as a summary or of a source that `reads_details_of_every_offer`;
   - `close()` releases the source's clients when the run ends.
 - **A collection's result** (`FetchResult`): the items, the new cursor, and whether the source stopped before reaching its cursor (`truncated`: its window is then read again by the next run).
 - **The cursor** is where the source's next run restarts, committed with memory at the run's end: it never moves back, a source that failed keeps its old one, and it stops just before an offer left in error, so that offer is retried. A change of the profile, or of a keyword source's keywords, reads the window again.

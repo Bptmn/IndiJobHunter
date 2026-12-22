@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 import indijobhunter.sources.upwork as upwork_module
-from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
+from indijobhunter.domain.items import ContractType, MissionDuration, OfferCandidate, RemotePolicy
 from indijobhunter.domain.output import SourceErrorKind
 from indijobhunter.sources.base import (
     CollectionStopped,
@@ -17,6 +17,7 @@ from indijobhunter.sources.base import (
     reading_until_the_run_ends,
 )
 from indijobhunter.sources.upwork import (
+    DETAILS_ALIAS,
     JOBS_PER_PAGE,
     REQUEST_DELAY_SECONDS,
     RETRY_WAITS,
@@ -927,3 +928,152 @@ def test_a_search_blocked_directly_is_not_sent_again_with_the_direct_token():
         (TOKEN_URL, None),
         (f"{SEARCH_URL}?alias=visitorJobSearch", "Bearer proxied-token"),
     ]
+
+
+# --- The job's own query: where its client wants its freelancers ----------------------------
+
+JOB_URL = f"https://www.upwork.com/jobs/{RESULTS[0]['jobTile']['job']['cipherText']}"
+
+
+def is_details_request(request: httpx.Request) -> bool:
+    return request.url.params.get("alias") == DETAILS_ALIAS
+
+
+def details_answer(countries=None, regions=None, world_region=None):
+    """The job's query answering its client's places for candidates, as the site writes them."""
+    qualifications = {
+        "countries": countries,
+        "regions": regions,
+        "location": {"worldRegion": world_region} if world_region else None,
+    }
+    return httpx.Response(200, json={"data": {"jobPubDetails": {"qualifications": qualifications}}})
+
+
+def listed_offer(source=None) -> OfferCandidate:
+    """The first job of the search, as the graph hands it to `fetch_offer_details`."""
+    reader = source or make_source(site([]))
+    return OfferCandidate.from_raw_item(fetch(reader).items[0])
+
+
+def details_of(answer, requests=None):
+    """The listed offer completed by a site whose job query gives `answer`."""
+    seen = requests if requests is not None else []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if is_token_request(request):
+            return token_answer()
+        if is_details_request(request):
+            return answer(request) if callable(answer) else answer
+        return httpx.Response(200, json=SEARCH)
+
+    source = make_source(handler)
+    offer = listed_offer(source)
+    return offer, source.fetch_offer_details(offer)
+
+
+def test_the_source_reads_the_details_of_every_offer():
+    # Its jobs are listed in full, so the graph asks for their places only because it says so.
+    assert UpworkSource.reads_details_of_every_offer is True
+
+
+def test_a_location_the_client_requires_becomes_the_offer_s_remote_regions():
+    requests: list[httpx.Request] = []
+    offer, completed = details_of(details_answer(countries=["United States"]), requests)
+    assert completed.facts.remote_regions == ["US"]
+    assert completed.text == offer.text
+    assert completed.facts.hourly_rate_max == offer.facts.hourly_rate_max  # the search's facts kept
+    sent = requests[-1]
+    assert str(sent.url) == f"{SEARCH_URL}?alias={DETAILS_ALIAS}"
+    assert json.loads(sent.content)["variables"] == {"id": JOB_URL.rsplit("/", 1)[-1]}
+    # The search's token: no second token request for the details.
+    assert sent.headers["authorization"] == "Bearer synthetic-token"
+    assert sum(1 for request in requests if is_token_request(request)) == 1
+
+
+def test_the_countries_and_regions_the_client_names_add_up():
+    # The page joins them into one "Location" line: a freelancer in any of them fits.
+    _, completed = details_of(
+        details_answer(
+            countries=["United States", "Turkey"], regions=["Europe"], world_region="Europe"
+        )
+    )
+    assert completed.facts.remote_regions == ["US", "TR", "150"]
+
+
+def test_the_continents_the_clients_name_are_read():
+    _, completed = details_of(details_answer(regions=["Americas", "Asia"], world_region="Asia"))
+    assert completed.facts.remote_regions == ["019", "142"]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        details_answer(),
+        details_answer(countries=[], regions=[]),
+        httpx.Response(200, json={"data": {"jobPubDetails": {"qualifications": None}}}),
+    ],
+    ids=["none", "empty", "no-qualifications"],
+)
+def test_a_job_that_names_no_place_is_left_as_listed(answer):
+    offer, completed = details_of(answer)
+    assert completed == offer
+
+
+def test_a_job_shown_only_signed_in_is_left_as_listed():
+    # 8 of 55 recent jobs answered so on 2026-12-22.
+    hidden = httpx.Response(
+        200,
+        json={
+            "errors": [
+                {
+                    "message": "Access is restricted to registered users only",
+                    "extensions": {"code": "error.job.requires.account"},
+                }
+            ],
+            "data": {"jobPubDetails": None},
+        },
+    )
+    offer, completed = details_of(hidden)
+    assert completed == offer
+
+
+def test_a_place_the_code_does_not_know_sets_no_limit(caplog):
+    # Read in part, the limit could exclude a user living in the part left out.
+    caplog.set_level(logging.INFO, logger="indijobhunter.sources.upwork")
+    offer, completed = details_of(details_answer(countries=["South Africa"], regions=["Oceania"]))
+    assert completed == offer
+    assert "Oceania" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(200, json={"errors": [{"message": "Validation error", "extensions": {}}]}),
+        httpx.Response(200, json={"data": {}}),
+        httpx.Response(200, json={"data": {"jobPubDetails": {"qualifications": {"countries": 3}}}}),
+        details_answer(countries=[{"name": "United States"}]),
+        httpx.Response(200, text="<html>not json</html>"),
+    ],
+    ids=["refused-query", "no-job", "countries-not-a-list", "countries-not-names", "not-json"],
+)
+def test_a_changed_details_answer_is_an_unexpected_format(answer):
+    with pytest.raises(SourceError) as raised:
+        details_of(answer)
+    assert raised.value.kind is SourceErrorKind.UNEXPECTED_FORMAT
+
+
+def test_a_refused_details_request_fetches_a_fresh_token_and_retries_once():
+    requests: list[httpx.Request] = []
+    refusals = iter([httpx.Response(401), details_answer(countries=["United States"])])
+    _, completed = details_of(lambda _request: next(refusals), requests)
+    assert completed.facts.remote_regions == ["US"]
+    assert sum(1 for request in requests if is_token_request(request)) == 2
+
+
+def test_an_offer_at_an_address_of_another_shape_is_left_as_listed():
+    source = make_source(site([]))
+    offer = listed_offer(source).model_copy(
+        update={"url": "https://www.upwork.com/freelance-jobs/apply/x"}
+    )
+    assert source.fetch_offer_details(offer) == offer

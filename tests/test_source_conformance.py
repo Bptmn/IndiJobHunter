@@ -1,7 +1,8 @@
 """Conformance kit: what every registered source must do, whatever its site.
 
 Every source has two functions: `fetch_offers` (its result pages) and `fetch_offer_details` (one
-offer's detail page, a no-op for sources whose offers are complete as listed). Adding a source
+offer's detail page, a no-op for sources whose offers are complete as listed, but for a source
+that reads more of every offer). Adding a source
 means adding its module and one `Case` below (how to build it against a mocked site, and the
 `SourceFacts` fields it fills there); the tests then check it like every other source. A
 registered source without a case fails `test_every_registered_source_has_a_case`.
@@ -35,7 +36,7 @@ from indijobhunter.sources.linkedin import (
     LinkedInOptions,
     LinkedInSource,
 )
-from indijobhunter.sources.upwork import TOKEN_URL, UpworkOptions, UpworkSource
+from indijobhunter.sources.upwork import DETAILS_ALIAS, TOKEN_URL, UpworkOptions, UpworkSource
 from indijobhunter.sources.welcome_to_the_jungle import (
     WelcomeToTheJungleOptions,
     WelcomeToTheJungleSource,
@@ -99,7 +100,12 @@ def _himalayas_site(request: httpx.Request) -> httpx.Response:
 def _upwork_site(request: httpx.Request) -> httpx.Response:
     if str(request.url) == TOKEN_URL:  # the address that answers the visitor token
         return httpx.Response(200, json={"accessToken": "synthetic-token", "expiresIn": 86400})
-    return httpx.Response(200, json=json.loads((FIXTURES / "upwork_search.json").read_text()))
+    answer = (
+        "upwork_job_details.json"  # a job's own query, its client's places for candidates
+        if request.url.params.get("alias") == DETAILS_ALIAS
+        else "upwork_search.json"
+    )
+    return httpx.Response(200, json=json.loads((FIXTURES / answer).read_text()))
 
 
 def _welcome_to_the_jungle_site(request: httpx.Request) -> httpx.Response:
@@ -277,6 +283,7 @@ CASES: dict[str, Case] = {
                 "hourly_rate_max",
                 "hourly_rate_min",
                 "remote_policy",
+                "remote_regions",
                 "skills",
                 "extra.pay_label",
                 "extra.seniority",
@@ -509,8 +516,11 @@ def test_fetch_offer_details_completes_an_offer_or_returns_it_unchanged(name: st
             offer.source,
             offer.url,
         )
-        if offer.has_full_details:
+        if offer.has_full_details and not source.reads_details_of_every_offer:
             assert completed == offer, "a complete offer is returned as it is"
+        elif offer.has_full_details:
+            # A source that reads more of every offer adds facts to one listed in full.
+            assert (completed.text, completed.has_full_details) == (offer.text, True)
         else:
             assert completed.has_full_details, "the detail page of a listed offer completes it"
             assert len(completed.text) >= len(offer.text)

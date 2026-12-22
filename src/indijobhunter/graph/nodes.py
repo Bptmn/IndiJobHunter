@@ -673,17 +673,21 @@ def after_relevance(state: OfferState) -> Literal["fetch_offer_details", "__end_
 
 
 def fetch_offer_details(state: OfferState, runtime: Runtime[RunContext]) -> OfferOutcome:
-    """Complete the offer with its source's detail page when its source listed only a summary.
+    """Complete the offer with its source's detail page when its source listed only a summary,
+    or reads more of every offer (Upwork's places for candidates).
 
     A site is never asked for two pages at once: the page waits for its source's lock, and the
     source paces its requests. While the offers go, each source tells how many pages its offers
     asked for so far and how many it went through, which the interface shows. A detail page that
-    fails leaves the offer with its summary.
+    fails leaves the offer as listed.
     """
     ctx = runtime.context
     offer = state["relevant"][0]
     source = offer.candidate.source
-    if offer.candidate.has_full_details or source not in ctx.sources:
+    reader = ctx.sources.get(source)
+    if reader is None or (
+        offer.candidate.has_full_details and not reader.reads_details_of_every_offer
+    ):
         return {"to_qualify": [offer]}
 
     def tell(event: Literal["started", "advanced"]) -> Callable[[int, int], None]:

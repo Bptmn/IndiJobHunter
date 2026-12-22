@@ -1,0 +1,11 @@
+{
+  "data": {
+    "jobPubDetails": {
+      "qualifications": {
+        "countries": ["United States", "Canada"],
+        "regions": ["Europe"],
+        "location": {"worldRegion": "Europe"}
+      }
+    }
+  }
+}

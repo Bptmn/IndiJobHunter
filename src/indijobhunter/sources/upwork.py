@@ -10,9 +10,9 @@ residential address and from a server's).
 
 A search takes free text (`userQuery`), `sort=recency` and pages of 10 to 50 jobs (`paging`), and
 answers each job's full description, its skills, pay, experience level and expected duration: a
-listed job needs no detail page. The description is plain text, not the HTML the job pages carry,
-with the site's highlight markers (`H^…^H`) around a word the search matched, which nothing reads
-and which the module strips. One search runs per keyword, newest first, up to
+listed job needs no detail page for its text. The description is plain text, not the HTML the job
+pages carry, with the site's highlight markers (`H^…^H`) around a word the search matched, which
+nothing reads and which the module strips. One search runs per keyword, newest first, up to
 `max_pages_per_keyword`, and a page whose jobs are all older than the cursor ends it. The search
 also takes the site's filters (job type, experience, workload, duration, hourly rate, budget band,
 client hires, contract to hire, category, skills); this source sends none of them, since the
@@ -24,6 +24,15 @@ the site's pages more than that address, which answered where it checked every p
 in US dollars (the marketplace's only currency) and becomes `SourceFacts` amounts, an hourly job's
 bounds or a fixed price as its budget, which the filters compare in euros before any LLM step and
 the inbox shows; a weekly retainer, which no field states, goes to `extra["pay_label"]` instead.
+
+The search states nothing of where the client wants its freelancers: the job's own visitor query
+(`jobPubDetails`, the one its page sends signed out) does, with the client's other preferred
+qualifications. Each job that passed the relevance filter is asked for it, one request with the
+same token (`fetch_offer_details`), and the countries and regions it names become
+`SourceFacts.remote_regions`, whether the client requires them ("Only freelancers located in the
+U.S. may apply") or prefers them: a user living elsewhere would spend Connects on a proposal the
+client does not want, so the work-mode filter excludes both (`docs/decisions.md`, "Which sites,
+and how they are read").
 """
 
 import logging
@@ -40,11 +49,13 @@ from pydantic import Field
 from indijobhunter.domain.items import (
     ContractType,
     MissionDuration,
+    OfferCandidate,
     RawItem,
     RemotePolicy,
     SourceFacts,
 )
 from indijobhunter.domain.output import SourceErrorKind
+from indijobhunter.domain.places import limit_code
 from indijobhunter.sources.base import (
     LOGO_FOLDER,
     BaseSource,
@@ -140,6 +151,36 @@ query VisitorJobSearch($requestVariables: VisitorJobSearchV1Request!) {
 }
 """
 
+# The job's own visitor query, as its page sends it signed out (`JobPubDetailsQuery`, read in the
+# page's script on 2026-12-22), with the same token as the search: of the client's preferred
+# qualifications, only the places its page joins into its "Location" line, whether required or
+# preferred (`docs/sources.md`, "Where the client wants its freelancers, measured").
+DETAILS_ALIAS = "gql-query-get-visitor-job-details"
+DETAILS_QUERY = """
+query JobPubDetailsQuery($id: ID!) {
+  jobPubDetails(id: $id) {
+    qualifications {
+      countries
+      regions
+      location { worldRegion }
+    }
+  }
+}"""
+# The errors the job's query answers for a job it does not show a visitor, as the page's own code
+# lists them (signed in only, private, for a local market, gone): such a job keeps what the search
+# gave. 8 of 55 recent jobs answered `error.job.requires.account` on 2026-12-22.
+HIDDEN_JOB_ERRORS = frozenset(
+    {
+        "error.job.is.private",
+        "error.job.is.ptc.private",
+        "error.job.requires.account",
+        "error.job.is.for.local.market",
+        "error.job.is.for.local.hiring",
+        "404",
+        "OPENING_HIDDEN",
+    }
+)
+
 
 class UpworkOptions(SourceOptions):
     """Upwork options (`sources.upwork` in `settings.yaml`)."""
@@ -215,6 +256,7 @@ class UpworkSource(BaseSource):
 
     name = "upwork"
     supports_keywords = True
+    reads_details_of_every_offer = True  # the places for candidates, never in the search
 
     def __init__(
         self,
@@ -276,6 +318,32 @@ class UpworkSource(BaseSource):
         # window.
         return FetchResult(items=list(merged.values()), new_cursor=newest)
 
+    def fetch_offer_details(self, offer: OfferCandidate) -> OfferCandidate:
+        """The offer with the countries and regions its client requires or prefers freelancers
+        to live in (`SourceFacts.remote_regions`), read from the job's own query.
+
+        Unchanged when the job names none, when its query hides it from a visitor, or when it
+        names a place the code does not know (a continent but the Americas and Asia): a limit read
+        in part could exclude a user who lives in the part left out, so it sets none."""
+        ciphertext = _ciphertext(offer.url)
+        if ciphertext is None:
+            return offer
+        names = self._with_visitor_token(lambda token: self._job_places(ciphertext, token))
+        codes = [limit_code(name) for name in names]
+        unknown = [name for name, code in zip(names, codes, strict=True) if code is None]
+        if unknown:
+            logger.info(
+                "upwork: %s names places the code does not know (%s): no limit read",
+                ciphertext,
+                ", ".join(unknown),
+            )
+            return offer
+        places = list(dict.fromkeys(code for code in codes if code))
+        if not places:
+            return offer
+        facts = offer.facts.model_copy(update={"remote_regions": places})
+        return offer.model_copy(update={"facts": facts})
+
     def close(self) -> None:
         self._site.close()
 
@@ -291,13 +359,18 @@ class UpworkSource(BaseSource):
                 return  # the page's oldest job is already known: the rest is older
 
     def _search(self, keyword: str, offset: int) -> tuple[list[dict[str, Any]], int]:
-        """One page of the site's search, and the total number of jobs it found.
+        """One page of the site's search, and the total number of jobs it found."""
+        return self._with_visitor_token(lambda token: self._search_page(keyword, offset, token))
 
-        The visitor token is fetched by one request, and the search, sent by others, may find it
-        refused, as a search sent with another session's token may be. A refused search fetches a
-        fresh token and retries once, on the session in use: the same one, or the proxy session
+    def _with_visitor_token[Answer](self, send: Callable[[str], Answer]) -> Answer:
+        """What `send` reads with the visitor token as its bearer (a page of the search, a job's
+        details).
+
+        The visitor token is fetched by one request, and `send`, which sends others, may find it
+        refused, as a request sent with another session's token may be. A refused request fetches
+        a fresh token and retries once, on the session in use: the same one, or the proxy session
         the refusal opened (`_request`). The refusal that moves the session from the machine's
-        address to the proxy, once a run as the session stays there, is not counted, so a search
+        address to the proxy, once a run as the session stays there, is not counted, so a request
         refused at that address still gets its retry through the proxy, then its fresh proxy
         session's: three attempts at most. A refusal of the token's own request propagates.
         """
@@ -306,7 +379,7 @@ class UpworkSource(BaseSource):
             token = self._visitor_token()  # a refused token request propagates at once
             was_on_the_proxy = self._using_proxy
             try:
-                return self._search_page(keyword, offset, token)
+                return send(token)
             except SourceError as exc:
                 if exc.kind is not SourceErrorKind.ACCESS_DENIED:
                     raise
@@ -315,7 +388,7 @@ class UpworkSource(BaseSource):
                         raise
                     retries_left -= 1
                 logger.info(
-                    "upwork: the search was refused (%s), fetching a fresh visitor token",
+                    "upwork: the request was refused (%s), fetching a fresh visitor token",
                     exc.message,
                 )
                 self._token = None
@@ -351,6 +424,29 @@ class UpworkSource(BaseSource):
         except (KeyError, TypeError, ValueError) as exc:
             raise SourceError(
                 SourceErrorKind.UNEXPECTED_FORMAT, f"unreadable search results: {exc!r}"
+            ) from exc
+
+    def _job_places(self, ciphertext: str, token: str) -> list[str]:
+        """The names of the places the job's client wants its freelancers in, as its query
+        answers them: countries ("United States"), regions ("Europe") and the region it places
+        the client's choice in; none for a job its query does not show a visitor."""
+        answer = self._request(
+            f"{SEARCH_URL}?alias={DETAILS_ALIAS}",
+            json={"query": DETAILS_QUERY, "variables": {"id": ciphertext}},
+            headers={
+                **SITE_HEADERS,
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+            token_bound=True,
+        )
+        try:
+            return _places_named(_json_object(answer))
+        except SourceError:
+            raise
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise SourceError(
+                SourceErrorKind.UNEXPECTED_FORMAT, f"unreadable job details: {exc!r}"
             ) from exc
 
     def _visitor_token(self) -> str:
@@ -627,6 +723,36 @@ def _json_object(answer: _Answer) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise SourceError(SourceErrorKind.UNEXPECTED_FORMAT, "the answer is not a JSON object")
     return payload
+
+
+def _ciphertext(url: str | None) -> str | None:
+    """The job's ciphertext ("~02…"), the id its query takes, from the address this module gave
+    the offer (`{SITE}/jobs/{ciphertext}`)."""
+    prefix = f"{SITE}/jobs/"
+    if not url or not url.startswith(prefix):
+        return None
+    ciphertext = url[len(prefix) :]
+    return ciphertext if ciphertext.startswith("~") and "/" not in ciphertext else None
+
+
+def _places_named(payload: dict[str, Any]) -> list[str]:
+    """The place names of a job's details answer, without repeats; none for a job its query
+    hides from a visitor. Raises `KeyError`, `TypeError` or `ValueError` on another shape."""
+    if errors := payload.get("errors"):
+        codes = {str((error.get("extensions") or {}).get("code")) for error in errors}
+        if codes <= HIDDEN_JOB_ERRORS:
+            return []
+        raise SourceError(SourceErrorKind.UNEXPECTED_FORMAT, f"job details refused: {errors}")
+    qualifications = payload["data"]["jobPubDetails"]["qualifications"] or {}
+    region = (qualifications.get("location") or {}).get("worldRegion")
+    names = [
+        *(qualifications.get("countries") or []),
+        *(qualifications.get("regions") or []),
+        *([region] if region else []),
+    ]
+    if not all(isinstance(name, str) for name in names):
+        raise ValueError(f"unexpected places {names!r}")
+    return list(dict.fromkeys(name.strip() for name in names if name.strip()))
 
 
 def offer_url_key(url: str) -> str | None:

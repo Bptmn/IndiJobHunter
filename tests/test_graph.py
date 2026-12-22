@@ -1267,6 +1267,25 @@ def test_an_offer_listed_as_a_summary_gets_its_page_and_one_listed_in_full_none(
     ]
 
 
+def test_an_offer_listed_in_full_gets_its_details_when_its_source_reads_every_offer_s(
+    profile: Profile, settings: Settings
+) -> None:
+    # Upwork lists its jobs in full and states their places for candidates in another query.
+    source = FakeSource("upwork", reads_details_of_every_offer=True)
+    ctx = run_context(profile, settings, {"upwork": source})
+    complete = OfferInProgress(
+        offer_id="b",
+        candidate=_summary_offer("upwork").model_copy(update={"has_full_details": True}),
+        relevance=KEPT,
+    )
+    told: list[Any] = []
+    nodes.fetch_offer_details(
+        _offer_state(complete), Runtime(context=ctx, stream_writer=told.append)
+    )
+    assert source.detail_calls == ["9"]
+    assert [(p.event, p.count, p.total) for p in told] == [("started", 0, 1), ("advanced", 1, 1)]
+
+
 def _offer_state(offer: OfferInProgress) -> OfferState:
     """The state of an offer's way once it passed the relevance filter."""
     return OfferState(candidate=offer.candidate, triage_summary="", relevant=[offer])
