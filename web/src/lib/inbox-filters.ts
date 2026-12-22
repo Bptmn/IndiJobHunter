@@ -1,6 +1,6 @@
 /**
  * The inbox's filters, kept in the address: a publication period (one choice), and work modes,
- * countries, contracts, ways of pay, durations and sources (any of their choices; an offer matches
+ * countries, contracts, ways of pay, durations, workloads and sources (any of their choices; an offer matches
  * one of them). The API filters the offers
  * and counts every choice (`GET /offers`); this module only reads and writes the choices. Every
  * offer but an application is deleted 30 days after its publication and archived before (the user's
@@ -20,6 +20,9 @@ type PayChoice = (typeof PAY_CHOICES)[number];
 /** How long a mission lasts, or not stated. */
 export const DURATION_CHOICES = ["short", "intermediate", "long", "unknown"] as const;
 type DurationChoice = (typeof DURATION_CHOICES)[number];
+/** How much of a week a mission takes, or not stated. */
+export const WORKLOAD_CHOICES = ["full_time", "part_time", "unknown"] as const;
+type WorkloadChoice = (typeof WORKLOAD_CHOICES)[number];
 /** The country choice of the offers that name no country, as the API calls it. */
 export const NO_COUNTRY = "unknown";
 
@@ -30,10 +33,11 @@ export type InboxFilters = {
   contracts: ContractChoice[];
   pay: PayChoice[];
   durations: DurationChoice[];
+  workloads: WorkloadChoice[];
   sources: string[];
 };
 
-export const NO_FILTERS: InboxFilters = { period: null, workModes: [], countries: [], contracts: [], pay: [], durations: [], sources: [] };
+export const NO_FILTERS: InboxFilters = { period: null, workModes: [], countries: [], contracts: [], pay: [], durations: [], workloads: [], sources: [] };
 
 // The address's names, short as the other inbox parameters (status, offer).
 const PARAMS = {
@@ -43,6 +47,7 @@ const PARAMS = {
   contracts: "contract",
   pay: "pay",
   durations: "duration",
+  workloads: "workload",
   sources: "source",
 } as const;
 // A source's registered name, as the API calls it.
@@ -64,6 +69,7 @@ export function readFilters(params: URLSearchParams): InboxFilters {
     contracts: allOf<ContractChoice>(params, PARAMS.contracts, (value) => CONTRACT_CHOICES.includes(value as ContractChoice)),
     pay: allOf<PayChoice>(params, PARAMS.pay, (value) => PAY_CHOICES.includes(value as PayChoice)),
     durations: allOf<DurationChoice>(params, PARAMS.durations, (value) => DURATION_CHOICES.includes(value as DurationChoice)),
+    workloads: allOf<WorkloadChoice>(params, PARAMS.workloads, (value) => WORKLOAD_CHOICES.includes(value as WorkloadChoice)),
     sources: allOf<string>(params, PARAMS.sources, (value) => SOURCE_CHOICE.test(value)),
   };
 }
@@ -78,6 +84,7 @@ export function writeFilters(params: URLSearchParams, filters: InboxFilters): UR
   for (const contract of filters.contracts) updated.append(PARAMS.contracts, contract);
   for (const pay of filters.pay) updated.append(PARAMS.pay, pay);
   for (const duration of filters.durations) updated.append(PARAMS.durations, duration);
+  for (const workload of filters.workloads) updated.append(PARAMS.workloads, workload);
   for (const source of filters.sources) updated.append(PARAMS.sources, source);
   return updated;
 }
@@ -91,6 +98,7 @@ export function chosenCount(filters: InboxFilters): number {
     filters.contracts.length +
     filters.pay.length +
     filters.durations.length +
+    filters.workloads.length +
     filters.sources.length
   );
 }

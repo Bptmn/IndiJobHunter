@@ -5,6 +5,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from indijobhunter.analysis.criteria import SCORING_CRITERIA
+from indijobhunter.analysis.duration import stated_duration
 from indijobhunter.analysis.extract import MAX_ANALYSED_TEXT_CHARS
 from indijobhunter.analysis.prompting import build_messages, profile_block
 from indijobhunter.config.profile import Profile
@@ -97,7 +98,9 @@ def rate_criteria(
 
     `triage_summary` is the summary of the user's recent triage (`analysis/triage_summary.py`),
     a hint the prompt ranks below the criteria and the profile; empty when there is none."""
-    extracted_json = extracted.model_dump_json(indent=2)
+    # A duration taken as long for want of one is no stated condition: the score sees none.
+    shown = extracted.model_copy(update={"duration": stated_duration(extracted)})
+    extracted_json = shown.model_dump_json(indent=2, exclude={"duration_assumed"})
     messages = build_messages(
         "score",
         criteria=_criteria_listing(),

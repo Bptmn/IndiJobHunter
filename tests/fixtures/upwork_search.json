@@ -39,6 +39,7 @@
                   "contractorTier": "ExpertLevel",
                   "createTime": "2026-11-12T14:50:11.400Z",
                   "publishTime": "2026-11-12T14:57:15.288Z",
+                  "hourlyEngagementType": "FULL_TIME",
                   "hourlyEngagementDuration": { "label": "3 to 6 months" },
                   "fixedPriceAmount": null,
                   "fixedPriceEngagementDuration": null
@@ -72,6 +73,7 @@
                   "contractorTier": "IntermediateLevel",
                   "createTime": "2026-11-12T13:40:09.088Z",
                   "publishTime": "2026-11-12T13:49:11.180Z",
+                  "hourlyEngagementType": null,
                   "hourlyEngagementDuration": null,
                   "fixedPriceAmount": { "amount": "1100.0" },
                   "fixedPriceEngagementDuration": { "label": "Less than 1 month" }
@@ -92,6 +94,7 @@
                   "contractorTier": "EntryLevel",
                   "createTime": "2026-11-12T09:10:00.000Z",
                   "publishTime": "2026-11-12T09:12:30.500Z",
+                  "hourlyEngagementType": "NOT_SURE",
                   "hourlyEngagementDuration": null,
                   "fixedPriceAmount": null,
                   "fixedPriceEngagementDuration": { "label": "More than 6 months" }

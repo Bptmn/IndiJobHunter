@@ -20,6 +20,7 @@ from indijobhunter.domain.items import (
     ApplicationQuestion,
     ContractType,
     ExtractedOffer,
+    MissionDuration,
     OfferCandidate,
     RemotePolicy,
     SourceFacts,
@@ -195,7 +196,14 @@ def test_a_country_limit_read_in_the_text_survives_a_stated_full_remote() -> Non
 
 
 def test_missing_facts_keep_llm_values() -> None:
-    llm_offer = _offer(RemotePolicy.HYBRID, client="LLM Co", daily_rate_min=400, daily_rate_max=500)
+    llm_offer = _offer(
+        RemotePolicy.HYBRID,
+        client="LLM Co",
+        daily_rate_min=400,
+        daily_rate_max=500,
+        duration=MissionDuration.LONG,
+        duration_months=12,
+    )
     assert merge_facts(llm_offer, _candidate()) == llm_offer
 
 

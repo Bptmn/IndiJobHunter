@@ -8,10 +8,12 @@ from typing import Any
 from indijobhunter.analysis.prompting import build_messages
 from indijobhunter.domain.items import (
     ExtractedOffer,
+    MissionDuration,
     OfferCandidate,
     RemotePolicy,
     SourceFacts,
     duration_of,
+    workload_of,
 )
 from indijobhunter.domain.results import StepCost
 from indijobhunter.domain.text import fold_case_and_accents
@@ -34,7 +36,8 @@ def merge_facts(extracted: ExtractedOffer, candidate: OfferCandidate) -> Extract
     The source's key facts usually describe the end client, where the text often presents an
     intermediary (an ESN, a recruiter, a platform): a place named in the text never replaces the
     source's locality. The extraction only fills what the source leaves out, with two exceptions:
-    the language, and the period of a pay the text tells (`_merged_pay`).
+    the language, and the period of a pay the text tells (`_merged_pay`). A duration neither
+    states is then taken as long, but for a fixed-price project (`_with_duration_assumed`).
     """
     facts = candidate.facts
     updates: dict[str, Any] = {}
@@ -67,8 +70,25 @@ def merge_facts(extracted: ExtractedOffer, candidate: OfferCandidate) -> Extract
     updates["duration"] = facts.duration or (
         duration_of(months) if months is not None and months > 0 else None
     )
+    # The days a week: the source's bucket, else that of the days the text states.
+    days = extracted.days_a_week
+    updates["workload"] = facts.workload or (
+        workload_of(days) if days is not None and days > 0 else None
+    )
 
-    return extracted.model_copy(update={**updates, "work_mode": work_mode})
+    return _with_duration_assumed(extracted.model_copy(update={**updates, "work_mode": work_mode}))
+
+
+def _with_duration_assumed(extracted: ExtractedOffer) -> ExtractedOffer:
+    """The offer taken as long when neither its source nor its text states a duration, unless it
+    is a fixed-price project: a mission that says nothing of its length is, in practice, a long
+    one, while a fixed price pays for a scoped piece of work (`docs/decisions.md`, "A mission
+    that states no duration"). A short mission named without a figure is not
+    assumed long: the extraction gives it a month. The duration stays marked to check."""
+    fixed_price = extracted.budget_min is not None or extracted.budget_max is not None
+    if extracted.duration is not None or fixed_price:
+        return extracted
+    return extracted.model_copy(update={"duration": MissionDuration.LONG, "duration_assumed": True})
 
 
 def _merged_pay(extracted: ExtractedOffer, facts: SourceFacts) -> dict[str, Any]:

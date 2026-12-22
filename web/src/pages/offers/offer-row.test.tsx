@@ -18,6 +18,7 @@ const offer: Schemas["InboxOffer"] = {
   budget_min: null,
   budget_max: null,
   duration: null,
+  duration_assumed: false,
   remote_policy: "full_remote",
   tracking: "to_review",
   is_new: true,
@@ -61,13 +62,25 @@ describe("an offer in the list", () => {
   });
 
   it("keeps the offer's own words when it states no figure", () => {
-    renderRow({ ...offer, duration: "mission longue", duration_months: null, mission_duration: null, language: "fr" });
+    renderRow({ ...offer, duration: "mission longue", duration_months: null, mission_duration: "long", duration_assumed: true, language: "fr" });
     expect(screen.getByText("mission longue")).toBeTruthy();
   });
 
   it("shows the bucket when the offer words no duration", () => {
     renderRow({ ...offer, duration: null, mission_duration: "long" });
     expect(screen.getByText(messages.offers.durations.long)).toBeTruthy();
+  });
+
+  it("says a duration is assumed when the offer states none", () => {
+    renderRow({ ...offer, duration: null, mission_duration: "long", duration_assumed: true });
+    expect(screen.getByText(messages.offers.assumedDuration)).toBeTruthy();
+  });
+
+  it("shows how much of a week the mission takes, when known", () => {
+    renderRow({ ...offer, workload: "full_time" });
+    expect(screen.getByText(messages.offers.workloads.full_time)).toBeTruthy();
+    renderRow({ ...offer, offer_id: "offer-2", workload: null });
+    expect(screen.getAllByText(messages.offers.workloads.full_time)).toHaveLength(1);
   });
 
   it("shows its status in the archive, which holds every status, and only there", () => {

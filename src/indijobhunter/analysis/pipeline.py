@@ -17,7 +17,7 @@ final `QualifiedOffer` (excluded or in error) carrying the costs it already incu
 from typing import Any
 
 from indijobhunter.analysis.contract import contract_accepted
-from indijobhunter.analysis.duration import duration_accepted
+from indijobhunter.analysis.duration import duration_accepted, stated_duration
 from indijobhunter.analysis.effort import (
     estimate_effort,
     fixed_price_in_euros,
@@ -310,7 +310,7 @@ def unconfirmed_requirements(
     what its source declares: its work mode, when the profile accepts only some, its contract
     type, likewise, and its duration, likewise. A profile that accepts every work mode, contract
     or duration needs none stated. A hybrid read from the place of work the text names is not
-    stated: it may be on site."""
+    stated: it may be on site; nor is a duration taken as long because none is stated."""
     unconfirmed: list[Requirement] = []
     known_modes = set(RemotePolicy) - {RemotePolicy.UNKNOWN}
     mode = extracted.work_mode.remote_policy
@@ -321,7 +321,7 @@ def unconfirmed_requirements(
     stated = extracted.contract_types or candidate.facts.contract_types
     if not stated and set(profile.contract_types) != set(ContractType):
         unconfirmed.append("contract")
-    if extracted.duration is None and set(profile.durations) != set(MissionDuration):
+    if stated_duration(extracted) is None and set(profile.durations) != set(MissionDuration):
         unconfirmed.append("duration")
     return unconfirmed
 
@@ -418,7 +418,7 @@ def qualify_offer(
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.WORK_MODE)
         elif contract_accepted(extracted.contract_types, profile.contract_types) is False:
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.CONTRACT)
-        elif duration_accepted(extracted.duration, profile.durations) is False:
+        elif duration_accepted(stated_duration(extracted), profile.durations) is False:
             fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.DURATION)
         elif rate_too_low(
             profile.min_daily_rate,

@@ -1,6 +1,6 @@
 /**
  * The inbox's Filters button and its window: work mode, location, publication date, contract, pay,
- * duration and source. Every choice shows how many offers it would show, counted by the API with
+ * duration, workload and source. Every choice shows how many offers it would show, counted by the API with
  * the other filters applied; one that would show none is greyed out and cannot be chosen, while one
  * already chosen stays clickable so it can be cleared. A choice applies at once: the list behind
  * updates.
@@ -19,6 +19,7 @@ import {
   NO_FILTERS,
   PAY_CHOICES,
   PUBLICATION_PERIODS,
+  WORKLOAD_CHOICES,
   WORK_MODE_CHOICES,
   chosenCount,
   toggled,
@@ -149,6 +150,17 @@ export function InboxFiltersButton({
                 count={count(counts?.duration, duration)}
                 chosen={filters.durations.includes(duration)}
                 onToggle={() => onChange({ ...filters, durations: toggled(filters.durations, duration) })}
+              />
+            ))}
+          </FilterGroup>
+          <FilterGroup title={text.filterGroups.workload}>
+            {WORKLOAD_CHOICES.map((workload) => (
+              <ChoicePill
+                key={workload}
+                label={text.workloads[workload]}
+                count={count(counts?.workload, workload)}
+                chosen={filters.workloads.includes(workload)}
+                onToggle={() => onChange({ ...filters, workloads: toggled(filters.workloads, workload) })}
               />
             ))}
           </FilterGroup>

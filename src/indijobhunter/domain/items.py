@@ -54,6 +54,25 @@ def duration_of(months: float) -> MissionDuration:
     return MissionDuration.LONG
 
 
+class Workload(StrEnum):
+    """How much of a working week a mission takes, which the inbox filters on."""
+
+    FULL_TIME = "full_time"  # `FULL_TIME_FROM_DAYS_A_WEEK` or more
+    PART_TIME = "part_time"
+
+
+# Full time from 30 hours a week, Upwork's own split ("More than 30 hrs/week"), over 8-hour days
+# (`domain/money.py`): four days a week, as a time-and-materials mission ("régie") often takes, is
+# full time, three is not.
+FULL_TIME_FROM_DAYS_A_WEEK = 30 / 8
+
+
+def workload_of(days_a_week: float) -> Workload:
+    """The workload of a mission taking `days_a_week`: 3.75 days (30 hours) and more is full
+    time."""
+    return Workload.FULL_TIME if days_a_week >= FULL_TIME_FROM_DAYS_A_WEEK else Workload.PART_TIME
+
+
 # The questions a site asks when one applies, as many as an application form holds (Free-Work's
 # held four at most on 2026-12-22, over 500 postings), each one sentence, with a few short choices.
 MAX_APPLICATION_QUESTIONS = 10
@@ -112,6 +131,8 @@ class SourceFacts(BaseModel):
     # and the site's own words for it when it labels one ("1 to 3 months"), which the inbox shows.
     duration: MissionDuration | None = None
     duration_text: str | None = None
+    # How much of a week the mission takes, when the site states it (Upwork's hours a week).
+    workload: Workload | None = None
     # Other fields worth showing to the extraction, as the source names them (for example a
     # duration or a seniority). A key ending in `_label` is a free label set by the poster,
     # which the offer text overrides.
@@ -314,12 +335,24 @@ class ExtractedOffer(BaseModel):
     duration_months: float | None = Field(
         default=None,
         description=(
-            "The mission's duration in months, the longest figure the offer states, or null."
+            "The mission's duration in months, the longest figure the offer states, 1 for a "
+            "short mission it names without a figure, or null."
         ),
     )
     # The bucket of the duration: the source's when it states one, else that of `duration_months`
     # (`analysis/extract.py`); None when neither is known.
     duration: SkipJsonSchema[MissionDuration | None] = None  # set by code, never asked of the model
+    # True when neither the source nor the text states a duration and the offer is no fixed-price
+    # project: such a mission is taken as long, which the inbox sorts on, but no filter excludes on
+    # it and it stays marked to check (`analysis/extract.py`, `analysis/duration.py`).
+    duration_assumed: SkipJsonSchema[bool] = False
+    days_a_week: float | None = Field(
+        default=None,
+        description="The days a week the work takes, when the offer states it, or null.",
+    )
+    # The bucket of the days a week: the source's when it states one, else that of `days_a_week`
+    # (`analysis/extract.py`); None when neither is known.
+    workload: SkipJsonSchema[Workload | None] = None  # set by code, never asked of the model
     language: str | None = None  # ISO 639-1
     location_text: str | None = None
     daily_rate_min: float | None = None  # in `daily_rate_currency`

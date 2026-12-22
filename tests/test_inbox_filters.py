@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy
+from indijobhunter.domain.items import ContractType, MissionDuration, RemotePolicy, Workload
 from indijobhunter.reporting.inbox import (
     INBOX_PAGE_SIZE,
     InboxFilters,
@@ -231,6 +231,18 @@ def test_a_duration_filter_keeps_its_missions_and_counts_each_choice() -> None:
     assert [offer.offer_id for offer in shown.offers] == ["long-90", "unknown-85", "long-60"]
     counts = shown.filter_counts.duration
     assert counts == {"short": 1, "intermediate": 1, "long": 2, "unknown": 1}
+
+
+def test_a_workload_filter_keeps_its_missions_and_counts_each_choice() -> None:
+    offers = [
+        _offer("full").model_copy(update={"workload": Workload.FULL_TIME}),
+        _offer("part").model_copy(update={"workload": Workload.PART_TIME}),
+        _offer("unstated"),
+    ]
+    filters = InboxFilters(workloads=["full_time", "unknown"])
+    shown = build_inbox(offers, ["to_review"], filters, NOW)
+    assert [offer.offer_id for offer in shown.offers] == ["full", "unstated"]
+    assert shown.filter_counts.workload == {"full_time": 1, "part_time": 1, "unknown": 1}
 
 
 def test_an_offer_goes_to_the_archive_days_after_it_was_found_unless_applied_to() -> None:

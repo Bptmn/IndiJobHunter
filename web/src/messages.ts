@@ -131,6 +131,7 @@ export const messages = {
       location: "Location",
       timeZone: "Working hours",
       duration: "Duration",
+      workload: "Workload",
       client: "Company",
       language: "Language of the offer",
       unconfirmed: "To check before applying",
@@ -146,7 +147,7 @@ export const messages = {
   },
   offers: {
     filters: "Filter by status",
-    // The Filters button, its window and its seven filters, each choice with how many offers it shows.
+    // The Filters button, its window and its eight filters, each choice with how many offers it shows.
     filterButton: "Filters",
     filterGroups: {
       workMode: "Work mode",
@@ -155,6 +156,7 @@ export const messages = {
       contract: "Contract type",
       pay: "Pay",
       duration: "Duration",
+      workload: "Workload",
       source: "Source",
     },
     periods: {
@@ -176,6 +178,13 @@ export const messages = {
       short: "Under 2 months",
       intermediate: "2 to 6 months",
       long: "6 months or more",
+      unknown: "Not stated",
+    },
+    // A mission that states no duration and is no fixed-price project, taken as long.
+    assumedDuration: "6 months or more, assumed",
+    workloads: {
+      full_time: "Full time",
+      part_time: "Part time",
       unknown: "Not stated",
     },
     // The lowest score shown, set from the "To review" tab: the setting `min_score_shown`.

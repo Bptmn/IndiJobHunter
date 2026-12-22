@@ -9,10 +9,11 @@ through `curl_cffi` (`_CurlSite`): the route that passes signed out (measured on
 residential address and from a server's).
 
 A search takes free text (`userQuery`), `sort=recency` and pages of 10 to 50 jobs (`paging`), and
-answers each job's full description, its skills, pay, experience level and expected duration: a
-listed job needs no detail page for its text. The description is plain text, not the HTML the job
-pages carry, with the site's highlight markers (`H^…^H`) around a word the search matched, which
-nothing reads and which the module strips. One search runs per keyword, newest first, up to
+answers each job's full description, its skills, pay, experience level, expected duration and, for
+an hourly job, the hours a week its client expects (`SourceFacts.workload`): a listed job needs no
+detail page for its text. The description is plain text, not the HTML the job pages carry, with
+the site's highlight markers (`H^…^H`) around a word the search matched, which nothing reads and
+which the module strips. One search runs per keyword, newest first, up to
 `max_pages_per_keyword`, and a page whose jobs are all older than the cursor ends it. The search
 also takes the site's filters (job type, experience, workload, duration, hourly rate, budget band,
 client hires, contract to hire, category, skills); this source sends none of them, since the
@@ -53,6 +54,7 @@ from indijobhunter.domain.items import (
     RawItem,
     RemotePolicy,
     SourceFacts,
+    Workload,
 )
 from indijobhunter.domain.output import SourceErrorKind
 from indijobhunter.domain.places import limit_code
@@ -88,6 +90,15 @@ DURATIONS = {
     "1 to 3 months": MissionDuration.INTERMEDIATE,
     "3 to 6 months": MissionDuration.LONG,
     "More than 6 months": MissionDuration.LONG,
+}
+# The hours a week an hourly job's client expects (`hourlyEngagementType`), which its page shows as
+# "More than 30 hrs/week" or "Less than 30 hrs/week"; the site's own filter groups `AS_NEEDED`
+# with `PART_TIME` under the latter. `NOT_SURE` ("I don't know yet") and a fixed-price job, which
+# states none, have no workload (measured on 326 jobs on 2026-12-23, `docs/sources.md`).
+WORKLOADS = {
+    "FULL_TIME": Workload.FULL_TIME,
+    "PART_TIME": Workload.PART_TIME,
+    "AS_NEEDED": Workload.PART_TIME,
 }
 _OFFER_URL = re.compile(r"^https?://(?:www\.)?upwork\.com/.*?~(\d+)(?:[/?#]|$)", re.IGNORECASE)
 SEARCH_URL = f"{SITE}/api/graphql/v1"
@@ -139,6 +150,7 @@ query VisitorJobSearch($requestVariables: VisitorJobSearchV1Request!) {
               contractorTier
               createTime
               publishTime
+              hourlyEngagementType
               hourlyEngagementDuration { label }
               fixedPriceAmount { amount }
               fixedPriceEngagementDuration { label }
@@ -648,6 +660,7 @@ class UpworkSource(BaseSource):
                 skills=_skills(result.get("ontologySkills") or []),
                 duration=DURATIONS.get(duration) if duration else None,
                 duration_text=duration,
+                workload=WORKLOADS.get(str(job.get("hourlyEngagementType"))),
                 extra=extra,
             ),
         )
