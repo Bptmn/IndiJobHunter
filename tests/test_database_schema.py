@@ -22,6 +22,7 @@ from indijobhunter.analysis.application_draft import MAX_DRAFT_CHARS
 from indijobhunter.config.profile import Profile, load_profile
 from indijobhunter.config.settings import settings_from
 from indijobhunter.database import DatabaseNewerThanCodeError, apply_migrations, migrations
+from indijobhunter.domain.items import ExtractedOffer, MissionDuration, RemotePolicy, WorkMode
 from indijobhunter.domain.triage import DismissalReason
 from indijobhunter.memory import SeenOffer
 from indijobhunter.memory_backends import open_postgres_store
@@ -454,6 +455,42 @@ def test_a_profile_without_experiences_keeps_none(database_url: str) -> None:
     _execute(database_url, migration.read_text())
     [(profile,)] = _execute(database_url, "select profile from app.profile")
     assert profile["identity"]["experiences"] == []
+
+
+def test_an_offer_that_states_no_duration_becomes_long_unless_it_is_a_fixed_price(
+    database_url: str,
+) -> None:
+    """`0012` takes as long, marked assumed, each stored offer the extraction read with no
+    duration and no fixed price, as the code now does; a stated duration, a fixed-price project
+    and an offer never read are left alone. Run twice, it changes nothing."""
+    migration = next(path for path in migrations() if path.name.startswith("0012_"))
+
+    def extracted_before(**fields: object) -> dict[str, Any]:
+        # As the code stored it before: none of the fields this change adds.
+        read = ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.UNKNOWN), **fields)
+        stored = read.model_dump(mode="json")
+        for added in ("duration_assumed", "days_a_week", "workload"):
+            del stored[added]
+        return stored
+
+    run = _insert_run(database_url)
+    rows = {
+        "unstated": {"extracted": extracted_before(), "title": "Mission"},
+        "stated": {"extracted": extracted_before(duration="intermediate", duration_months=3)},
+        "fixed-price": {"extracted": extracted_before(budget_max=2000)},
+        "never-read": {"extracted": None},
+    }
+    for offer_id, offer in rows.items():
+        _insert_offer(database_url, run, offer_id=offer_id, offer=Jsonb(offer))
+    for _ in range(2):
+        _execute(database_url, migration.read_text())
+    stored = dict(_execute(database_url, "select offer_id, offer from app.offers"))
+    unstated = ExtractedOffer.model_validate(stored["unstated"]["extracted"])  # what the code reads
+    assert unstated.duration is MissionDuration.LONG and unstated.duration_assumed
+    assert stored["unstated"]["title"] == "Mission"
+    assert stored["stated"]["extracted"] == rows["stated"]["extracted"]
+    assert stored["fixed-price"]["extracted"] == rows["fixed-price"]["extracted"]
+    assert stored["never-read"] == {"extracted": None}
 
 
 def test_a_tailored_cv_is_kept_whole_with_its_date(database_url: str) -> None:
