@@ -1,17 +1,17 @@
 /**
  * The application to one offer: the message to the client and a CV in English, each tailored to
  * the offer. The offer's detail shows a panel with one button, which opens a window over the page,
- * its two tabs under its title, on the tab last shown. On the Message tab, on its left, what the AI reads, the user's optional
- * note and the button to write the draft; on its right, the draft in a rich text editor
+ * its two tabs under its title, on the tab last shown, and on their row, at its right, where to apply
+ * (the address the site links for it, else the offer's page) and "I applied", which marks the offer
+ * applied: the user sends the application themselves, the app never does. On the Message tab, on
+ * its left, what the AI reads, the user's optional note and the button to write the draft; on its right, the draft in a rich text editor
  * (`draft-editor.tsx`, `lib/draft-markdown.ts`), saved with its button and copied to be sent from
  * the site. The CV tab has the same left side and the CV on its right (`tailored-cv.tsx`). The AI
  * writes each on the user's request only, from their profile against the offer's text, and the
  * API keeps it with the offer, the draft as Markdown. A new one replaces the one kept, so the window
  * asks first. Under the draft, the draft's answers to the questions of the site's form, each copied
  * on its own (one the profile does not settle is left to the user), then what the offer asks that
- * the profile does not state, for the user to add if it is true. Under both tabs, at the window's
- * foot, where to apply (the address the site links for it, else the offer's page) and "I applied",
- * which marks the offer applied: the user sends the application themselves, the app never does.
+ * the profile does not state, for the user to add if it is true.
  *
  * On a phone the window takes the whole screen and its two parts stack, the note first.
  */
@@ -102,16 +102,18 @@ export function ApplicationDraft({
             "md:h-[min(52rem,calc(100dvh-4rem))] md:w-[calc(100%-4rem)] md:max-w-[78rem] md:rounded-4xl md:overflow-hidden",
           )}
         >
-          {/* On a phone the whole window scrolls, the bar after the tab's content, so the keyboard
-              leaves the text typed in sight; from a tablet on, each tab scrolls on its own above the
-              bar. */}
+          {/* On a phone the whole window scrolls, so the keyboard leaves the text typed in sight; from
+              a tablet on, each tab scrolls on its own under the title. */}
           <div className="flex min-h-0 flex-1 flex-col max-md:overflow-y-auto">
             <div className="flex flex-col gap-4 border-b border-border px-5 pt-5 pr-16 pb-4 md:px-8 md:pt-7">
               <div className="flex min-w-0 flex-col gap-1">
                 <DialogTitle className="text-xl">{text.title}</DialogTitle>
                 <DialogDescription>{offerTitle}</DialogDescription>
               </div>
-              <Tabs tab={tab} onChange={setTab} />
+              <div className="flex flex-wrap items-center gap-3">
+                <Tabs tab={tab} onChange={setTab} />
+                <ApplyBar apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
+              </div>
             </div>
             {/* Both tabs stay mounted, the other one hidden, so a note typed, what was left out of
                 the CV and a writing under way outlive a switch of tab while the window is open. */}
@@ -132,7 +134,6 @@ export function ApplicationDraft({
                 onEdited={(content) => setEditedCv(cv && content !== null ? { content, of: cv.updated_at } : null)}
               />
             </div>
-            <ApplyBar apply={apply} applied={applied} onApplied={onApplied} marking={marking} failed={markFailed} />
           </div>
         </DialogContent>
       </Dialog>
@@ -140,7 +141,9 @@ export function ApplicationDraft({
   );
 }
 
-/** Where to apply, and the button that marks the offer applied once the user sent it. */
+/** Where to apply, and the button that marks the offer applied once the user sent it, on the tabs'
+ * row at its right. That the user sends it themselves is said to screen readers; the buttons say it
+ * on screen. */
 function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: ApplyLink | null; applied: boolean; onApplied: () => void; marking: boolean; failed: boolean }) {
   const text = messages.offers.draft;
   const demoLink = useDemoLinkHandlers();
@@ -152,18 +155,23 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
     onApplied();
   };
   return (
-    <div role="group" aria-label={text.applying} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-brand-soft px-5 py-3 md:px-8">
-      <p className={cn("mr-auto flex min-w-48 flex-1 items-center gap-2 text-sm", applied ? "font-medium" : "text-muted-foreground")}>
-        {applied && <Send aria-hidden className="size-4 shrink-0 text-brand" />}
-        {applied ? text.applied : text.applyHint}
+    <div role="group" aria-label={text.applying} aria-describedby="apply-hint" className="flex flex-wrap items-center gap-2 md:ml-auto md:justify-end">
+      <p id="apply-hint" className="sr-only">
+        {text.applyHint}
       </p>
+      {applied && (
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <Send aria-hidden className="size-4 shrink-0 text-brand" />
+          {text.applied}
+        </p>
+      )}
       {apply && (
         <a
           href={apply.href}
           target="_blank"
           rel="noopener noreferrer"
           {...demoLink}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] border-muted bg-card px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
+          className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-border bg-card px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
         >
           {messages.offers.applyOn(apply.host)}
           <ArrowUpRight aria-hidden className="size-4" />
@@ -176,7 +184,7 @@ function ApplyBar({ apply, applied, onApplied, marking, failed }: { apply: Apply
         </Button>
       )}
       {pressed && failed && !marking && (
-        <p role="alert" className="w-full text-sm font-semibold text-destructive">
+        <p role="alert" className="w-full text-sm font-semibold text-destructive md:text-right">
           {text.markAppliedFailed}
         </p>
       )}

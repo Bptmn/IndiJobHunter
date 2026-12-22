@@ -245,8 +245,10 @@ describe("the application draft", () => {
     await openWindow();
 
     const bar = screen.getByRole("group", { name: text.applying });
-    // At the window's foot, under the tabs' content.
-    expect(screen.getByRole("tabpanel").compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // On the tabs' row, without the hint on screen: it describes the group to screen readers.
+    expect(screen.getByRole("tablist").parentElement?.contains(bar)).toBe(true);
+    expect(bar.getAttribute("aria-describedby")).toBe("apply-hint");
+    expect(document.getElementById("apply-hint")?.className).toContain("sr-only");
     const link = within(bar).getByRole("link", { name: messages.offers.applyOn("careers.example.com") });
     expect(link.getAttribute("href")).toBe("https://careers.example.com/jobs/1");
     fireEvent.click(within(bar).getByRole("button", { name: text.markApplied }));
