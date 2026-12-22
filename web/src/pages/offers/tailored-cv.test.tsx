@@ -74,9 +74,11 @@ function renderDetail(offer: object = detail, wrap: (children: ReactNode) => Rea
 const sent = (method: string) => sentRequests.filter((request) => request.method === method && new URL(request.url).pathname.endsWith("/cv"));
 
 describe("the tailored CV", () => {
-  it("opens on its tab, is written on request with the note, then shows its page and what it left out", async () => {
+  it("has its tab in the application's window, is written on request with the note, then shows its page and what it left out", async () => {
     renderDetail();
-    fireEvent.click(await screen.findByRole("button", { name: text.start }));
+    fireEvent.click(await screen.findByRole("button", { name: messages.offers.draft.start }));
+    expect(screen.getByRole("tab", { name: messages.offers.draft.tabMessage }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: messages.offers.draft.tabCv }));
     expect(screen.getByRole("tab", { name: messages.offers.draft.tabCv }).getAttribute("aria-selected")).toBe("true");
     const shown = () => within(screen.getByRole("tabpanel"));
     fireEvent.change(shown().getByLabelText(messages.offers.draft.note), { target: { value: "My data work" } });
@@ -97,7 +99,9 @@ describe("the tailored CV", () => {
 
   it("saves the user's changes, the PDF waiting for them", async () => {
     renderDetail({ ...detail, tailored_cv: kept(content) });
-    fireEvent.click(await screen.findByRole("button", { name: text.open }));
+    fireEvent.click(await screen.findByRole("button", { name: messages.offers.draft.open }));
+    // A CV kept with no message opens the window on it.
+    expect(screen.getByRole("tab", { name: messages.offers.draft.tabCv }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(await screen.findByRole("radio", { name: text.edit }));
     fireEvent.change(screen.getByLabelText(text.headline), { target: { value: "Analytics engineer" } });
     expect(screen.getByText(text.unsaved)).toBeTruthy();
@@ -122,8 +126,9 @@ describe("the tailored CV", () => {
     renderDetail(detail, (children) => (
       <DemoUnavailableContext.Provider value={{ demo: true, explain: (what) => (explained = what) }}>{children}</DemoUnavailableContext.Provider>
     ));
-    fireEvent.click(await screen.findByRole("button", { name: text.start }));
-    fireEvent.click(screen.getByRole("button", { name: text.write }));
+    fireEvent.click(await screen.findByRole("button", { name: messages.offers.draft.start }));
+    fireEvent.click(screen.getByRole("tab", { name: messages.offers.draft.tabCv }));
+    fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: text.write }));
     expect(explained).toBe("tailoredCv");
     expect(sent("POST")).toHaveLength(0);
   });
