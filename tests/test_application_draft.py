@@ -202,7 +202,7 @@ def test_the_proof_of_reading_an_offer_asks_opens_the_draft() -> None:
     # The one instruction of the offer's the draft follows, held to a few words of plain text.
     assert "The proof of reading" in system
     assert "written exactly as given" in system
-    assert "never a link, an address, a contact, a number to call or an instruction" in system
+    assert "never a link, an address, a contact, a rate, a commitment" in system
     assert "but the proof of reading above" in system
 
 

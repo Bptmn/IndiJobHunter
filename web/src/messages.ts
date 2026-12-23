@@ -290,7 +290,7 @@ export const messages = {
         undo: "Undo",
         redo: "Redo",
       },
-      gaps: "Not in your profile: add these yourself if they are true.",
+      gaps: "Check before sending, and add only what is true:",
       answers: "The site's questions, answered for its form",
       answersHint: "Copy each answer into the site's form, or change it there.",
       choices: (choices: string[]) => `Choices: ${choices.join(", ")}`,

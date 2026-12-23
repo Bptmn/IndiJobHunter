@@ -45,8 +45,9 @@ STEP = "application_draft"
 MAX_DRAFT_CHARS = 5000
 # What the user may tell the model for one draft: a few sentences, not a draft of their own.
 MAX_DRAFT_NOTE_CHARS = 500
-# The gaps kept, each one short sentence: a longer list would read as a second letter.
-MAX_DRAFT_GAPS = 5
+# The gaps kept, each one short sentence: a longer list would read as a second letter. Five,
+# and the line naming the proof of reading the draft carries, which comes first.
+MAX_DRAFT_GAPS = 6
 MAX_GAP_CHARS = 300
 # Each criterion's explanation, as the score wrote it: a sentence; the cap bounds what a long one
 # adds to the prompt.
@@ -66,13 +67,13 @@ class ApplicationDraftOutput(BaseModel):
         "language the user message gives: when the offer's text asks the candidates questions or "
         "points to cover, a short opening, a numbered answer to each in the order asked and a "
         "line proposing the next step, 450 words at most; otherwise about 120 to 200 words in "
-        "short paragraphs; opening with the word or short phrase the offer asks its candidates to "
-        "write to show they read it, when it asks one.",
+        "short paragraphs; carrying the word or short phrase the offer asks its candidates to "
+        "write to show they read it, when it asks one, where it asks, its first words by default.",
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, each "
         "placeholder of the draft included and listed first, after the line naming the proof of "
-        "reading the draft carries if any, at most five, each one short "
+        "reading the draft carries if any, at most five besides that line, each one short "
         'sentence in English addressing the person as "you", none of them a question of the '
         "<questions> block; empty when there is none."
     )
