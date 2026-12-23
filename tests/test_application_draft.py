@@ -12,6 +12,7 @@ from indijobhunter.analysis.application_draft import (
     MAX_ANSWER_CHARS,
     MAX_DRAFT_GAPS,
     MAX_GAP_CHARS,
+    PROOF_NOT_CARRIED,
     ApplicationDraftOutput,
     DraftAnswer,
     clean_gaps,
@@ -339,8 +340,9 @@ def test_no_proof_leaves_the_draft_and_its_gaps_as_written(profile: Profile) -> 
 
 def test_a_proof_is_kept_only_as_the_offer_writes_it() -> None:
     text = 'Please begin your proposal with "AI PROJECT \u2013 FIXED\nPRICE" to confirm.'
+    # On one line, in the text's own case.
     assert proof_of_reading(" \u201cai project \u2013 fixed price\u201d ", text) == (
-        "AI PROJECT \u2013 FIXED\nPRICE"
+        "AI PROJECT \u2013 FIXED PRICE"
     )
     # Not in the text, the model's own words: nothing is written in the user's name.
     assert proof_of_reading("I accept the terms", text) == ""
@@ -357,3 +359,32 @@ def test_a_proof_with_a_link_an_address_a_sum_or_many_words_is_refused() -> None
     assert proof_of_reading("I charge $15 an hour", text) == ""
     many = "one two three four five six seven eight nine ten eleven twelve thirteen"
     assert proof_of_reading(many, text) == ""
+
+
+def test_a_proof_is_a_whole_phrase_in_the_text_s_own_case_first() -> None:
+    assert proof_of_reading("AI", "Send details by email. Start your reply with AI.") == "AI"
+    assert proof_of_reading("ai", "Send details by email.") == ""
+    assert proof_of_reading("clarity", "Clarity matters. Start with CLARITY.") == "Clarity"
+    assert proof_of_reading("CLARITY", "Clarity matters. Start with CLARITY.") == "CLARITY"
+
+
+def test_a_proof_is_found_whatever_quotes_or_escapes_the_text_writes() -> None:
+    assert proof_of_reading(
+        "I've read the brief", "Start with \u201cI\u2019ve read the brief\u201d."
+    ) == ("I've read the brief")
+    assert proof_of_reading("blue_whale", "Start with blue\\_whale.") == "blue_whale"
+
+
+def test_a_proof_the_code_does_not_keep_is_named_for_the_user(profile: Profile) -> None:
+    llm = _llm("Hello,\n\nAlex", ["A"], proof="words the offer never wrote")
+    written = write_application_draft(profile, _offer_asking_a_proof(), "", llm, {})
+    assert written.text == "Hello,\n\nAlex"
+    assert written.gaps == [PROOF_NOT_CARRIED, "A"]
+
+
+def test_a_proof_alone_is_no_message(profile: Profile) -> None:
+    # The route answers 502 for an empty draft: the proof alone must not pass for one.
+    written = write_application_draft(
+        profile, _offer_asking_a_proof(), "", _llm("Clarity", proof="clarity"), {}
+    )
+    assert written.text == ""

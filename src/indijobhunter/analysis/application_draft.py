@@ -56,11 +56,19 @@ MAX_EXPLANATION_CHARS = 400
 # An answer to one question of the site's form: a choice, or a few sentences of free text.
 MAX_ANSWER_CHARS = 1200
 # The proof of reading an offer may ask: a word or a short phrase, never a link, an address or a
-# sum, which an offer's text could slip in under the user's name.
+# currency, which an offer's text could slip in under the user's name.
 MAX_PROOF_WORDS = 12
 MAX_PROOF_CHARS = 120
 PROOF_REFUSED = re.compile(r"://|www\.|@|[$€£¥%]")
-PROOF_QUOTES = "\"'“”‘’«» "
+PROOF_QUOTES = "\"' "
+# Typographic quotes and apostrophes read as plain ones, and a Markdown escape as the character it
+# escapes, so a phrase the model copied plainly is found in a text that writes them otherwise.
+PLAIN_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "«": '"', "»": '"'})
+MARKDOWN_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|~<>])")
+PROOF_NOT_CARRIED = (
+    "The offer asks its candidates to write a word or phrase to show they read it, which the "
+    "draft does not carry: check the offer and add it yourself if it is right."
+)
 # An ISO 639-1 code, the shape the extraction is asked for.
 LANGUAGE_CODE = re.compile(r"[a-z]{2}")
 
@@ -80,7 +88,7 @@ class ApplicationDraftOutput(BaseModel):
         default="",
         description="The word or short phrase the offer's text asks the candidates to write in "
         "their message to show they read it, copied exactly as the text writes it, without its "
-        "quotes; empty when it asks none.",
+        "quotes; empty when it asks none, or when the rule leaves it out, named in `gaps` instead.",
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, each "
@@ -130,11 +138,17 @@ def clean_gaps(raw: list[str]) -> list[str]:
     return kept[:MAX_DRAFT_GAPS]
 
 
+def _plain(text: str) -> str:
+    """The text with plain quotes, no Markdown escape and single spaces, as phrases are compared."""
+    return " ".join(MARKDOWN_ESCAPE.sub(r"\1", text.translate(PLAIN_QUOTES)).split())
+
+
 def proof_of_reading(raw: str, offer_text: str) -> str:
-    """The proof of reading the model copied, as the offer's text writes it, or empty: when it
-    is too long, holds a link, an address or a sum, or is not in the text the model read, which
-    keeps it from writing anything of its own on the message's first line."""
-    phrase = " ".join(raw.split()).strip(PROOF_QUOTES)
+    """The proof of reading the model copied, as the offer's text writes it (its case first), on
+    one line, or empty: when it is too long, holds a link, an address or a currency, or is not a
+    whole phrase of the text the model read, which keeps it from writing anything of its own on
+    the message's first line."""
+    phrase = _plain(raw).strip(PROOF_QUOTES)
     if (
         not phrase
         or len(phrase) > MAX_PROOF_CHARS
@@ -142,22 +156,29 @@ def proof_of_reading(raw: str, offer_text: str) -> str:
         or PROOF_REFUSED.search(phrase)
     ):
         return ""
-    # The offer's own spelling, its case included, found with any spacing between the words.
-    pattern = r"\s+".join(re.escape(word) for word in phrase.split())
-    found = re.search(pattern, offer_text, re.IGNORECASE)
+    # A whole phrase, never one inside a word ("ai" in "details"), in the text's own case when
+    # it writes it so, else in whatever case it writes it.
+    text = _plain(offer_text)
+    pattern = rf"(?<!\w){re.escape(phrase)}(?!\w)"
+    found = re.search(pattern, text) or re.search(pattern, text, re.IGNORECASE)
     return found.group(0) if found else ""
 
 
-def with_proof_of_reading(draft: str, gaps: list[str], proof: str) -> tuple[str, list[str]]:
+def with_proof_of_reading(
+    draft: str, gaps: list[str], copied: str, proof: str
+) -> tuple[str, list[str]]:
     """The draft with the proof of reading alone on its first line, a paragraph of its own before
-    the message, and a line first in the gaps naming it, so the user keeps it; as they were
-    without one. A first line the model wrote with the phrase alone, against the prompt, goes, so
-    the phrase is not there twice."""
+    the message, and a line first in the gaps naming it, so the user keeps it. One the model
+    `copied` that the code did not keep is named in the gaps for the user to check; without
+    either, the draft and gaps as they were. A first line the model wrote with the phrase alone,
+    against the prompt, goes, so the phrase is not there twice; an empty message stays empty."""
     if not proof:
-        return draft, gaps
+        return draft, [PROOF_NOT_CARRIED, *gaps] if copied.strip() else gaps
     first_line, _, rest = draft.partition("\n")
-    if first_line.strip(PROOF_QUOTES + ".,:;!*").casefold() == proof.casefold():
+    if _plain(first_line).strip(PROOF_QUOTES + ".,:;!*").casefold() == proof.casefold():
         draft = rest.strip()
+    if not draft:
+        return "", gaps
     named = f'The draft starts with "{proof}", as the offer asks its candidates: keep it.'
     return f"{proof}\n\n{draft}", [named, *gaps]
 
@@ -276,7 +297,9 @@ def write_application_draft(
     result = llm.invoke_structured(STEP, ApplicationDraftOutput, messages, metadata)
     output = result.parsed
     proof = proof_of_reading(output.proof_of_reading, text)
-    draft, gaps = with_proof_of_reading(output.draft.strip(), clean_gaps(output.gaps), proof)
+    draft, gaps = with_proof_of_reading(
+        output.draft.strip(), clean_gaps(output.gaps), output.proof_of_reading, proof
+    )
     return WrittenDraft(
         text=draft,
         gaps=gaps,
