@@ -17,10 +17,11 @@ inventing an experience, a figure or a skill, and lists instead what the offer a
 states; a question of the offer's they do not settle, a rate or an availability always, is left to
 the user as a placeholder in brackets. Its only links are the profile's own (`cv.links`) or the
 note's, never one from the offer. When the offer asks its candidates to put a given word or
-short phrase in their message to show they read it, the draft carries it where asked, its first
-words by default: the one instruction of the offer's it follows, held to a few words of plain
-text. The offer's text, its facts and the score's explanations (written by a model that read the
-offer) are untrusted, kept in the human part of the prompt. The language is the offer's own, as the
+short phrase in their message to show they read it, the model copies it apart from the draft and
+the code puts it alone on the message's first line, once it finds it in the offer's text: the one
+instruction of the offer's the draft follows, held to a few words of plain text. The offer's
+text, its facts and the score's explanations (written by a model that read the offer) are
+untrusted, kept in the human part of the prompt. The language is the offer's own, as the
 extraction read it, decided here rather than by the model.
 """
 
@@ -45,15 +46,21 @@ STEP = "application_draft"
 MAX_DRAFT_CHARS = 5000
 # What the user may tell the model for one draft: a few sentences, not a draft of their own.
 MAX_DRAFT_NOTE_CHARS = 500
-# The gaps kept, each one short sentence: a longer list would read as a second letter. Five,
-# and the line naming the proof of reading the draft carries, which comes first.
-MAX_DRAFT_GAPS = 6
+# The gaps kept, each one short sentence: a longer list would read as a second letter. The line
+# naming the proof of reading, when the draft carries one, comes before them.
+MAX_DRAFT_GAPS = 5
 MAX_GAP_CHARS = 300
 # Each criterion's explanation, as the score wrote it: a sentence; the cap bounds what a long one
 # adds to the prompt.
 MAX_EXPLANATION_CHARS = 400
 # An answer to one question of the site's form: a choice, or a few sentences of free text.
 MAX_ANSWER_CHARS = 1200
+# The proof of reading an offer may ask: a word or a short phrase, never a link, an address or a
+# sum, which an offer's text could slip in under the user's name.
+MAX_PROOF_WORDS = 12
+MAX_PROOF_CHARS = 120
+PROOF_REFUSED = re.compile(r"://|www\.|@|[$€£¥%]")
+PROOF_QUOTES = "\"'“”‘’«» "
 # An ISO 639-1 code, the shape the extraction is asked for.
 LANGUAGE_CODE = re.compile(r"[a-z]{2}")
 
@@ -67,13 +74,17 @@ class ApplicationDraftOutput(BaseModel):
         "language the user message gives: when the offer's text asks the candidates questions or "
         "points to cover, a short opening, a numbered answer to each in the order asked and a "
         "line proposing the next step, 450 words at most; otherwise about 120 to 200 words in "
-        "short paragraphs; carrying the word or short phrase the offer asks its candidates to "
-        "write to show they read it, when it asks one, where it asks, its first words by default.",
+        "short paragraphs; never the proof of reading, which goes in `proof_of_reading`.",
+    )
+    proof_of_reading: str = Field(
+        default="",
+        description="The word or short phrase the offer's text asks the candidates to write in "
+        "their message to show they read it, copied exactly as the text writes it, without its "
+        "quotes; empty when it asks none.",
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, each "
-        "placeholder of the draft included and listed first, after the line naming the proof of "
-        "reading the draft carries if any, at most five besides that line, each one short "
+        "placeholder of the draft included and listed first, at most five, each one short "
         'sentence in English addressing the person as "you", none of them a question of the '
         "<questions> block; empty when there is none."
     )
@@ -117,6 +128,38 @@ def clean_gaps(raw: list[str]) -> list[str]:
         seen.add(gap.casefold())
         kept.append(gap)
     return kept[:MAX_DRAFT_GAPS]
+
+
+def proof_of_reading(raw: str, offer_text: str) -> str:
+    """The proof of reading the model copied, as the offer's text writes it, or empty: when it
+    is too long, holds a link, an address or a sum, or is not in the text the model read, which
+    keeps it from writing anything of its own on the message's first line."""
+    phrase = " ".join(raw.split()).strip(PROOF_QUOTES)
+    if (
+        not phrase
+        or len(phrase) > MAX_PROOF_CHARS
+        or len(phrase.split()) > MAX_PROOF_WORDS
+        or PROOF_REFUSED.search(phrase)
+    ):
+        return ""
+    # The offer's own spelling, its case included, found with any spacing between the words.
+    pattern = r"\s+".join(re.escape(word) for word in phrase.split())
+    found = re.search(pattern, offer_text, re.IGNORECASE)
+    return found.group(0) if found else ""
+
+
+def with_proof_of_reading(draft: str, gaps: list[str], proof: str) -> tuple[str, list[str]]:
+    """The draft with the proof of reading alone on its first line, a paragraph of its own before
+    the message, and a line first in the gaps naming it, so the user keeps it; as they were
+    without one. A first line the model wrote with the phrase alone, against the prompt, goes, so
+    the phrase is not there twice."""
+    if not proof:
+        return draft, gaps
+    first_line, _, rest = draft.partition("\n")
+    if first_line.strip(PROOF_QUOTES + ".,:;!*").casefold() == proof.casefold():
+        draft = rest.strip()
+    named = f'The draft starts with "{proof}", as the offer asks its candidates: keep it.'
+    return f"{proof}\n\n{draft}", [named, *gaps]
 
 
 def matched_answers(questions: list[ApplicationQuestion], raw: list[str]) -> list[DraftAnswer]:
@@ -217,12 +260,13 @@ def write_application_draft(
     user's `note` for this draft (empty: none), with an answer to each question of the site's
     application form."""
     questions = offer.candidate.facts.application_questions
+    # As far as the extraction and the score read it: the prompt's size stays bounded.
+    text = offer.candidate.text[:MAX_ANALYSED_TEXT_CHARS]
     messages = build_messages(
         STEP,
         profile=as_yaml(_profile_view(profile)),
         title=offer.candidate.title or offer.title,
-        # As far as the extraction and the score read it: the prompt's size stays bounded.
-        text=offer.candidate.text[:MAX_ANALYSED_TEXT_CHARS],
+        text=text,
         facts=as_yaml(facts_view(offer)),
         assessment=as_yaml(assessment_view(offer)),
         questions=_questions_view(questions),
@@ -231,9 +275,11 @@ def write_application_draft(
     )
     result = llm.invoke_structured(STEP, ApplicationDraftOutput, messages, metadata)
     output = result.parsed
+    proof = proof_of_reading(output.proof_of_reading, text)
+    draft, gaps = with_proof_of_reading(output.draft.strip(), clean_gaps(output.gaps), proof)
     return WrittenDraft(
-        text=output.draft.strip(),
-        gaps=clean_gaps(output.gaps),
+        text=draft,
+        gaps=gaps,
         answers=matched_answers(questions, output.answers),
         cost=result.cost,
     )

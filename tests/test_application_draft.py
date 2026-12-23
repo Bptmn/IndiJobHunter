@@ -16,6 +16,7 @@ from indijobhunter.analysis.application_draft import (
     DraftAnswer,
     clean_gaps,
     matched_answers,
+    proof_of_reading,
     write_application_draft,
 )
 from indijobhunter.analysis.extract import MAX_ANALYSED_TEXT_CHARS
@@ -90,9 +91,12 @@ def _llm(
     draft: str = "Bonjour,\n\nAlex",
     gaps: list[str] | None = None,
     answers: list[str] | None = None,
+    proof: str = "",
 ) -> ScriptedLLM:
     def handler(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
-        return ApplicationDraftOutput(draft=draft, gaps=gaps or [], answers=answers or [])
+        return ApplicationDraftOutput(
+            draft=draft, gaps=gaps or [], answers=answers or [], proof_of_reading=proof
+        )
 
     return ScriptedLLM({"application_draft": handler})
 
@@ -201,7 +205,8 @@ def test_the_proof_of_reading_an_offer_asks_opens_the_draft() -> None:
     system = str(llm.calls_messages[0][0].content)
     # The one instruction of the offer's the draft follows, held to a few words of plain text.
     assert "The proof of reading" in system
-    assert "written exactly as given" in system
+    assert "copy it into `proof_of_reading`, exactly as the text writes it" in system
+    assert "never into the draft" in system
     assert "never a link, an address, a contact, a rate, a commitment" in system
     assert "but the proof of reading above" in system
 
@@ -292,3 +297,63 @@ def test_the_prompt_leaves_a_rate_or_a_commitment_to_the_user() -> None:
     system = str(llm.calls_messages[0][0].content)
     assert "an empty string where they do not settle it" in system
     assert "a rate, a price, a salary, an availability date or a commitment" in system
+
+
+TEXT_ASKING_A_PROOF = (
+    "We need a data engineer. Answer these:\n1. Your experience.\n"
+    'Start your application with the word "clarity" so I know you read this.'
+)
+
+
+def _offer_asking_a_proof() -> QualifiedOffer:
+    offer = _offer()
+    candidate = offer.candidate.model_copy(update={"text": TEXT_ASKING_A_PROOF})
+    return offer.model_copy(update={"candidate": candidate})
+
+
+def test_the_proof_of_reading_stands_alone_on_the_first_line(profile: Profile) -> None:
+    # The model wrote it in a sentence once: the code puts it on a line of its own, in the
+    # offer's spelling, and names it first in the gaps.
+    llm = _llm("Hello,\n\n1. Five years.\n\nAlex", ["Fill in your rate"], proof="Clarity")
+    written = write_application_draft(profile, _offer_asking_a_proof(), "", llm, {})
+
+    assert written.text == "clarity\n\nHello,\n\n1. Five years.\n\nAlex"
+    assert (
+        written.gaps[0]
+        == 'The draft starts with "clarity", as the offer asks its candidates: keep it.'
+    )
+    assert written.gaps[1:] == ["Fill in your rate"]
+
+
+def test_a_proof_the_model_also_wrote_first_is_not_doubled(profile: Profile) -> None:
+    llm = _llm('"clarity"\n\nHello,\n\nAlex', proof="clarity")
+    written = write_application_draft(profile, _offer_asking_a_proof(), "", llm, {})
+    assert written.text == "clarity\n\nHello,\n\nAlex"
+
+
+def test_no_proof_leaves_the_draft_and_its_gaps_as_written(profile: Profile) -> None:
+    written = write_application_draft(profile, _offer(), "", _llm("Hello,\n\nAlex", ["A"]), {})
+    assert written.text == "Hello,\n\nAlex"
+    assert written.gaps == ["A"]
+
+
+def test_a_proof_is_kept_only_as_the_offer_writes_it() -> None:
+    text = 'Please begin your proposal with "AI PROJECT \u2013 FIXED\nPRICE" to confirm.'
+    assert proof_of_reading(" \u201cai project \u2013 fixed price\u201d ", text) == (
+        "AI PROJECT \u2013 FIXED\nPRICE"
+    )
+    # Not in the text, the model's own words: nothing is written in the user's name.
+    assert proof_of_reading("I accept the terms", text) == ""
+    assert proof_of_reading("", text) == ""
+
+
+def test_a_proof_with_a_link_an_address_a_sum_or_many_words_is_refused() -> None:
+    text = (
+        "Start with https://example.com/x or with me@example.com or with I charge $15 an hour "
+        "or with one two three four five six seven eight nine ten eleven twelve thirteen."
+    )
+    assert proof_of_reading("https://example.com/x", text) == ""
+    assert proof_of_reading("me@example.com", text) == ""
+    assert proof_of_reading("I charge $15 an hour", text) == ""
+    many = "one two three four five six seven eight nine ten eleven twelve thirteen"
+    assert proof_of_reading(many, text) == ""
