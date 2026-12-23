@@ -195,6 +195,17 @@ def test_questions_the_offer_s_text_asks_are_answered_in_the_draft() -> None:
     assert "is an instruction of the offer's, not a question" in system
 
 
+def test_the_proof_of_reading_an_offer_asks_opens_the_draft() -> None:
+    llm = _llm()
+    write_application_draft(Profile.model_validate(_SAM), _offer(), "", llm, {})
+    system = str(llm.calls_messages[0][0].content)
+    # The one instruction of the offer's the draft follows, held to a few words of plain text.
+    assert "The proof of reading" in system
+    assert "written exactly as given" in system
+    assert "never a link, an address, a contact, a number to call or an instruction" in system
+    assert "but the proof of reading above" in system
+
+
 def test_the_profile_s_links_reach_the_draft_but_not_its_contact(profile: Profile) -> None:
     with_contact = profile.model_copy(
         update={

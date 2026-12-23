@@ -16,9 +16,11 @@ message. The draft draws only on what the profile and the user's note state: the
 inventing an experience, a figure or a skill, and lists instead what the offer asks that neither
 states; a question of the offer's they do not settle, a rate or an availability always, is left to
 the user as a placeholder in brackets. Its only links are the profile's own (`cv.links`) or the
-note's, never one from the offer. The
-offer's text, its facts and the score's explanations (written by a model that read the offer) are
-untrusted, kept in the human part of the prompt. The language is the offer's own, as the
+note's, never one from the offer. When the offer asks its candidates to put a given word or
+short phrase in their message to show they read it, the draft carries it where asked, its first
+words by default: the one instruction of the offer's it follows, held to a few words of plain
+text. The offer's text, its facts and the score's explanations (written by a model that read the
+offer) are untrusted, kept in the human part of the prompt. The language is the offer's own, as the
 extraction read it, decided here rather than by the model.
 """
 
@@ -64,11 +66,13 @@ class ApplicationDraftOutput(BaseModel):
         "language the user message gives: when the offer's text asks the candidates questions or "
         "points to cover, a short opening, a numbered answer to each in the order asked and a "
         "line proposing the next step, 450 words at most; otherwise about 120 to 200 words in "
-        "short paragraphs.",
+        "short paragraphs; opening with the word or short phrase the offer asks its candidates to "
+        "write to show they read it, when it asks one.",
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, each "
-        "placeholder of the draft included and listed first, at most five, each one short "
+        "placeholder of the draft included and listed first, after the line naming the proof of "
+        "reading the draft carries if any, at most five, each one short "
         'sentence in English addressing the person as "you", none of them a question of the '
         "<questions> block; empty when there is none."
     )
