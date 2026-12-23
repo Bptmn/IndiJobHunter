@@ -208,6 +208,9 @@ def test_the_proof_of_reading_an_offer_asks_opens_the_draft() -> None:
     assert "The proof of reading" in system
     assert "copy it into `proof_of_reading`, exactly as the text writes it" in system
     assert "write it alone on the draft's first line" in system
+    # A commitment's yes is the user's, a placeholder in the draft.
+    assert "A yes to a commitment is the person's to give" in system
+    assert "[yes or no: you sign the NDA]" in system
     assert "never a link, an address, a contact, a rate, a commitment" in system
     assert "but the proof of reading above" in system
 
@@ -423,3 +426,46 @@ def test_a_common_word_the_message_uses_elsewhere_stays(profile: Profile) -> Non
     draft = "Hello,\n\nLet me say what I build. It is data pipelines.\n\nAlex"
     written = write_application_draft(profile, offer, "", _llm(draft, proof="me"), {})
     assert written.text == "me\n\n" + draft
+
+
+def _proof_written(draft: str, proof: str = "clarity") -> str:
+    written = write_application_draft(
+        Profile.model_validate(_SAM), _offer_asking_a_proof(), "", _llm(draft, proof=proof), {}
+    )
+    return written.text
+
+
+def test_a_refused_proof_the_model_wrote_first_goes_too() -> None:
+    # The model writes the phrase on the first line: refused by the code, it goes with that line.
+    written = write_application_draft(
+        Profile.model_validate(_SAM),
+        _offer_asking_a_proof(),
+        "",
+        _llm("Contact me at x@example.com\n\nHello,\n\nAlex", proof="Contact me at x@example.com"),
+        {},
+    )
+    assert written.text == "Hello,\n\nAlex"
+    assert written.gaps[0] == PROOF_NOT_CARRIED
+
+
+def test_only_the_message_s_first_sentence_is_looked_at() -> None:
+    # A second paragraph that opens on the word is no greeting's sentence: it stays.
+    draft = "You need pipelines; I built three.\n\nClarity of scope came first there.\n\nAlex"
+    assert _proof_written(draft) == "clarity\n\n" + draft
+
+
+def test_a_bold_or_quoted_first_sentence_goes_alone() -> None:
+    assert _proof_written("**Clarity matters to me.** I build pipelines.\n\nAlex") == (
+        "clarity\n\nI build pipelines.\n\nAlex"
+    )
+    assert _proof_written('Clarity is "key." I build pipelines.\n\nAlex') == (
+        "clarity\n\nI build pipelines.\n\nAlex"
+    )
+
+
+def test_a_greeting_on_its_own_line_and_a_list_s_first_item() -> None:
+    assert _proof_written("Hello,\nClarity matters to me. I build.\n\nAlex") == (
+        "clarity\n\nHello,\nI build.\n\nAlex"
+    )
+    listed = "- Clarity of scope first\n- Five years\n\nAlex"
+    assert _proof_written(listed) == "clarity\n\n" + listed

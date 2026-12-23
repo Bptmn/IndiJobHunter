@@ -65,8 +65,12 @@ PROOF_QUOTES = "\"' "
 # escapes, so a phrase the model copied plainly is found in a text that writes them otherwise.
 PLAIN_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "«": '"', "»": '"'})
 MARKDOWN_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|~<>])")
-# The end of a sentence, or of a line, where a sentence that opens on the phrase stops.
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n")
+# Where a sentence that opens on the phrase stops: its end, with the bold or the quote that
+# closes it, or the end of its line. A greeting line before it ("Hello,", "Hi Sam,") and a list's
+# first item, which is not a sentence of the opening.
+SENTENCE_END = re.compile(r"[.!?][\"'”’*_)]*(?=\s|$)|\n")
+GREETING_LINE = re.compile(r"[^\n.!?]{1,40}[,!:][ \t]*\n+")
+LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s")
 PROOF_NOT_CARRIED = (
     "The offer asks its candidates to write a word or phrase to show they read it, which the "
     "draft does not carry: check the offer and add it yourself if it is right."
@@ -173,42 +177,47 @@ def with_proof_of_reading(
     draft: str, gaps: list[str], copied: str, proof: str
 ) -> tuple[str, list[str]]:
     """The draft with the proof of reading alone on its first line, a paragraph of its own before
-    the message, and a line first in the gaps naming it, so the user keeps it. One the model
-    `copied` that the code did not keep is named in the gaps for the user to check; without
-    either, the draft and gaps as they were. A first line the model wrote with the phrase alone,
-    as the prompt asks, gives way to it, so the phrase is not there twice, and so does a first
-    sentence that opens on it; an empty message stays empty."""
+    the message, and a line first in the gaps naming it, so the user keeps it. The model writes
+    the phrase it `copied` alone on the first line, as the prompt asks: that line gives way to the
+    code's, so the phrase is not there twice, and goes when the code did not keep the phrase, which
+    the gaps then name for the user to check. A first sentence that opens on the phrase goes too;
+    an empty message stays empty."""
+    if copied.strip():
+        draft = _without_the_phrase_s_line(draft, copied)
     if not proof:
         return draft, [PROOF_NOT_CARRIED, *gaps] if copied.strip() else gaps
-    first_line, _, rest = draft.partition("\n")
-    if _plain(first_line).strip(PROOF_QUOTES + ".,:;!*").casefold() == proof.casefold():
-        draft = rest.strip()
-    draft = _without_a_sentence_on_the_phrase(draft, proof)
+    draft = _without_a_sentence_on_the_phrase(_without_the_phrase_s_line(draft, proof), proof)
     if not draft:
         return "", gaps
     named = f'The draft starts with "{proof}", as the offer asks its candidates: keep it.'
     return f"{proof}\n\n{draft}", [named, *gaps]
 
 
+def _without_the_phrase_s_line(draft: str, phrase: str) -> str:
+    """The draft without its first line when that line holds the phrase alone."""
+    first_line, _, rest = draft.partition("\n")
+    alone = _plain(first_line).strip(PROOF_QUOTES + ".,:;!*").casefold()
+    if alone == _plain(phrase).strip(PROOF_QUOTES).casefold():
+        return rest.strip()
+    return draft
+
+
 def _without_a_sentence_on_the_phrase(message: str, proof: str) -> str:
-    """The message without the sentence that opens its first paragraph, or the one after a
-    greeting, on the phrase: Haiku, asked to write the phrase alone above the message, still
-    opened the message on it in five trials of six ("Clarity matters to me..."), which reads as a
-    trick to pass the check. Only a sentence that starts with the phrase goes, so a common word
-    ("me") the message uses elsewhere stays."""
-    paragraphs = message.split("\n\n")
+    """The message without its first sentence, after a greeting line if any, when that sentence
+    opens on the phrase: Haiku, asked to write the phrase alone above the message, still opened
+    the message on it in five trials of six ("Clarity matters to me..."), which reads as a trick
+    to pass the check. Only a sentence that starts with the phrase goes, so a common word ("me")
+    the message uses elsewhere stays, and never a list's first item."""
+    greeting = GREETING_LINE.match(message)
+    head, body = (
+        (message[: greeting.end()], message[greeting.end() :]) if greeting else ("", message)
+    )
     opens_on_it = re.compile(rf"[\W_]*{re.escape(proof)}(?!\w)", re.IGNORECASE)
-    for position, paragraph in enumerate(paragraphs[:2]):
-        if not opens_on_it.match(_plain(paragraph)):
-            continue
-        parts = SENTENCE_END.split(paragraph.strip(), maxsplit=1)
-        remainder = parts[1].strip() if len(parts) > 1 else ""
-        if remainder:
-            paragraphs[position] = remainder
-        else:
-            del paragraphs[position]
-        break
-    return "\n\n".join(paragraphs).strip()
+    if LIST_ITEM.match(body) or not opens_on_it.match(_plain(body)):
+        return message
+    sentence_end = SENTENCE_END.search(body)
+    remainder = body[sentence_end.end() :].lstrip() if sentence_end else ""
+    return (head + remainder).strip()
 
 
 def matched_answers(questions: list[ApplicationQuestion], raw: list[str]) -> list[DraftAnswer]:
