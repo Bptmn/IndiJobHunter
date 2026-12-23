@@ -178,9 +178,38 @@ def test_the_prompt_forbids_inventing_and_lists_the_gaps_instead() -> None:
     assert "Never invent an experience" in system
     assert "list it in `gaps`" in system
     assert "Never state a rate" in system
-    # The editor shows the draft's Markdown formatted, and keeps no link: the prompt asks for none.
-    assert "written in Markdown" in system
-    assert "no link" in system
+    # The editor shows the draft's Markdown formatted, and keeps no link mark: a link is a plain
+    # address, and only the profile's own.
+    assert "Written in Markdown" in system
+    assert "no Markdown link" in system
+    assert "A link only from the `links` of the <profile> block" in system
+
+
+def test_questions_the_offer_s_text_asks_are_answered_in_the_draft() -> None:
+    llm = _llm()
+    write_application_draft(Profile.model_validate(_SAM), _offer(), "", llm, {})
+    system = str(llm.calls_messages[0][0].content)
+    assert "the draft answers every one of them, in the order asked, as a numbered list" in system
+    assert "a short placeholder in square brackets" in system
+
+
+def test_the_profile_s_links_reach_the_draft_but_not_its_contact(profile: Profile) -> None:
+    with_contact = profile.model_copy(
+        update={
+            "cv": profile.cv.model_copy(
+                update={
+                    "links": ["https://portfolio.example.com"],
+                    "email": "sam@example.com",
+                    "phone": "+33 1 23 45 67 89",
+                }
+            )
+        }
+    )
+    llm = _llm()
+    write_application_draft(with_contact, _offer(), "", llm, {})
+    system = str(llm.calls_messages[0][0].content)
+    assert "https://portfolio.example.com" in system
+    assert "sam@example.com" not in system and "+33 1 23 45 67 89" not in system
 
 
 def test_the_offer_s_text_is_read_as_far_as_the_score_reads_it(profile: Profile) -> None:
