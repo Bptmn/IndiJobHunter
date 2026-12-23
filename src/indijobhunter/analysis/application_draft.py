@@ -65,6 +65,8 @@ PROOF_QUOTES = "\"' "
 # escapes, so a phrase the model copied plainly is found in a text that writes them otherwise.
 PLAIN_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "«": '"', "»": '"'})
 MARKDOWN_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|~<>])")
+# The end of a sentence, or of a line, where a sentence that opens on the phrase stops.
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n")
 PROOF_NOT_CARRIED = (
     "The offer asks its candidates to write a word or phrase to show they read it, which the "
     "draft does not carry: check the offer and add it yourself if it is right."
@@ -76,19 +78,22 @@ LANGUAGE_CODE = re.compile(r"[a-z]{2}")
 class ApplicationDraftOutput(BaseModel):
     """The draft of one application, and what the offer asks that the person does not state."""
 
+    # First, so the model copies the phrase before it writes the message. It also writes it alone
+    # on the draft's first line, as the offer asks, which the code checks and spells as the offer.
+    proof_of_reading: str = Field(
+        default="",
+        description="The word or short phrase the offer's text asks the candidates to write in "
+        "their message to show they read it, copied exactly as the text writes it, without its "
+        "quotes; empty when it asks none, or when the rule leaves it out, named in `gaps` instead.",
+    )
     draft: str = Field(
         max_length=MAX_DRAFT_CHARS,
         description="The message to the client in Markdown, signed with the person's name, in the "
         "language the user message gives: when the offer's text asks the candidates questions or "
         "points to cover, a short opening, a numbered answer to each in the order asked and a "
         "line proposing the next step, 450 words at most; otherwise about 120 to 200 words in "
-        "short paragraphs; never the proof of reading, which goes in `proof_of_reading`.",
-    )
-    proof_of_reading: str = Field(
-        default="",
-        description="The word or short phrase the offer's text asks the candidates to write in "
-        "their message to show they read it, copied exactly as the text writes it, without its "
-        "quotes; empty when it asks none, or when the rule leaves it out, named in `gaps` instead.",
+        "short paragraphs; when `proof_of_reading` is not empty, that phrase alone on the first "
+        "line, a paragraph of its own, and never again in the message.",
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, each "
@@ -171,16 +176,39 @@ def with_proof_of_reading(
     the message, and a line first in the gaps naming it, so the user keeps it. One the model
     `copied` that the code did not keep is named in the gaps for the user to check; without
     either, the draft and gaps as they were. A first line the model wrote with the phrase alone,
-    against the prompt, goes, so the phrase is not there twice; an empty message stays empty."""
+    as the prompt asks, gives way to it, so the phrase is not there twice, and so does a first
+    sentence that opens on it; an empty message stays empty."""
     if not proof:
         return draft, [PROOF_NOT_CARRIED, *gaps] if copied.strip() else gaps
     first_line, _, rest = draft.partition("\n")
     if _plain(first_line).strip(PROOF_QUOTES + ".,:;!*").casefold() == proof.casefold():
         draft = rest.strip()
+    draft = _without_a_sentence_on_the_phrase(draft, proof)
     if not draft:
         return "", gaps
     named = f'The draft starts with "{proof}", as the offer asks its candidates: keep it.'
     return f"{proof}\n\n{draft}", [named, *gaps]
+
+
+def _without_a_sentence_on_the_phrase(message: str, proof: str) -> str:
+    """The message without the sentence that opens its first paragraph, or the one after a
+    greeting, on the phrase: Haiku, asked to write the phrase alone above the message, still
+    opened the message on it in five trials of six ("Clarity matters to me..."), which reads as a
+    trick to pass the check. Only a sentence that starts with the phrase goes, so a common word
+    ("me") the message uses elsewhere stays."""
+    paragraphs = message.split("\n\n")
+    opens_on_it = re.compile(rf"[\W_]*{re.escape(proof)}(?!\w)", re.IGNORECASE)
+    for position, paragraph in enumerate(paragraphs[:2]):
+        if not opens_on_it.match(_plain(paragraph)):
+            continue
+        parts = SENTENCE_END.split(paragraph.strip(), maxsplit=1)
+        remainder = parts[1].strip() if len(parts) > 1 else ""
+        if remainder:
+            paragraphs[position] = remainder
+        else:
+            del paragraphs[position]
+        break
+    return "\n\n".join(paragraphs).strip()
 
 
 def matched_answers(questions: list[ApplicationQuestion], raw: list[str]) -> list[DraftAnswer]:

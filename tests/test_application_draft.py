@@ -207,7 +207,7 @@ def test_the_proof_of_reading_an_offer_asks_opens_the_draft() -> None:
     # The one instruction of the offer's the draft follows, held to a few words of plain text.
     assert "The proof of reading" in system
     assert "copy it into `proof_of_reading`, exactly as the text writes it" in system
-    assert "never into the draft" in system
+    assert "write it alone on the draft's first line" in system
     assert "never a link, an address, a contact, a rate, a commitment" in system
     assert "but the proof of reading above" in system
 
@@ -388,3 +388,38 @@ def test_a_proof_alone_is_no_message(profile: Profile) -> None:
         profile, _offer_asking_a_proof(), "", _llm("Clarity", proof="clarity"), {}
     )
     assert written.text == ""
+
+
+def test_a_sentence_that_opens_on_the_proof_goes(profile: Profile) -> None:
+    # The model, asked to write the phrase alone first, still opened the message on it.
+    draft = (
+        "clarity\n\nClarity is what I bring, so I keep this plain.\n\nHello,\n\n"
+        "Clarity matters to me. I build data pipelines.\n\n1. Five years.\n\nAlex"
+    )
+    written = write_application_draft(
+        profile, _offer_asking_a_proof(), "", _llm(draft, proof="clarity"), {}
+    )
+    # Only the first such sentence goes, the paragraph with it when it held nothing else.
+    assert written.text == (
+        "clarity\n\nHello,\n\nClarity matters to me. I build data pipelines.\n\n"
+        "1. Five years.\n\nAlex"
+    )
+
+
+def test_a_sentence_after_the_greeting_that_opens_on_the_proof_goes(profile: Profile) -> None:
+    draft = "Hello,\n\nClarity matters to me. I build data pipelines.\n\nAlex"
+    written = write_application_draft(
+        profile, _offer_asking_a_proof(), "", _llm(draft, proof="clarity"), {}
+    )
+    assert written.text == "clarity\n\nHello,\n\nI build data pipelines.\n\nAlex"
+
+
+def test_a_common_word_the_message_uses_elsewhere_stays(profile: Profile) -> None:
+    offer = _offer()
+    text = 'Please include "me" at the top so I know you read this.'
+    offer = offer.model_copy(
+        update={"candidate": offer.candidate.model_copy(update={"text": text})}
+    )
+    draft = "Hello,\n\nLet me say what I build. It is data pipelines.\n\nAlex"
+    written = write_application_draft(profile, offer, "", _llm(draft, proof="me"), {})
+    assert written.text == "me\n\n" + draft
