@@ -1,7 +1,8 @@
 """The draft of an application to one offer, written by the LLM from the profile against the
 offer's own text, in one call: the message the user sends the client, in Markdown that the
-interface's editor shows formatted (paragraphs, a little bold, a short list), what the offer
-asks that the profile does not state (the gaps), for the user to add themselves if it is true, and
+interface's editor shows formatted (paragraphs, a little bold, a list where it lists or answers
+several points), what the offer asks that the profile does not state (the gaps), for the user to
+add themselves if it is true, and
 an answer to each question the site's application form asks (`SourceFacts.application_questions`),
 empty where the profile does not settle it. The user sends it all themselves: the app never
 applies in their place (docs/decisions.md, "Applying: the app prepares, the user sends").
@@ -13,8 +14,9 @@ The message's shape follows the offer: when its text asks the candidates questio
 cover in their message, the draft answers each in order, as a numbered list; otherwise it is a short
 message. The draft draws only on what the profile and the user's note state: the prompt forbids
 inventing an experience, a figure or a skill, and lists instead what the offer asks that neither
-states, a rate or an availability the offer asks for left to the user as a placeholder in brackets.
-Its only links are the profile's own (`cv.links`), never one from the offer. The
+states; a question of the offer's they do not settle, a rate or an availability always, is left to
+the user as a placeholder in brackets. Its only links are the profile's own (`cv.links`) or the
+note's, never one from the offer. The
 offer's text, its facts and the score's explanations (written by a model that read the offer) are
 untrusted, kept in the human part of the prompt. The language is the offer's own, as the
 extraction read it, decided here rather than by the model.
@@ -66,9 +68,9 @@ class ApplicationDraftOutput(BaseModel):
     )
     gaps: list[str] = Field(
         description="What the offer asks for that neither the profile nor the note states, each "
-        "placeholder of the draft included, at most five, each one short sentence in English "
-        'addressing the person as "you", none of them a question of the <questions> block; empty '
-        "when there is none."
+        "placeholder of the draft included and listed first, at most five, each one short "
+        'sentence in English addressing the person as "you", none of them a question of the '
+        "<questions> block; empty when there is none."
     )
     answers: list[str] = Field(
         default_factory=list,

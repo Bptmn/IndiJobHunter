@@ -353,7 +353,7 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 
 - **The profile** (`config/profile.py`):
   - the identity: name, title, summary, skills, the positions (role, company, place, dates, description), languages;
-  - what a tailored CV shows beyond it (`cv`): the contact, never sent to a model, the education and certifications;
+  - what a tailored CV shows beyond it (`cv`): the contact, never sent to a model but for the links, which an application draft may show, the education and certifications;
   - what the user looks for and avoids, in their own words (`looking_for`, `avoid`);
   - the eliminatory rules: title words, contract types, accepted work modes, the home area of hybrid and on-site work (a city of the table bundled with the app, `domain/cities.py`, and a radius), the countries searched, the country one lives in, the time zones one can work in, mission durations, the minimum daily rate and budget.
 - **The keywords** (`config/keywords.py`): one search each on the sources that take keywords, edited by the user, or proposed by a model with title words to exclude (`analysis/search_keywords.py`); a proposal's words reach the profile only once the user keeps them, the proposal itself kept until the onboarding ends.

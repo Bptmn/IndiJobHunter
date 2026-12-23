@@ -190,7 +190,9 @@ def test_questions_the_offer_s_text_asks_are_answered_in_the_draft() -> None:
     write_application_draft(Profile.model_validate(_SAM), _offer(), "", llm, {})
     system = str(llm.calls_messages[0][0].content)
     assert "the draft answers every one of them, in the order asked, as a numbered list" in system
-    assert "a short placeholder in square brackets" in system
+    # One the profile does not settle is left to the user, and an instruction is not a question.
+    assert "gets a short placeholder in square brackets" in system
+    assert "is an instruction of the offer's, not a question" in system
 
 
 def test_the_profile_s_links_reach_the_draft_but_not_its_contact(profile: Profile) -> None:

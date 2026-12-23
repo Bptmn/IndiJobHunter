@@ -122,8 +122,10 @@ class Experience(StrictModel):
 class CvDetails(StrictModel):
     """What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's
     verdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is
-    added to a CV when it is drawn and never reaches a model; education and certifications are
-    read only by the step that tailors a CV to an offer, which writes them in English."""
+    added to a CV when it is drawn and never reaches a model but for the links, which the
+    application draft reads to show where an offer asks for examples of work; education and
+    certifications are read only by the step that tailors a CV to an offer, which writes them in
+    English."""
 
     email: str = Field(default="", max_length=MAX_EMAIL_CHARS)
     phone: str = Field(default="", max_length=MAX_PHONE_CHARS)

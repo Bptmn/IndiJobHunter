@@ -8,12 +8,15 @@
  * the page through the editor's schema, Tiptap's starter kit without its links: paragraphs, line
  * breaks, lists, bold and italics, and the kit's other text formats (headings, quotes, code), but no
  * link nor image. HTML is read through the schema too: a tag it holds becomes its format, another
- * keeps its text or is dropped, and nothing of it runs.
+ * keeps its text or is dropped, and nothing of it runs. A bare address (a link of the user's
+ * profile the AI wrote out) is text too: GFM's autolinks are off, as one would take the escapes the
+ * editor writes back (`my\_project`) for part of the address, which would then show them.
  */
 import { Editor, type JSONContent } from "@tiptap/core";
 import { Markdown } from "@tiptap/markdown";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { marked } from "marked";
 import { useEffect, useRef } from "react";
 
 import { messages } from "@/messages";
@@ -22,7 +25,14 @@ import { messages } from "@/messages";
  * the schema did not know would empty the whole draft, so the kit's other nodes stay, though the
  * toolbar offers only what a message needs. A single newline is a line break, as in the drafts the
  * AI wrote before they were formatted, so a signature keeps its lines. */
-export const draftExtensions = [StarterKit.configure({ link: false }), Markdown.configure({ markedOptions: { gfm: true, breaks: true } })];
+export const draftExtensions = [StarterKit.configure({ link: false }), Markdown.configure({ marked: draftMarked(), markedOptions: { gfm: true, breaks: true } })];
+
+/** The Markdown reader the editor uses, marked's shared one, which only the drafts' editor reads
+ * with: its GFM autolinks off, a tokenizer that finds none, so a bare address stays text. */
+function draftMarked(): typeof marked {
+  marked.use({ tokenizer: { url: () => undefined } });
+  return marked;
+}
 
 /** The draft's Markdown as the editor writes it back, which differs from the text it read (a line
  * break ends with two spaces, `&` and `_` are escaped...): what the user's changes are told from. */
