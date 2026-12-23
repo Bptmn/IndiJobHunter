@@ -2551,7 +2551,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CvDetails",
-        "description": "What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's\nverdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is\nadded to a CV when it is drawn and never reaches a model; education and certifications are\nread only by the step that tailors a CV to an offer, which writes them in English."
+        "description": "What a CV shows beyond the identity. Never read by a run, so a change here leaves memory's\nverdicts as they were (`Profile.fingerprint`): the contact (email, phone, place, links) is\nadded to a CV when it is drawn and never reaches a model but for the links, which the\napplication draft reads to show where an offer asks for examples of work; education and\ncertifications are read only by the step that tailors a CV to an offer, which writes them in\nEnglish."
       },
       "CvPosition": {
         "properties": {

@@ -22,6 +22,15 @@ describe("the draft's editor", () => {
     expect(editor.getText()).toContain("the site");
   });
 
+  it("keeps a bare address and a placeholder as text, the same after the user saved an edit", () => {
+    const written = "3. Examples: https://github.com/alex/agent_toolkit and https://example.com/a~b*c?x=1&y=2\n4. Rate: [your hourly rate]";
+    const text = (markdown: string) => plainText(load(markdown).getJSON());
+    expect(text(written)).toBe("3. Examples: https://github.com/alex/agent_toolkit and https://example.com/a~b*c?x=1&y=2\n4. Rate: [your hourly rate]");
+    // Saved, read again and saved again: the escapes the editor writes never show.
+    expect(text(editorMarkdown(editorMarkdown(written)))).toBe(text(written));
+    expect(load(written).getHTML()).not.toContain("<a");
+  });
+
   it("copies as plain text, a list's items on their lines and the formatting dropped", () => {
     const editor = load("Hello,\n\nI built **a triage agent**.\n\n- one\n- two\n\n3. three\n4. four\n\nBest regards,\nAlex Martin");
     expect(plainText(editor.getJSON())).toBe("Hello,\n\nI built a triage agent.\n\n- one\n- two\n\n3. three\n4. four\n\nBest regards,\nAlex Martin");

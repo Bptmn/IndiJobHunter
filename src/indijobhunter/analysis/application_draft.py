@@ -1,7 +1,8 @@
 """The draft of an application to one offer, written by the LLM from the profile against the
 offer's own text, in one call: the message the user sends the client, in Markdown that the
-interface's editor shows formatted (paragraphs, a little bold, a short list), what the offer
-asks that the profile does not state (the gaps), for the user to add themselves if it is true, and
+interface's editor shows formatted (paragraphs, a little bold, a list where it lists or answers
+several points), what the offer asks that the profile does not state (the gaps), for the user to
+add themselves if it is true, and
 an answer to each question the site's application form asks (`SourceFacts.application_questions`),
 empty where the profile does not settle it. The user sends it all themselves: the app never
 applies in their place (docs/decisions.md, "Applying: the app prepares, the user sends").
@@ -9,10 +10,17 @@ applies in their place (docs/decisions.md, "Applying: the app prepares, the user
 One caller, on the user's request only: the API's `POST /offers/{offer_id}/application-draft`,
 which keeps the draft with the offer for the user to change (docs/api.md). A run never writes one.
 
-The draft draws only on what the profile and the user's note state: the prompt forbids inventing
-an experience, a figure or a skill, and lists instead what the offer asks that neither states. The
-offer's text, its facts and the score's explanations (written by a model that read the offer) are
-untrusted, kept in the human part of the prompt. The language is the offer's own, as the
+The message's shape follows the offer: when its text asks the candidates questions or points to
+cover in their message, the draft answers each in order, as a numbered list; otherwise it is a short
+message. The draft draws only on what the profile and the user's note state: the prompt forbids
+inventing an experience, a figure or a skill, and lists instead what the offer asks that neither
+states; a question of the offer's they do not settle, a rate or an availability always, is left to
+the user as a placeholder in brackets. Its only links are the profile's own (`cv.links`) or the
+note's, never one from the offer. When the offer asks its candidates to put a given word or
+short phrase in their message to show they read it, the draft carries it where asked, its first
+words by default: the one instruction of the offer's it follows, held to a few words of plain
+text. The offer's text, its facts and the score's explanations (written by a model that read the
+offer) are untrusted, kept in the human part of the prompt. The language is the offer's own, as the
 extraction read it, decided here rather than by the model.
 """
 
@@ -31,13 +39,15 @@ from indijobhunter.domain.results import StepCost
 from indijobhunter.llm.client import LLMClient
 
 STEP = "application_draft"
-# The longest draft kept, generated or changed by the user: the prompt asks for 250 words at most,
-# some 1,700 characters, so the cap leaves the user room to write more of their own.
+# The longest draft kept, generated or changed by the user: the prompt asks for 450 words at most
+# when the offer asks the candidates questions, some 3,000 characters, so the cap leaves the user
+# room to write more of their own.
 MAX_DRAFT_CHARS = 5000
 # What the user may tell the model for one draft: a few sentences, not a draft of their own.
 MAX_DRAFT_NOTE_CHARS = 500
-# The gaps kept, each one short sentence: a longer list would read as a second letter.
-MAX_DRAFT_GAPS = 5
+# The gaps kept, each one short sentence: a longer list would read as a second letter. Five,
+# and the line naming the proof of reading the draft carries, which comes first.
+MAX_DRAFT_GAPS = 6
 MAX_GAP_CHARS = 300
 # Each criterion's explanation, as the score wrote it: a sentence; the cap bounds what a long one
 # adds to the prompt.
@@ -53,14 +63,19 @@ class ApplicationDraftOutput(BaseModel):
 
     draft: str = Field(
         max_length=MAX_DRAFT_CHARS,
-        description="The message to the client in Markdown, about 120 to 200 words, in short "
-        "paragraphs with at most a little bold and one short bulleted list, signed with the "
-        "person's name, in the language the user message gives.",
+        description="The message to the client in Markdown, signed with the person's name, in the "
+        "language the user message gives: when the offer's text asks the candidates questions or "
+        "points to cover, a short opening, a numbered answer to each in the order asked and a "
+        "line proposing the next step, 450 words at most; otherwise about 120 to 200 words in "
+        "short paragraphs; carrying the word or short phrase the offer asks its candidates to "
+        "write to show they read it, when it asks one, where it asks, its first words by default.",
     )
     gaps: list[str] = Field(
-        description="What the offer asks for that neither the profile nor the note states, at "
-        'most five, each one short sentence in English addressing the person as "you", none of '
-        "them a question of the <questions> block; empty when there is none."
+        description="What the offer asks for that neither the profile nor the note states, each "
+        "placeholder of the draft included and listed first, after the line naming the proof of "
+        "reading the draft carries if any, at most five besides that line, each one short "
+        'sentence in English addressing the person as "you", none of them a question of the '
+        "<questions> block; empty when there is none."
     )
     answers: list[str] = Field(
         default_factory=list,
@@ -142,11 +157,17 @@ def _one_line(text: str) -> str:
 
 
 def _profile_view(profile: Profile) -> dict[str, Any]:
-    """What the draft may say of the person: their identity (the name signs it) and what they look
-    for. Not what they avoid, which has no place in a message to a client, nor the eliminatory
-    criteria: a rate or a work mode in the first message is theirs to bring up."""
+    """What the draft may say of the person: their identity (the name signs it), what they look
+    for, and the links of their CV (a portfolio, a repository), shown where an offer asks for
+    examples of their work. Not what they avoid, which has no place in a message to a client, nor
+    the eliminatory criteria: a rate or a work mode in the first message is theirs to bring up; nor
+    their email and phone, which the site already carries."""
     data = profile.model_dump(mode="json")
-    return {"identity": data["identity"], "looking_for": data["looking_for"]}
+    return {
+        "identity": data["identity"],
+        "looking_for": data["looking_for"],
+        "links": data["cv"]["links"],
+    }
 
 
 def facts_view(offer: QualifiedOffer) -> dict[str, Any]:

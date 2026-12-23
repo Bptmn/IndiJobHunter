@@ -3,7 +3,8 @@
  * under them: an offer in another is set aside), summary, skills, experiences, which "re-import"
  * fills again from LinkedIn's PDF, read for what the user looks for (set on the search criteria,
  * like how offers are scored), then what a tailored CV shows besides: the contact, which never
- * reaches the AI, the education and the certifications. The form saves itself: skills and
+ * reaches the AI but for the links an application draft may show, the education and the
+ * certifications. The form saves itself: skills and
  * languages at once, each text from the button under it; each problem shows on its field.
  */
 import { useState } from "react";

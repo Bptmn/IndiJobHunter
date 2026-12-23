@@ -290,7 +290,7 @@ export const messages = {
         undo: "Undo",
         redo: "Redo",
       },
-      gaps: "Not in your profile: add these yourself if they are true.",
+      gaps: "Check before sending, and add only what is true:",
       answers: "The site's questions, answered for its form",
       answersHint: "Copy each answer into the site's form, or change it there.",
       choices: (choices: string[]) => `Choices: ${choices.join(", ")}`,
@@ -612,7 +612,7 @@ export const messages = {
     },
     cv: {
       title: "For your CVs",
-      description: "What a CV tailored to an offer shows besides who you are. Your contact goes on your CVs only.",
+      description: "What a CV tailored to an offer shows besides who you are. Your email, phone and place go on your CVs only; an application's message may also show your links.",
       email: "Email",
       phone: "Phone",
       location: "Place",
@@ -1003,7 +1003,7 @@ export const messages = {
         list: false,
         answer: [
           "Your profile, your offers, your decisions and the settings stay in the app's database, on the machine that runs it: your computer or your server. The app sends nothing to its authors.",
-          "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer), keyword generation (your profile and title words) an application draft (who you are, what you look for, your note and the offer) and a tailored CV (the same, with your positions, education and certifications, never your contact, which is added to the CV in the app). The app asks only for model providers that keep nothing of these requests and never train on them.",
+          "To read and rate the offers, the AI receives each offer's text and what it needs of your profile (who you are, what you look for and avoid, and for the score your recent choices), through OpenRouter. So do, when you use them, the LinkedIn import (your PDF's whole text, contact details included, which the AI is asked to leave out of its answer), keyword generation (your profile and title words) an application draft (who you are, what you look for, your CV's links, your note and the offer) and a tailored CV (the same, with your positions, education and certifications, never your contact, which is added to the CV in the app). The app asks only for model providers that keep nothing of these requests and never train on them.",
           "The sites receive only what their search needs: your keywords, and for some of them your places, the contracts or the work modes you accept. With your LinkedIn session, LinkedIn's searches are made as your account. With a proxy, its provider carries the requests that go through it.",
           "If the app's .env file turns on tracing to LangSmith (off by default), what the AI reads and answers during a run goes there too. At the foot of Settings, “Delete offers” deletes the offers you choose with what the runs remembered of them, and “Start again from zero” deletes everything the app holds about you.",
         ],
