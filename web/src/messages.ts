@@ -467,6 +467,7 @@ export const messages = {
         already_seen: "already seen",
         merged: one ? "duplicate" : "duplicates",
         excluded: "set aside",
+        closed: "no longer taking applications",
         title: "set aside by their title",
         language: "in another language",
         work_mode: "place or work mode not accepted",

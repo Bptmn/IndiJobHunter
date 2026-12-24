@@ -373,6 +373,20 @@ def test_an_offer_whose_source_names_the_user_s_country_goes_on_to_the_extractio
     assert _steps(llm) == ["extract", "score"]
 
 
+def test_an_offer_its_source_says_takes_no_more_applications_is_excluded_before_any_llm_step(
+    profile: Profile,
+) -> None:
+    # Upwork's private and filled jobs, read in the job's details.
+    llm = _llm()
+    facts = SourceFacts(remote_policy=RemotePolicy.FULL_REMOTE, closed_to_applications=True)
+    candidate = _candidate().model_copy(update={"facts": facts})
+    offer = OfferInProgress(offer_id="offer-1", candidate=candidate, relevance=KEPT)
+    result = qualify_offer(offer, profile, llm, "run-1", RELEVANCE)
+    assert result.status == OfferStatus.EXCLUDED
+    assert result.excluded_at == FilterStage.CLOSED
+    assert llm.calls == []
+
+
 def test_pre_filter_excludes_a_stated_contract_outside_the_profile(profile: Profile) -> None:
     assert profile.contract_types == [ContractType.FREELANCE]
     result = pre_filter_offer(

@@ -80,7 +80,7 @@ export function OfferDetail({
   }
 
   const { offer, summary, tracking, trace_url: traceUrl } = detail.data;
-  const facts: Schemas["SourceFacts"] = offer.candidate.facts ?? {};
+  const facts: Partial<Schemas["SourceFacts"]> = offer.candidate.facts ?? {};
   const extracted = offer.extracted;
   // The facts as the inbox lists them, merged by the API (extracted, else the source's).
   const pay = formatPay(summary);
