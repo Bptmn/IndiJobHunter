@@ -159,7 +159,7 @@ Each is kept with its reasons, and the alternatives set aside, in [decisions](de
 | `pre_filter_offers` | Skips the offers already seen, merges duplicates, and excludes in code what the profile rules out on what the sites state. | [Memory](#memory), [Parameters](#parameters) |
 | `analyse_offer` | Sends each new offer its own way through the three steps below, one branch per offer, without waiting for the others; a qualified offer reaches the inbox at once. | [Outputs](#outputs) |
 | `rate_relevance` | A light model rates the offer as listed, 0 to 10; below the threshold, it is excluded. | [Models and costs](#models-and-costs) |
-| `fetch_offer_details` | Reads the detail page of a relevant offer listed with only a summary, or the facts a site states only there (Upwork's location), one page at a time per site. | [Sources](#sources) |
+| `fetch_offer_details` | Reads the detail page of a relevant offer listed with only a summary, or the facts a site states only there (Upwork's location, a closed job), one page at a time per site. | [Sources](#sources) |
 | `qualify_offer` | Checks the language and the budget on the full text, rates again an offer rated on a summary, extracts the facts, applies the filters to them, counts a fixed price's days of work, scores. | [Models and costs](#models-and-costs) |
 | `emit_and_commit` | Builds the result and the run's summary, sends the events to the outputs, then commits memory (unless it is a dry run). | [Outputs](#outputs), [Memory](#memory) |
 

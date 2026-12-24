@@ -686,7 +686,8 @@ def after_relevance(state: OfferState) -> Literal["fetch_offer_details", "__end_
 
 def fetch_offer_details(state: OfferState, runtime: Runtime[RunContext]) -> OfferOutcome:
     """Complete the offer with its source's detail page when its source listed only a summary,
-    or reads more of every offer (Upwork's places for candidates).
+    or reads more of every offer (Upwork's places for candidates, and whether the job is private
+    or filled).
 
     A site is never asked for two pages at once: the page waits for its source's lock, and the
     source paces its requests. While the offers go, each source tells how many pages its offers
@@ -752,8 +753,8 @@ def _fetch_details_of(ctx: RunContext, offer_id: str, offer: OfferCandidate) -> 
 
 
 def qualify_offer(state: OfferState, runtime: Runtime[RunContext]) -> OfferOutcome:
-    """Language and budget on the full text, the second relevance pass, the extraction, the
-    filters on what it read, then the score."""
+    """An offer its source says is closed to applications, language and budget on the full text,
+    the second relevance pass, the extraction, the filters on what it read, then the score."""
     ctx = runtime.context
     ctx.raise_if_stopped_or_paused()
     in_progress = state["to_qualify"][0]

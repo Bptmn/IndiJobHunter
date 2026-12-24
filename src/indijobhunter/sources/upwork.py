@@ -478,7 +478,7 @@ class UpworkSource(BaseSource):
             ) from exc
 
     def _job_details(self, ciphertext: str, token: str) -> _JobDetails:
-        """What the job's own query answers of it (`_details_read`)."""
+        """What the job's own query answers of it (`_read_job_details`)."""
         answer = self._request(
             f"{SEARCH_URL}?alias={DETAILS_ALIAS}",
             json={"query": DETAILS_QUERY, "variables": {"id": ciphertext}},
@@ -490,7 +490,7 @@ class UpworkSource(BaseSource):
             token_bound=True,
         )
         try:
-            return _details_read(_json_object(answer))
+            return _read_job_details(_json_object(answer))
         except SourceError:
             raise
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
@@ -785,7 +785,7 @@ def _ciphertext(url: str | None) -> str | None:
     return ciphertext if ciphertext.startswith("~") and "/" not in ciphertext else None
 
 
-def _details_read(payload: dict[str, Any]) -> _JobDetails:
+def _read_job_details(payload: dict[str, Any]) -> _JobDetails:
     """A job's details answer: the names of the places its client wants its freelancers in, as
     its query answers them, without repeats (countries, "United States"; regions, "Europe"; and
     the region it places the client's choice in), and whether it is private or filled. A job its
