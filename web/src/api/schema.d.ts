@@ -1159,7 +1159,7 @@ export interface components {
          * @description The stage that excluded an offer.
          * @enum {string}
          */
-        FilterStage: "title" | "language" | "relevance" | "work_mode" | "contract" | "budget" | "daily_rate" | "duration" | "time_zone" | "fixed_price_rate" | "score";
+        FilterStage: "closed" | "title" | "language" | "relevance" | "work_mode" | "contract" | "budget" | "daily_rate" | "duration" | "time_zone" | "fixed_price_rate" | "score";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2125,6 +2125,11 @@ export interface components {
             extra?: {
                 [key: string]: unknown;
             };
+            /**
+             * Closed To Applications
+             * @default false
+             */
+            closed_to_applications: boolean;
             /** Apply Url */
             apply_url?: string | null;
             /** Application Questions */

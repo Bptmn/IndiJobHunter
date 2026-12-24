@@ -2,12 +2,12 @@
 
 1. `pre_filter_offer`: deterministic checks on what the source states (no LLM).
 2. `rate_offer_relevance`: the light relevance filter on the offer as listed.
-3. `qualify_offer`: the language filter, the work mode its source states once its details are
-   read, the budget filter, a second relevance pass on the full text of an offer first rated on
-   a summary, extraction of the full text, the filters that need it (work
-   mode, contract, duration, daily rate, a monthly pay's included, budget, time zone, then a fixed
-   price over the work's estimated days), then the score, which excludes an offer under
-   `MIN_SCORE_KEPT`.
+3. `qualify_offer`: an offer its source's details say takes no more applications, the language
+   filter, the work mode its source states once its details are read, the budget filter, a second
+   relevance pass on the full text of an offer first rated on a summary, extraction of the full
+   text, the filters that need it (work mode, contract, duration, daily rate, a monthly pay's
+   included, budget, time zone, then a fixed price over the work's estimated days), then the
+   score, which excludes an offer under `MIN_SCORE_KEPT`.
 
 They are pure: they never touch the store, so LangGraph runs them from parallel branches and the
 model benchmark calls them directly. An offer that stops at a step comes back as a
@@ -361,12 +361,12 @@ def qualify_offer(
     *,
     triage_summary: str = "",
 ) -> QualifiedOffer:
-    """Apply the language, source's work-mode and budget filters, rate again on its full text an
-    offer whose relevance read only a summary, extract the facts of the offer's text, apply the
-    work-mode,
-    contract, duration, daily-rate (a monthly pay's included), budget and time-zone filters on
-    them, then the fixed-price filter on the work's estimated days, and score what passes: an
-    offer scored under `MIN_SCORE_KEPT` is excluded.
+    """Exclude an offer its source says takes no more applications, apply the language,
+    source's work-mode and budget filters, rate again on its full text an offer whose relevance
+    read only a summary, extract the facts of the offer's text, apply the work-mode, contract,
+    duration, daily-rate (a monthly pay's included), budget and time-zone filters on them, then
+    the fixed-price filter on the work's estimated days, and score what passes: an offer scored
+    under `MIN_SCORE_KEPT` is excluded.
 
     `relevance_config` is the relevance filter of the run, which the second pass applies too;
     `triage_summary` the summary of the user's recent triage, which the score reads as a hint."""
@@ -374,6 +374,11 @@ def qualify_offer(
     metadata = _trace_metadata(run_id, offer.offer_id, candidate)
     costs = list(offer.costs)
     fields: dict[str, Any] = {"relevance": offer.relevance, "costs": costs}
+    # An offer its source's details say takes no more applications (Upwork's private or filled
+    # jobs): no proposal can reach it, whatever it asks.
+    if candidate.facts.closed_to_applications:
+        fields.update(status=OfferStatus.EXCLUDED, excluded_at=FilterStage.CLOSED)
+        return _final_offer(candidate, offer.offer_id, run_id, **fields)
     # A source that lists summaries gives the full text only now, before the costly steps.
     unaccepted = unaccepted_language(candidate.text, profile.identity.languages)
     if unaccepted is not None:

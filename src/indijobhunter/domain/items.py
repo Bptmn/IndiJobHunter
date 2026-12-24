@@ -137,6 +137,10 @@ class SourceFacts(BaseModel):
     # duration or a seniority). A key ending in `_label` is a free label set by the poster,
     # which the offer text overrides.
     extra: dict[str, Any] = Field(default_factory=dict)
+    # Whether the site says the offer takes no more applications: open only to the candidates its
+    # client invites, or every position already filled (Upwork's details, `sources/upwork.py`).
+    # The analysis excludes such an offer before any extraction (`analysis/pipeline.py`).
+    closed_to_applications: bool = False
     # Where the candidate applies when it is not the offer's own page (an employer's careers
     # site), as the site links it; None when one applies on the offer's page, or the site does
     # not say. And the questions the site's application form asks, which the application draft
