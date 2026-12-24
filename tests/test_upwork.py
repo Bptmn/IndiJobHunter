@@ -948,14 +948,17 @@ def is_details_request(request: httpx.Request) -> bool:
     return request.url.params.get("alias") == DETAILS_ALIAS
 
 
-def details_answer(countries=None, regions=None, world_region=None):
-    """The job's query answering its client's places for candidates, as the site writes them."""
+def details_answer(countries=None, regions=None, world_region=None, hired=0, positions=1):
+    """The job's query answering its client's places for candidates and its hires of the
+    positions it opened, as the site writes them."""
     qualifications = {
         "countries": countries,
         "regions": regions,
         "location": {"worldRegion": world_region} if world_region else None,
     }
-    return httpx.Response(200, json={"data": {"jobPubDetails": {"qualifications": qualifications}}})
+    activity = {"totalHired": hired, "numberOfPositionsToHire": positions}
+    job = {"opening": {"clientActivity": activity}, "qualifications": qualifications}
+    return httpx.Response(200, json={"data": {"jobPubDetails": job}})
 
 
 def listed_offer(source=None) -> OfferCandidate:
@@ -1047,6 +1050,62 @@ def test_a_job_shown_only_signed_in_is_left_as_listed():
     assert completed == offer
 
 
+def test_a_private_job_is_closed_to_applications():
+    # Listed by the search, it opens only to the freelancers its client invites ("This job is
+    # private"): 1 of 37 recent jobs on 2026-12-23.
+    private = httpx.Response(
+        200,
+        json={
+            "errors": [
+                {
+                    "message": "This job is private",
+                    "extensions": {"code": "error.job.is.private"},
+                }
+            ],
+            "data": {"jobPubDetails": None},
+        },
+    )
+    offer, completed = details_of(private)
+    assert completed.facts.closed_to_applications is True
+    assert completed.facts.model_copy(update={"closed_to_applications": False}) == offer.facts
+    assert completed.text == offer.text
+
+
+@pytest.mark.parametrize(
+    ("hired", "positions", "closed"),
+    [
+        (1, 1, True),
+        (3, 2, True),
+        (0, 1, False),
+        (1, 2, False),
+        (0, 0, False),  # a job that opened no position says nothing of it
+        (None, None, False),
+    ],
+)
+def test_a_job_whose_every_position_is_filled_is_closed_to_applications(hired, positions, closed):
+    _, completed = details_of(
+        details_answer(countries=["United States"], hired=hired, positions=positions)
+    )
+    assert completed.facts.closed_to_applications is closed
+
+
+def test_a_job_with_no_activity_in_its_answer_is_read_for_its_places():
+    answer = httpx.Response(
+        200,
+        json={
+            "data": {
+                "jobPubDetails": {
+                    "opening": None,
+                    "qualifications": {"countries": ["United States"], "regions": []},
+                }
+            }
+        },
+    )
+    _, completed = details_of(answer)
+    assert completed.facts.remote_regions == ["US"]
+    assert completed.facts.closed_to_applications is False
+
+
 def test_a_place_the_code_does_not_know_sets_no_limit(caplog):
     # Read in part, the limit could exclude a user living in the part left out.
     caplog.set_level(logging.INFO, logger="indijobhunter.sources.upwork")
@@ -1062,9 +1121,17 @@ def test_a_place_the_code_does_not_know_sets_no_limit(caplog):
         httpx.Response(200, json={"data": {}}),
         httpx.Response(200, json={"data": {"jobPubDetails": {"qualifications": {"countries": 3}}}}),
         details_answer(countries=[{"name": "United States"}]),
+        details_answer(hired="1", positions=1),
         httpx.Response(200, text="<html>not json</html>"),
     ],
-    ids=["refused-query", "no-job", "countries-not-a-list", "countries-not-names", "not-json"],
+    ids=[
+        "refused-query",
+        "no-job",
+        "countries-not-a-list",
+        "countries-not-names",
+        "hires-not-a-number",
+        "not-json",
+    ],
 )
 def test_a_changed_details_answer_leaves_the_job_and_the_next_ones_as_listed(answer, caplog):
     requests: list[httpx.Request] = []

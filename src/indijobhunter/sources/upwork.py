@@ -33,7 +33,9 @@ same token (`fetch_offer_details`), and the countries and regions it names becom
 `SourceFacts.remote_regions`, whether the client requires them ("Only freelancers located in the
 U.S. may apply") or prefers them: a user living elsewhere would spend Connects on a proposal the
 client does not want, so the work-mode filter excludes both (`docs/decisions.md`, "Which sites,
-and how they are read").
+and how they are read"). The same answer says whether the job still takes proposals: a private
+job, which the search lists but only the freelancers its client invites can open, and a job whose
+every position is filled are `SourceFacts.closed_to_applications`, which the analysis excludes.
 """
 
 import logging
@@ -41,6 +43,7 @@ import os
 import re
 import time
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -166,11 +169,15 @@ query VisitorJobSearch($requestVariables: VisitorJobSearchV1Request!) {
 # The job's own visitor query, as its page sends it signed out (`JobPubDetailsQuery`, read in the
 # page's script on 2026-12-22), with the same token as the search: of the client's preferred
 # qualifications, only the places its page joins into its "Location" line, whether required or
-# preferred (`docs/sources.md`, "Where the client wants its freelancers, measured").
+# preferred (`docs/sources.md`, "Where the client wants its freelancers, measured"); and of the
+# job's activity, its hires and the positions it opened, which tell a job already filled.
 DETAILS_ALIAS = "gql-query-get-visitor-job-details"
 DETAILS_QUERY = """
 query JobPubDetailsQuery($id: ID!) {
   jobPubDetails(id: $id) {
+    opening {
+      clientActivity { totalHired numberOfPositionsToHire }
+    }
     qualifications {
       countries
       regions
@@ -180,7 +187,10 @@ query JobPubDetailsQuery($id: ID!) {
 }"""
 # The errors the job's query answers for a job it does not show a visitor, as the page's own code
 # lists them (signed in only, private, for a local market, gone): such a job keeps what the search
-# gave (`error.job.requires.account` on 18 of 158 recent jobs, `docs/sources.md`).
+# gave (`error.job.requires.account` on 18 of 158 recent jobs, `docs/sources.md`), but a private
+# one, which only the freelancers its client invites can open ("This job is private"), is closed
+# to applications (1 of 37 recent jobs on 2026-12-23).
+PRIVATE_JOB_ERROR = "error.job.is.private"
 HIDDEN_JOB_ERRORS = frozenset(
     {
         "error.job.is.private",
@@ -192,6 +202,15 @@ HIDDEN_JOB_ERRORS = frozenset(
         "OPENING_HIDDEN",
     }
 )
+
+
+@dataclass(frozen=True)
+class _JobDetails:
+    """What the job's own query says: the names of the places its client wants its freelancers
+    in, and whether it takes no more proposals (private, or every position filled)."""
+
+    places: list[str]
+    closed: bool = False
 
 
 class UpworkOptions(SourceOptions):
@@ -268,7 +287,7 @@ class UpworkSource(BaseSource):
 
     name = "upwork"
     supports_keywords = True
-    reads_details_of_every_offer = True  # the places for candidates, never in the search
+    reads_details_of_every_offer = True  # places for candidates, private or filled: not searched
 
     def __init__(
         self,
@@ -335,11 +354,13 @@ class UpworkSource(BaseSource):
 
     def fetch_offer_details(self, offer: OfferCandidate) -> OfferCandidate:
         """The offer with the countries and regions its client requires or prefers freelancers
-        to live in (`SourceFacts.remote_regions`), read from the job's own query.
+        to live in (`SourceFacts.remote_regions`), read from the job's own query, or marked
+        `closed_to_applications` when that query says the job is private or filled.
 
-        Unchanged when the job names none, when its query hides it from a visitor, or when it
-        names a place the code does not know (a continent but the Americas and Asia): a limit read
-        in part could exclude a user who lives in the part left out, so it sets none. A job whose
+        Unchanged when the job names no place, when its query hides it from a visitor (but for a
+        private job), or when it names a place the code does not know (a continent but the
+        Americas and Asia): a limit read in part could exclude a user who lives in the part left
+        out, so it sets none. A job whose
         details fail is unchanged too, and so is every job after it in the run, as LinkedIn's
         detail pages are once refused: a site refusing one would refuse the next at the same cost
         in waits and proxy sessions."""
@@ -347,7 +368,7 @@ class UpworkSource(BaseSource):
         if ciphertext is None or self._details_failed:
             return offer
         try:
-            names = self._with_visitor_token(lambda token: self._job_places(ciphertext, token))
+            details = self._with_visitor_token(lambda token: self._job_details(ciphertext, token))
         except SourceError as exc:
             self._details_failed = True
             logger.warning(
@@ -355,6 +376,10 @@ class UpworkSource(BaseSource):
                 exc.message,
             )
             return offer
+        if details.closed:
+            closed = offer.facts.model_copy(update={"closed_to_applications": True})
+            return offer.model_copy(update={"facts": closed})
+        names = details.places
         codes = [limit_code(name) for name in names]
         unknown = [name for name, code in zip(names, codes, strict=True) if code is None]
         if unknown:
@@ -452,10 +477,8 @@ class UpworkSource(BaseSource):
                 SourceErrorKind.UNEXPECTED_FORMAT, f"unreadable search results: {exc!r}"
             ) from exc
 
-    def _job_places(self, ciphertext: str, token: str) -> list[str]:
-        """The names of the places the job's client wants its freelancers in, as its query
-        answers them: countries ("United States"), regions ("Europe") and the region it places
-        the client's choice in; none for a job its query does not show a visitor."""
+    def _job_details(self, ciphertext: str, token: str) -> _JobDetails:
+        """What the job's own query answers of it (`_details_read`)."""
         answer = self._request(
             f"{SEARCH_URL}?alias={DETAILS_ALIAS}",
             json={"query": DETAILS_QUERY, "variables": {"id": ciphertext}},
@@ -467,7 +490,7 @@ class UpworkSource(BaseSource):
             token_bound=True,
         )
         try:
-            return _places_named(_json_object(answer))
+            return _details_read(_json_object(answer))
         except SourceError:
             raise
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
@@ -762,15 +785,25 @@ def _ciphertext(url: str | None) -> str | None:
     return ciphertext if ciphertext.startswith("~") and "/" not in ciphertext else None
 
 
-def _places_named(payload: dict[str, Any]) -> list[str]:
-    """The place names of a job's details answer, without repeats; none for a job its query
-    hides from a visitor. Raises `KeyError`, `TypeError` or `ValueError` on another shape."""
+def _details_read(payload: dict[str, Any]) -> _JobDetails:
+    """A job's details answer: the names of the places its client wants its freelancers in, as
+    its query answers them, without repeats (countries, "United States"; regions, "Europe"; and
+    the region it places the client's choice in), and whether it is private or filled. A job its
+    query hides from a visitor names no place. Raises `KeyError`, `TypeError` or `ValueError` on
+    another shape."""
     if errors := payload.get("errors"):
         codes = {str((error.get("extensions") or {}).get("code")) for error in errors}
         if codes <= HIDDEN_JOB_ERRORS:
-            return []
+            return _JobDetails(places=[], closed=PRIVATE_JOB_ERROR in codes)
         raise SourceError(SourceErrorKind.UNEXPECTED_FORMAT, f"job details refused: {errors}")
-    qualifications = payload["data"]["jobPubDetails"]["qualifications"] or {}
+    job = payload["data"]["jobPubDetails"]
+    # A job that opened no position (0, as one of 31 recent jobs answered) says nothing of it.
+    activity = (job.get("opening") or {}).get("clientActivity") or {}
+    hired, positions = activity.get("totalHired"), activity.get("numberOfPositionsToHire")
+    if not all(value is None or type(value) is int for value in (hired, positions)):
+        raise ValueError(f"unexpected hires {hired!r} of {positions!r}")
+    filled = bool(positions and hired is not None and hired >= positions)
+    qualifications = job["qualifications"] or {}
     region = (qualifications.get("location") or {}).get("worldRegion")
     names = [
         *(qualifications.get("countries") or []),
@@ -779,7 +812,8 @@ def _places_named(payload: dict[str, Any]) -> list[str]:
     ]
     if not all(isinstance(name, str) for name in names):
         raise ValueError(f"unexpected places {names!r}")
-    return list(dict.fromkeys(name.strip() for name in names if name.strip()))
+    places = list(dict.fromkeys(name.strip() for name in names if name.strip()))
+    return _JobDetails(places=places, closed=filled)
 
 
 def offer_url_key(url: str) -> str | None:

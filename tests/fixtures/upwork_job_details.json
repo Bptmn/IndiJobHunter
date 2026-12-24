@@ -1,6 +1,9 @@
 {
   "data": {
     "jobPubDetails": {
+      "opening": {
+        "clientActivity": {"totalHired": 0, "numberOfPositionsToHire": 1}
+      },
       "qualifications": {
         "countries": ["United States", "Canada"],
         "regions": ["Europe"],
