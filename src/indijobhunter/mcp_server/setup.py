@@ -12,6 +12,7 @@ every question is answered (`setup_problems`). The conversation's model asks the
 the fields; the server checks them with the same models and rules as the app.
 """
 
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,9 +59,11 @@ class Home:
         return cls(Path(configured).expanduser() if configured else Path.home() / ".indijobhunter")
 
     def ensure(self) -> None:
-        """Create the folder, readable by its owner only: it holds the user's profile."""
-        self.folder.mkdir(parents=True, exist_ok=True)
-        self.folder.chmod(0o700)
+        """Create the folder, readable by its owner only: it holds the user's profile. A folder
+        that exists is left as it is, as the user may have named one of theirs; its files are
+        made readable by their owner only as they are written."""
+        if not self.folder.exists():
+            self.folder.mkdir(parents=True, mode=0o700)
 
     @property
     def profile_path(self) -> Path:
@@ -69,6 +72,10 @@ class Home:
     @property
     def settings_path(self) -> Path:
         return self.folder / "settings.yaml"
+
+    @property
+    def setup_path(self) -> Path:
+        return self.folder / "setup.json"
 
     @property
     def memory_path(self) -> Path:
@@ -164,9 +171,25 @@ def sources_offered() -> dict[str, dict[str, Any]]:
     }
 
 
+# The questions the profile's answers fill; keywords and sources have their own tool.
+PROFILE_TOPICS = ("identity", "looking_for", "avoid", "work_mode", "conditions")
+
+
+def answered_topics(home: Home) -> set[str]:
+    """The profile's questions the user answered, as the conversation said when it saved them."""
+    if not home.setup_path.exists():
+        return set()
+    try:
+        answered = json.loads(home.setup_path.read_text(encoding="utf-8")).get("answered", [])
+    except (ValueError, AttributeError):
+        return set()
+    return {topic for topic in answered if topic in PROFILE_TOPICS}
+
+
 def setup_problems(home: Home) -> dict[str, list[str]]:
     """What the setup still lacks, by question topic, each with the field's problem; empty once a
-    search can start."""
+    search can start. A profile's question counts as answered only once the conversation said the
+    user answered it: a valid profile alone may hold the defaults of questions never asked."""
     store = home.parameter_store()
     problems: dict[str, list[str]] = {}
     try:
@@ -174,7 +197,12 @@ def setup_problems(home: Home) -> dict[str, list[str]]:
     except ProfileNotFoundError:
         return {question.topic: ["not answered yet"] for question in SETUP_QUESTIONS}
     except ConfigError as error:
+        # A profile saved by a version whose fields differ: its identity question again.
         return {"identity": [f"{issue.field}: {issue.message}" for issue in error.issues]}
+    answered = answered_topics(home)
+    for topic in PROFILE_TOPICS:
+        if topic not in answered:
+            problems[topic] = ["not answered yet"]
     try:
         check_profile_for_a_run(profile)
     except ConfigError as error:
@@ -185,14 +213,22 @@ def setup_problems(home: Home) -> dict[str, list[str]]:
         problems["keywords"] = ["no keyword saved yet"]
     if not home.settings_path.exists():
         problems["sources"] = ["no choice of sites saved yet"]
-    return problems
+    # In the questions' order, as get_setup lists them.
+    return {q.topic: problems[q.topic] for q in SETUP_QUESTIONS if q.topic in problems}
 
 
-def save_profile(home: Home, profile: Profile) -> None:
-    """Save the profile the setup filled, replacing the one saved before."""
+def save_profile(home: Home, profile: Profile, answered: list[str]) -> None:
+    """Save the profile the setup filled, replacing the one saved before, and record the
+    questions the user answered for it, added to those answered before."""
+    unknown = sorted(set(answered) - set(PROFILE_TOPICS))
+    if unknown:
+        raise ValueError(f"not a question of the profile: {unknown}; they are {PROFILE_TOPICS}")
     home.ensure()
     home.parameter_store().save_profile(profile)
     home.profile_path.chmod(0o600)
+    topics = sorted(answered_topics(home) | set(answered))
+    home.setup_path.write_text(json.dumps({"answered": topics}) + "\n", encoding="utf-8")
+    home.setup_path.chmod(0o600)
 
 
 def save_search(home: Home, keywords: list[str], sources: list[str]) -> None:

@@ -2,7 +2,7 @@
   "mcpServers": {
     "indijobhunter": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Bptmn/IndiJobHunter", "indijobhunter", "mcp"]
+      "args": ["--from", "git+https://github.com/Bptmn/IndiJobHunter@v0.5.0", "indijobhunter", "mcp"]
     }
   }
 }

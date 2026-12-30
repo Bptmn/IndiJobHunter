@@ -17,6 +17,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 
+from langsmith import tracing_context
+from pydantic import ValidationError
+
 from indijobhunter.config.errors import ConfigError
 from indijobhunter.domain.output import RunResult
 from indijobhunter.graph.build import OFFER_NODE
@@ -62,7 +65,8 @@ def _folder_lock(home: Home) -> Iterator[bool]:
     except ImportError:
         yield True
         return
-    with home.lock_path.open("w") as lock_file:
+    descriptor = os.open(home.lock_path, os.O_WRONLY | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "w") as lock_file:
         try:
             fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
@@ -102,6 +106,18 @@ class Search:
     def is_going(self) -> bool:
         return self._thread.is_alive()
 
+    def snapshot(self) -> SearchProgress:
+        """A copy of the progress, which the search's thread goes on changing."""
+        with self._lock:
+            return SearchProgress(
+                state=self.progress.state,
+                sources=dict(self.progress.sources),
+                to_judge=self.progress.to_judge,
+                excluded_by_code=self.progress.excluded_by_code,
+                finished_offers=Counter(self.progress.finished_offers),
+                error=self.progress.error,
+            )
+
     def stop(self) -> None:
         self._stop.set()
         self.queue.close("the search was stopped")
@@ -132,7 +148,9 @@ class Search:
     def _run_locked(self) -> None:
         parameters = self.home.parameter_store().load_run_parameters()
         options = RunOptions(window_only=True, lookback_days=1)
-        with open_sqlite_store(self.home.memory_path) as store:
+        # Never traced, whatever the user's environment says: the offers and the profile stay on
+        # the machine but for the client's own model (docs/privacy.md).
+        with open_sqlite_store(self.home.memory_path) as store, tracing_context(enabled=False):
             self.home.memory_path.chmod(0o600)
             result = run_watch_pass_with_parameters(
                 parameters,
@@ -192,8 +210,14 @@ class Search:
 
 
 def read_last_result(home: Home) -> RunResult | None:
-    """The result of the last search that ended in this folder, if any."""
+    """The result of the last search that ended in this folder, if any: none when it was written
+    by a version whose result had another shape, as it is only the last report, which the next
+    search writes again."""
     path = home.last_search_path
     if not path.exists():
         return None
-    return RunResult.model_validate_json(path.read_text(encoding="utf-8"))
+    try:
+        return RunResult.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValidationError:
+        logger.warning("the last search's result has an older shape: it is left aside")
+        return None

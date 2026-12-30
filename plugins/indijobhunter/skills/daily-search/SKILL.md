@@ -6,7 +6,8 @@ description: Run IndiJobHunter's search of the day's freelance missions and job 
 
 1. **Setup.** Call `indijobhunter_get_setup`. While `ready` is false, ask the user each question
    of `questions_left`, in its order, one or two at a time, and save the answers with
-   `indijobhunter_save_profile` and `indijobhunter_save_search`. Fill only what the user said;
+   `indijobhunter_save_profile`, naming in `answered` the questions the user answered, and
+   `indijobhunter_save_search`. Fill only what the user said;
    ask again rather than guess. Skip this step when `ready` is true, unless the user asks to
    change their profile. In a scheduled run with nobody to answer, stop here and say the setup
    must be finished in a conversation.

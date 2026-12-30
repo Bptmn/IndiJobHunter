@@ -153,6 +153,9 @@ A second way to run the search, for someone who uses an AI client and wants no i
 - **The onboarding imposed.** A search does not start until the setup's questions are answered, as the app's onboarding: a search on defaults the user never chose would show nothing of what the app gives them ([no guided set-up in the CLI](#the-cli-is-a-developers-tool)). A LinkedIn profile is pasted, never fetched: its `robots.txt` disallows every agent.
 - **LinkedIn and Upwork off by default**, switched on knowingly: LinkedIn's terms forbid automated collection, and Upwork is read through a browser's fingerprint ([which sites](#which-sites-and-how-they-are-read)).
 - **The report laid out by code**, the same every day, its offers' text escaped: the model is asked to show it as it is, which no server can enforce.
+- **The plugin pins a release**: its server is the release its version names (`uvx --from git+...@v<version>`), and its version moves with each release, so a user updates from release to release as a self-hoster does ([an install's data](#what-an-update-does-to-an-installs-data)), never to whatever commit `main` stands at.
+- **The folder's files follow the same policy, without migrations**: the profile and settings are the CLI's formats, read through the same models; a file an update can no longer read is not deleted but asked for again (the setup's questions it answered), the last search's result, rewritten by the next search, is left aside, and memory follows memory's own records ([memory](memory.md)).
+- **The setup counts a question answered only when the conversation says so** (`answered` in `save_profile`): a valid profile may hold the defaults of questions never asked, and the server cannot tell them from answers.
 
 ## Sources
 

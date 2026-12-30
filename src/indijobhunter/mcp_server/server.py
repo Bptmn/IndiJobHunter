@@ -9,7 +9,9 @@ taken in batches and answered by the conversation or by workers it starts in par
 to stderr, as stdout carries the protocol.
 """
 
+import contextlib
 import json
+import threading
 from typing import Annotated, Any, Literal
 
 import anyio
@@ -47,7 +49,8 @@ instructions and criteria. You are the AI of its steps: the server calls no mode
 
 1. Setup: call indijobhunter_get_setup. While it lists questions, ask the user each one, in its
    order, fill the fields from their answers (never invent what they did not say), and save them
-   with indijobhunter_save_profile and indijobhunter_save_search. A search does not start before.
+   with indijobhunter_save_profile (naming the questions answered) and indijobhunter_save_search.
+   A search does not start before.
 2. Search: call indijobhunter_start_search. It collects the last 24 hours of offers, then asks for
    judgements while it goes (a few minutes in all).
 3. Judgements: take a batch with indijobhunter_get_judgements, answer every item following the
@@ -70,6 +73,9 @@ class _State:
     def __init__(self) -> None:
         self.home = Home.from_environment()
         self.search: Search | None = None
+        # The client may call two tools at once, each in a thread of its own: a second start
+        # waits for the first to be recorded, then finds it going.
+        self.starting = threading.Lock()
 
 
 _state = _State()
@@ -109,12 +115,17 @@ def indijobhunter_get_setup() -> dict[str, Any]:
     home = _state.home
     problems = setup_problems(home)
     store = home.parameter_store()
-    profile = store.load_profile().model_dump(mode="json") if store.has_profile() else None
-    keywords = store.load_search_keywords() if store.has_profile() else None
-    enabled = None
-    if home.settings_path.exists():
-        settings = store.load_settings()
-        enabled = sorted(n for n, o in settings.sources.items() if o.get("enabled", True))
+    profile = keywords = enabled = None
+    # A file saved by a version whose fields differ is shown as not saved: the questions it
+    # answered are asked again (setup_problems names them).
+    with contextlib.suppress(ConfigError):
+        if store.has_profile():
+            profile = store.load_profile().model_dump(mode="json")
+            keywords = store.load_search_keywords()
+    with contextlib.suppress(ConfigError):
+        if home.settings_path.exists():
+            settings = store.load_settings()
+            enabled = sorted(n for n, o in settings.sources.items() if o.get("enabled", True))
     return {
         "ready": not problems,
         "questions_left": [
@@ -142,12 +153,22 @@ def indijobhunter_find_city(
 
 
 @server.tool(annotations=_writes("Save the profile", idempotent=True))
-def indijobhunter_save_profile(profile: Profile) -> dict[str, Any]:
+def indijobhunter_save_profile(
+    profile: Profile,
+    answered: Annotated[
+        list[Literal["identity", "looking_for", "avoid", "work_mode", "conditions"]],
+        Field(
+            min_length=1,
+            description="The setup's questions the user answered, which this profile holds: a "
+            "question counts as answered only once named here, in this save or an earlier one.",
+        ),
+    ],
+) -> dict[str, Any]:
     """Save the user's profile from their answers to the setup's questions (identity, what they
     look for and avoid, work mode and places, contracts, durations, rates), replacing the one
-    saved before. Ask them; never fill a field they did not answer. Returns what the setup still
-    needs."""
-    save_profile(_state.home, profile)
+    saved before, and name the questions answered. Ask them; never fill a field they did not
+    answer. Returns what the setup still needs."""
+    save_profile(_state.home, profile, list(answered))
     return _setup_left()
 
 
@@ -183,14 +204,15 @@ def _setup_left() -> dict[str, Any]:
 def indijobhunter_start_search() -> dict[str, Any]:
     """Start the search of the last 24 hours on the sites saved, unless one is going (then its
     state is returned). Then answer its judgements (indijobhunter_get_judgements) until it ends."""
-    search = _state.search
-    if search is None or not search.is_going:
-        search = Search(_state.home)
-        try:
-            search.start()
-        except SearchRefusedError as error:
-            raise ToolError(str(error)) from error
-        _state.search = search
+    with _state.starting:
+        search = _state.search
+        if search is None or not search.is_going:
+            search = Search(_state.home)
+            try:
+                search.start()
+            except SearchRefusedError as error:
+                raise ToolError(str(error)) from error
+            _state.search = search
     return _status_of(search)
 
 
@@ -205,7 +227,8 @@ def indijobhunter_get_search_status() -> dict[str, Any]:
 
 @server.tool(annotations=_writes("Stop the search", idempotent=True))
 def indijobhunter_stop_search() -> dict[str, Any]:
-    """Stop the search going: it records nothing, so the next one reads the same offers."""
+    """Stop the search going: it records nothing, so a search started again within the day reads
+    the same offers."""
     if _state.search is None or not _state.search.is_going:
         raise ToolError("no search is going")
     _state.search.stop()
@@ -213,7 +236,7 @@ def indijobhunter_stop_search() -> dict[str, Any]:
 
 
 def _status_of(search: Search) -> dict[str, Any]:
-    progress = search.progress
+    progress = search.snapshot()
     return {
         "state": progress.state,
         "error": progress.error,

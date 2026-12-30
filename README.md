@@ -24,7 +24,7 @@ A self-hosted agent that reads job boards, drops the offers you would never take
 
 ## ✨ Features
 
-Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; unlike an LLM's web search, it queries each source directly, for every keyword, and remembers what you saw.
+Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; unlike an LLM's web search, it queries each source directly and remembers what you saw.
 
 - 💸 **A few cents a day**: only the offers that pass free code filters and a light model reach the scoring model. For example, about 10 keywords in up to 5 locations for a full-remote mission: $0.07 a day on average ([costs](docs/models-and-costs.md#costs)).
 - 🔎 **Every keyword, on every source**: each keyword is searched on its own on every [source](#-current-sources) that takes keywords, picking up where the last run left off ([why](docs/sources.md#linkedin)).
@@ -34,7 +34,7 @@ Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; 
 - 📥 **An inbox to triage**: interested, applied, dismissed with a reason.
 - 📝 **Ready to apply**: a message and a one-page CV in English, tailored to each offer.
 - 📡 **Runs followed live**, with their history and cost.
-- 🎛️ **Yours to tune**: keywords, sources, criteria and the model of each step, from the interface.
+- 🎛️ **Yours to tune**: keywords, sources, criteria and each step's model, from the interface.
 - 🐳 **One compose file**: the whole app on a laptop or server, behind one password.
 - 🔌 **In your AI client**: an [MCP server](docs/mcp-server.md) runs it locally on your client's model; Claude Code: `/plugin install indijobhunter --marketplace Bptmn/IndiJobHunter`.
 
@@ -95,7 +95,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 ./start.sh
 ```
 
-This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
+This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`, then import your LinkedIn profile. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
 
 > [!TIP]
 > No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites may refuse or slow down a data centre's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).

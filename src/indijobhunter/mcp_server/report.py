@@ -152,7 +152,8 @@ def _funnel(result: RunResult) -> list[str]:
             lines.append(f"| · {reason} | {count} |")
     errors = summary.offers_by_status.get(OfferStatus.ERROR.value, 0)
     if errors:
-        lines.append(f"| Not judged (no answer in time), taken again tomorrow | -{errors} |")
+        unjudged = "Not judged (no answer in time); a search within a day reads it again"
+        lines.append(f"| {unjudged} | -{errors} |")
     kept = summary.offers_by_status.get(OfferStatus.QUALIFIED.value, 0)
     lines.append(f"| **Kept** | **{kept}** |")
     lines.append("")
@@ -194,7 +195,8 @@ def render_report(result: RunResult, offset: int = 0, limit: int = OFFERS_PER_PA
         ]
         for source in sorted({*summary.items_by_source, *summary.failed_sources}):
             if source in summary.failed_sources:
-                lines.append(f"| {_site(source)} | failed, read again tomorrow | - |")
+                failed = "failed; a search within a day reads it again"
+                lines.append(f"| {_site(source)} | {failed} | - |")
             else:
                 read = summary.items_by_source.get(source, 0)
                 lines.append(

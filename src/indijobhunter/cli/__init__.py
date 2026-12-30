@@ -57,14 +57,17 @@ SettingsFile = Annotated[Path, typer.Option("--settings", help="Settings YAML fi
 
 
 @app.callback()
-def main() -> None:
+def main(context: typer.Context) -> None:
     """Load `.env` before any command runs: the one of the folder the command runs in, or of a
-    folder above it (not of the installed package's folder, which differs in Docker).
+    folder above it (not of the installed package's folder, which differs in Docker). Not for
+    `mcp`, which an AI client starts in whatever folder it works in: a `.env` there holds an
+    app's keys and tracing, nothing the MCP server reads.
 
     A warning of a command (a site that refuses a request for now, a source that failed) shows
     under the step it happens in, marked: Python's last-resort handler prints it, as no command
     but `api` sets logging up, and `api` replaces it with its own format."""
-    load_dotenv(find_dotenv(usecwd=True))
+    if context.invoked_subcommand != "mcp":
+        load_dotenv(find_dotenv(usecwd=True))
     if logging.lastResort is not None:
         logging.lastResort.setFormatter(logging.Formatter("   ❗ %(message)s"))
 
