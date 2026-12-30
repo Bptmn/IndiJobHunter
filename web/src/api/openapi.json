@@ -3093,6 +3093,7 @@
       "FilterStage": {
         "type": "string",
         "enum": [
+          "closed",
           "title",
           "language",
           "relevance",
@@ -5383,6 +5384,11 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Extra"
+          },
+          "closed_to_applications": {
+            "type": "boolean",
+            "title": "Closed To Applications",
+            "default": false
           },
           "apply_url": {
             "anyOf": [

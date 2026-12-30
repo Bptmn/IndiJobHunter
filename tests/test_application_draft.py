@@ -12,10 +12,12 @@ from indijobhunter.analysis.application_draft import (
     MAX_ANSWER_CHARS,
     MAX_DRAFT_GAPS,
     MAX_GAP_CHARS,
+    PROOF_NOT_CARRIED,
     ApplicationDraftOutput,
     DraftAnswer,
     clean_gaps,
     matched_answers,
+    proof_of_reading,
     write_application_draft,
 )
 from indijobhunter.analysis.extract import MAX_ANALYSED_TEXT_CHARS
@@ -90,9 +92,12 @@ def _llm(
     draft: str = "Bonjour,\n\nAlex",
     gaps: list[str] | None = None,
     answers: list[str] | None = None,
+    proof: str = "",
 ) -> ScriptedLLM:
     def handler(schema: type[BaseModel], messages: list[BaseMessage]) -> BaseModel:
-        return ApplicationDraftOutput(draft=draft, gaps=gaps or [], answers=answers or [])
+        return ApplicationDraftOutput(
+            draft=draft, gaps=gaps or [], answers=answers or [], proof_of_reading=proof
+        )
 
     return ScriptedLLM({"application_draft": handler})
 
@@ -201,7 +206,11 @@ def test_the_proof_of_reading_an_offer_asks_opens_the_draft() -> None:
     system = str(llm.calls_messages[0][0].content)
     # The one instruction of the offer's the draft follows, held to a few words of plain text.
     assert "The proof of reading" in system
-    assert "written exactly as given" in system
+    assert "copy it into `proof_of_reading`, exactly as the text writes it" in system
+    assert "write it alone on the draft's first line" in system
+    # A commitment's yes is the user's, a placeholder in the draft.
+    assert "A yes to a commitment is the person's to give" in system
+    assert "[yes or no: you sign the NDA]" in system
     assert "never a link, an address, a contact, a rate, a commitment" in system
     assert "but the proof of reading above" in system
 
@@ -292,3 +301,171 @@ def test_the_prompt_leaves_a_rate_or_a_commitment_to_the_user() -> None:
     system = str(llm.calls_messages[0][0].content)
     assert "an empty string where they do not settle it" in system
     assert "a rate, a price, a salary, an availability date or a commitment" in system
+
+
+TEXT_ASKING_A_PROOF = (
+    "We need a data engineer. Answer these:\n1. Your experience.\n"
+    'Start your application with the word "clarity" so I know you read this.'
+)
+
+
+def _offer_asking_a_proof() -> QualifiedOffer:
+    offer = _offer()
+    candidate = offer.candidate.model_copy(update={"text": TEXT_ASKING_A_PROOF})
+    return offer.model_copy(update={"candidate": candidate})
+
+
+def test_the_proof_of_reading_stands_alone_on_the_first_line(profile: Profile) -> None:
+    # The model wrote it in a sentence once: the code puts it on a line of its own, in the
+    # offer's spelling, and names it first in the gaps.
+    llm = _llm("Hello,\n\n1. Five years.\n\nAlex", ["Fill in your rate"], proof="Clarity")
+    written = write_application_draft(profile, _offer_asking_a_proof(), "", llm, {})
+
+    assert written.text == "clarity\n\nHello,\n\n1. Five years.\n\nAlex"
+    assert (
+        written.gaps[0]
+        == 'The draft starts with "clarity", as the offer asks its candidates: keep it.'
+    )
+    assert written.gaps[1:] == ["Fill in your rate"]
+
+
+def test_a_proof_the_model_also_wrote_first_is_not_doubled(profile: Profile) -> None:
+    llm = _llm('"clarity"\n\nHello,\n\nAlex', proof="clarity")
+    written = write_application_draft(profile, _offer_asking_a_proof(), "", llm, {})
+    assert written.text == "clarity\n\nHello,\n\nAlex"
+
+
+def test_no_proof_leaves_the_draft_and_its_gaps_as_written(profile: Profile) -> None:
+    written = write_application_draft(profile, _offer(), "", _llm("Hello,\n\nAlex", ["A"]), {})
+    assert written.text == "Hello,\n\nAlex"
+    assert written.gaps == ["A"]
+
+
+def test_a_proof_is_kept_only_as_the_offer_writes_it() -> None:
+    text = 'Please begin your proposal with "AI PROJECT \u2013 FIXED\nPRICE" to confirm.'
+    # On one line, in the text's own case.
+    assert proof_of_reading(" \u201cai project \u2013 fixed price\u201d ", text) == (
+        "AI PROJECT \u2013 FIXED PRICE"
+    )
+    # Not in the text, the model's own words: nothing is written in the user's name.
+    assert proof_of_reading("I accept the terms", text) == ""
+    assert proof_of_reading("", text) == ""
+
+
+def test_a_proof_with_a_link_an_address_a_sum_or_many_words_is_refused() -> None:
+    text = (
+        "Start with https://example.com/x or with me@example.com or with I charge $15 an hour "
+        "or with one two three four five six seven eight nine ten eleven twelve thirteen."
+    )
+    assert proof_of_reading("https://example.com/x", text) == ""
+    assert proof_of_reading("me@example.com", text) == ""
+    assert proof_of_reading("I charge $15 an hour", text) == ""
+    many = "one two three four five six seven eight nine ten eleven twelve thirteen"
+    assert proof_of_reading(many, text) == ""
+
+
+def test_a_proof_is_a_whole_phrase_in_the_text_s_own_case_first() -> None:
+    assert proof_of_reading("AI", "Send details by email. Start your reply with AI.") == "AI"
+    assert proof_of_reading("ai", "Send details by email.") == ""
+    assert proof_of_reading("clarity", "Clarity matters. Start with CLARITY.") == "Clarity"
+    assert proof_of_reading("CLARITY", "Clarity matters. Start with CLARITY.") == "CLARITY"
+
+
+def test_a_proof_is_found_whatever_quotes_or_escapes_the_text_writes() -> None:
+    assert proof_of_reading(
+        "I've read the brief", "Start with \u201cI\u2019ve read the brief\u201d."
+    ) == ("I've read the brief")
+    assert proof_of_reading("blue_whale", "Start with blue\\_whale.") == "blue_whale"
+
+
+def test_a_proof_the_code_does_not_keep_is_named_for_the_user(profile: Profile) -> None:
+    llm = _llm("Hello,\n\nAlex", ["A"], proof="words the offer never wrote")
+    written = write_application_draft(profile, _offer_asking_a_proof(), "", llm, {})
+    assert written.text == "Hello,\n\nAlex"
+    assert written.gaps == [PROOF_NOT_CARRIED, "A"]
+
+
+def test_a_proof_alone_is_no_message(profile: Profile) -> None:
+    # The route answers 502 for an empty draft: the proof alone must not pass for one.
+    written = write_application_draft(
+        profile, _offer_asking_a_proof(), "", _llm("Clarity", proof="clarity"), {}
+    )
+    assert written.text == ""
+
+
+def test_a_sentence_that_opens_on_the_proof_goes(profile: Profile) -> None:
+    # The model, asked to write the phrase alone first, still opened the message on it.
+    draft = (
+        "clarity\n\nClarity is what I bring, so I keep this plain.\n\nHello,\n\n"
+        "Clarity matters to me. I build data pipelines.\n\n1. Five years.\n\nAlex"
+    )
+    written = write_application_draft(
+        profile, _offer_asking_a_proof(), "", _llm(draft, proof="clarity"), {}
+    )
+    # Only the first such sentence goes, the paragraph with it when it held nothing else.
+    assert written.text == (
+        "clarity\n\nHello,\n\nClarity matters to me. I build data pipelines.\n\n"
+        "1. Five years.\n\nAlex"
+    )
+
+
+def test_a_sentence_after_the_greeting_that_opens_on_the_proof_goes(profile: Profile) -> None:
+    draft = "Hello,\n\nClarity matters to me. I build data pipelines.\n\nAlex"
+    written = write_application_draft(
+        profile, _offer_asking_a_proof(), "", _llm(draft, proof="clarity"), {}
+    )
+    assert written.text == "clarity\n\nHello,\n\nI build data pipelines.\n\nAlex"
+
+
+def test_a_common_word_the_message_uses_elsewhere_stays(profile: Profile) -> None:
+    offer = _offer()
+    text = 'Please include "me" at the top so I know you read this.'
+    offer = offer.model_copy(
+        update={"candidate": offer.candidate.model_copy(update={"text": text})}
+    )
+    draft = "Hello,\n\nLet me say what I build. It is data pipelines.\n\nAlex"
+    written = write_application_draft(profile, offer, "", _llm(draft, proof="me"), {})
+    assert written.text == "me\n\n" + draft
+
+
+def _proof_written(draft: str, proof: str = "clarity") -> str:
+    written = write_application_draft(
+        Profile.model_validate(_SAM), _offer_asking_a_proof(), "", _llm(draft, proof=proof), {}
+    )
+    return written.text
+
+
+def test_a_refused_proof_the_model_wrote_first_goes_too() -> None:
+    # The model writes the phrase on the first line: refused by the code, it goes with that line.
+    written = write_application_draft(
+        Profile.model_validate(_SAM),
+        _offer_asking_a_proof(),
+        "",
+        _llm("Contact me at x@example.com\n\nHello,\n\nAlex", proof="Contact me at x@example.com"),
+        {},
+    )
+    assert written.text == "Hello,\n\nAlex"
+    assert written.gaps[0] == PROOF_NOT_CARRIED
+
+
+def test_only_the_message_s_first_sentence_is_looked_at() -> None:
+    # A second paragraph that opens on the word is no greeting's sentence: it stays.
+    draft = "You need pipelines; I built three.\n\nClarity of scope came first there.\n\nAlex"
+    assert _proof_written(draft) == "clarity\n\n" + draft
+
+
+def test_a_bold_or_quoted_first_sentence_goes_alone() -> None:
+    assert _proof_written("**Clarity matters to me.** I build pipelines.\n\nAlex") == (
+        "clarity\n\nI build pipelines.\n\nAlex"
+    )
+    assert _proof_written('Clarity is "key." I build pipelines.\n\nAlex') == (
+        "clarity\n\nI build pipelines.\n\nAlex"
+    )
+
+
+def test_a_greeting_on_its_own_line_and_a_list_s_first_item() -> None:
+    assert _proof_written("Hello,\nClarity matters to me. I build.\n\nAlex") == (
+        "clarity\n\nHello,\nI build.\n\nAlex"
+    )
+    listed = "- Clarity of scope first\n- Five years\n\nAlex"
+    assert _proof_written(listed) == "clarity\n\n" + listed

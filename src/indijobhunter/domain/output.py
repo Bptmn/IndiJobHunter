@@ -59,6 +59,8 @@ class OfferStatus(StrEnum):
 class FilterStage(StrEnum):
     """The stage that excluded an offer."""
 
+    # The source says the offer takes no more applications (`SourceFacts.closed_to_applications`).
+    CLOSED = "closed"
     TITLE = "title"
     LANGUAGE = "language"
     RELEVANCE = "relevance"

@@ -52,6 +52,7 @@ def _format_work_mode(offer: QualifiedOffer) -> str:
 # Why an offer was left out, in a person's words: each filter stage (`FilterStage`), then the
 # work-mode filter's reasons (`analysis/work_mode.py`), the codes a stage alone does not explain.
 STAGE_REASONS = {
+    FilterStage.CLOSED: "no longer takes applications",
     FilterStage.TITLE: "a title word you exclude",
     FilterStage.LANGUAGE: "written in a language you do not work in",
     FilterStage.RELEVANCE: "off-topic for your profile (AI)",

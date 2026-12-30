@@ -78,7 +78,7 @@ storage, assembly, entry points..., with their French equivalents) and the layer
 - **Modules plugged in by configuration**, behind a registry or an interface: sources, outputs,
   memory backends, parameter stores, a model per step. Never hard-wire one backend into the core.
 - **Sources** never call an LLM nor touch memory; **every LLM call** goes through
-  `LLMClient.invoke_structured`; **eliminatory decisions are code** (title words, language,
+  `LLMClient.invoke_structured`; **eliminatory decisions are code** (an offer its source says is closed, title words, language,
   work mode, home area and country, contract, duration, budget, daily rate, a monthly pay over its working days, a fixed price over its days of work, time zone), the LLM extracts facts, counts a fixed price's days of work and rates criteria; **the interface talks only to the API**,
   whose routes call core functions and hold no business logic, and parameters go through
   `ParameterStore`. The details are in each part's rules.
