@@ -1,6 +1,6 @@
 """Command-line interface (Typer): validate the parameters, run a watch pass, collect a sample and
 benchmark the models, show or generate the search keywords (the developers' and agents' tools,
-over parameter files), serve the API and export its OpenAPI schema.
+over parameter files), serve the API and export its OpenAPI schema, and serve the MCP server.
 """
 
 import json
@@ -429,6 +429,22 @@ def _langsmith_project_url() -> str | None:
         )
         raise typer.Exit(code=1)
     return url
+
+
+@app.command("mcp")
+def serve_mcp_command() -> None:
+    """Serve the MCP server over stdio, for an AI client (Claude Code, Codex, Claude Desktop): the
+    day's search on this machine, its AI steps answered by the client's model, its profile and
+    memory in INDIJOBHUNTER_HOME (~/.indijobhunter by default); see docs/mcp.md.
+    """
+    # Stdout carries the protocol: every message of the process goes to stderr, which the client
+    # keeps as the server's log.
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    from indijobhunter.mcp_server.server import run_server  # the protocol's stack, here only
+
+    run_server()
 
 
 @app.command("api")
