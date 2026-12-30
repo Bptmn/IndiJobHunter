@@ -215,7 +215,9 @@ def plan_collection(state: RunState, runtime: Runtime[RunContext]) -> RunState: 
     keyword may predate its cursor. No source reads further back than `MAX_LOOKBACK_DAYS`, even
     from a cursor left by a run weeks ago: a run after a long pause costs at most a first run of
     that many days. A run of an ended run's failed sources again counts the lookback window from
-    that run's start, so a source with nothing read yet reads what that run would have read.
+    that run's start, so a source with nothing read yet reads what that run would have read. A
+    run of the window only (`RunContext.window_only`) reads its window from every source,
+    whatever its cursor.
     """
     runtime.context.raise_if_stopped_or_paused()
     ctx = runtime.context
@@ -226,7 +228,8 @@ def plan_collection(state: RunState, runtime: Runtime[RunContext]) -> RunState: 
     oldest_since = ctx.started_at - timedelta(days=MAX_LOOKBACK_DAYS)
     plan: dict[str, datetime] = {}
     for name in sorted(ctx.sources):
-        since = memory.get_cursor(name) or lookback_since
+        cursor = None if ctx.window_only else memory.get_cursor(name)
+        since = cursor or lookback_since
         collected = memory.get_collected_with(name)
         if not _read_with_this_run(collected, ctx.sources[name], fingerprint, ctx.search_keywords):
             since = min(since, lookback_since)
