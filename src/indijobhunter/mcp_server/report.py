@@ -118,9 +118,13 @@ def _offer_card(rank: int, offer: QualifiedOffer) -> list[str]:
             for c in offer.score.criteria
         )
         lines.append(f"- **Criteria:** {ratings}")
-    if offer.unconfirmed_requirements:
-        unconfirmed = ", ".join(r.replace("_", " ") for r in offer.unconfirmed_requirements)
-        lines.append(f"- **Not stated by the offer, to check:** {unconfirmed}")
+    unconfirmed = [r.replace("_", " ") for r in offer.unconfirmed_requirements]
+    if offer.work_mode is not None and "place" in offer.work_mode.missing:
+        # A hybrid or onsite offer whose place is too vague to check the home area: kept, as
+        # the inbox keeps it, but the user should know its distance is unchecked.
+        unconfirmed.append("where it is, against your home area")
+    if unconfirmed:
+        lines.append(f"- **Not stated by the offer, to check:** {', '.join(unconfirmed)}")
     links = " · ".join(
         f"[{_site(source)}](<{url.replace('>', '%3E')}>)"
         for source, url in offer.urls_by_source.items()

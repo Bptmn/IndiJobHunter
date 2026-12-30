@@ -435,7 +435,7 @@ def _langsmith_project_url() -> str | None:
 def serve_mcp_command() -> None:
     """Serve the MCP server over stdio, for an AI client (Claude Code, Codex, Claude Desktop): the
     day's search on this machine, its AI steps answered by the client's model, its profile and
-    memory in INDIJOBHUNTER_HOME (~/.indijobhunter by default); see docs/mcp.md.
+    memory in INDIJOBHUNTER_HOME (~/.indijobhunter by default); see docs/mcp-server.md.
     """
     # Stdout carries the protocol: every message of the process goes to stderr, which the client
     # keeps as the server's log.

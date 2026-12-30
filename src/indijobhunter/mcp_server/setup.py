@@ -30,7 +30,7 @@ PROFILE_KEY = "mcp"
 
 # What each source reads in one of the server's runs: the first page of each search, which a
 # day's offers rarely fill, so a broad keyword cannot bring hundreds of offers for the user's
-# model to judge (docs/mcp.md, "Volume"). An option a source has not is left to its default.
+# model to judge (docs/mcp-server.md, "Volume"). An option a source has not is left to its default.
 SOURCE_CAPS: dict[str, dict[str, int]] = {
     "free_work": {"max_pages": 1},
     "collective": {"max_pages_per_keyword": 1},

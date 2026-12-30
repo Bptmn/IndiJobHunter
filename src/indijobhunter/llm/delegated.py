@@ -33,18 +33,19 @@ from indijobhunter.llm.client import LLMStepError, StructuredCallResult
 # What a run's summary names as the model of a delegated step: the server never knows which model
 # answered, and nothing was billed to the app.
 DELEGATED_MODEL = "conversation"
-# How long a worker holds a batch before its judgements go back to the queue: a few batches'
-# reading and writing on a slow model.
-LEASE_SECONDS = 600.0
+# How long a worker holds a batch before its judgements go back to the queue: a batch's
+# reading and writing on a slow model (one took under a minute on a light model, 2026-12-30).
+LEASE_SECONDS = 300.0
 # How long a judgement waits for an answer, from when it was asked, before it fails: long enough
 # for the conversation to start its workers, short enough that a run nobody answers ends.
 ANSWER_TIMEOUT_SECONDS = 1800.0
 # A judgement given out this many times without an answer fails at once: its batch is what a
 # worker cannot answer.
 MAX_CLAIMS = 3
-# The size of a batch, as what a worker reads: its items' text, at most about 10,000 tokens (the
-# size past which Claude Code warns of a large tool result), and at most this many items.
-MAX_BATCH_CHARS = 36_000
+# The size of a batch, as what a worker reads: its items' text under 10,000 tokens (the size past
+# which Claude Code warns of a large tool result) for French text, about 3 characters a token,
+# with the instructions sent once beside it; and at most this many items.
+MAX_BATCH_CHARS = 28_000
 MAX_BATCH_ITEMS = 15
 
 

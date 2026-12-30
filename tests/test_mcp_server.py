@@ -5,6 +5,7 @@ import re
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -19,11 +20,14 @@ from mcp.types import TextContent
 from indijobhunter.analysis.criteria import SCORING_CRITERIA
 from indijobhunter.analysis.relevance import RelevanceOutput
 from indijobhunter.config.profile import Profile
+from indijobhunter.domain.items import ExtractedOffer, OfferCandidate, RemotePolicy, WorkMode
+from indijobhunter.domain.output import OfferStatus, QualifiedOffer
+from indijobhunter.domain.results import WorkModeStatus, WorkModeVerdict
 from indijobhunter.llm.client import LLMStepError
 from indijobhunter.llm.delegated import JudgementQueue
 from indijobhunter.mcp_server import search as search_module
 from indijobhunter.mcp_server import server as server_module
-from indijobhunter.mcp_server.report import third_party_text
+from indijobhunter.mcp_server.report import _offer_card, third_party_text
 from indijobhunter.mcp_server.setup import HOME_ENV, SOURCE_CAPS
 
 # The judgements' queue -----------------------------------------------------------------------
@@ -137,6 +141,39 @@ def test_a_judgement_nobody_answers_fails_at_its_timeout() -> None:
 
 
 # The server, through its tools ------------------------------------------------------------------
+
+
+def test_a_kept_offer_whose_place_was_not_checked_says_so() -> None:
+    """A hybrid offer whose place is too vague for the home area is kept, as the inbox keeps it,
+    and its card names what the user should check."""
+    now = datetime.now(UTC)
+    candidate = OfferCandidate(
+        candidate_id="demo:1",
+        source="demo",
+        native_id="1",
+        url=None,
+        published_at=now,
+        title="AI engineer",
+        text="",
+    )
+    offer = QualifiedOffer(
+        offer_id="1",
+        run_id="r",
+        title="AI engineer",
+        published_at=now,
+        sources=["demo"],
+        urls_by_source={},
+        candidate=candidate,
+        status=OfferStatus.QUALIFIED,
+        extracted=ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.HYBRID)),
+        work_mode=WorkModeVerdict(
+            status=WorkModeStatus.UNCERTAIN, missing=["place"], explanation="kept"
+        ),
+    )
+
+    card = "\n".join(_offer_card(1, offer))
+
+    assert "to check:** where it is, against your home area" in card
 
 
 @pytest.fixture

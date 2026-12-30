@@ -131,13 +131,14 @@ def indijobhunter_get_setup() -> dict[str, Any]:
 @server.tool(annotations=_read_only("Find a city"))
 def indijobhunter_find_city(
     name: Annotated[str, Field(min_length=1, max_length=100, description="The city's name.")],
-) -> list[dict[str, Any]]:
+) -> dict[str, list[dict[str, Any]]]:
     """The cities whose name starts with `name`, the most likely first: the `id` goes in the
     profile's work_mode.home_area.city_id."""
-    return [
+    cities = [
         {"id": c.id, "name": c.name, "region": c.region, "country": c.country}
         for c in search_cities(name, limit=8)
     ]
+    return {"cities": cities}
 
 
 @server.tool(annotations=_writes("Save the profile", idempotent=True))
