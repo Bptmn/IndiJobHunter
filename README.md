@@ -33,9 +33,10 @@ Unlike a plain scraper, IndiJobHunter sorts what it finds against your profile; 
 - 🧠 **Learns from your triage**: what you kept and dismissed guides the next scores.
 - 📥 **An inbox to triage**: interested, applied, dismissed with a reason.
 - 📝 **Ready to apply**: a message and a one-page CV in English, tailored to each offer.
-- 📡 **Runs followed live**, with each run's history and cost.
+- 📡 **Runs followed live**, with their history and cost.
 - 🎛️ **Yours to tune**: keywords, sources, criteria and the model of each step, from the interface.
-- 🐳 **One compose file**: the whole app on a laptop or a server, behind one password.
+- 🐳 **One compose file**: the whole app on a laptop or server, behind one password.
+- 🔌 **In your AI client**: an [MCP server](docs/mcp-server.md) runs it locally on your client's model; Claude Code: `/plugin install indijobhunter --marketplace Bptmn/IndiJobHunter`.
 
 ## 🌐 Current sources
 
@@ -74,7 +75,7 @@ One Docker Compose file runs the app, on a laptop or a server:
 - **`api`**: a FastAPI API for one user, behind the app's password; it runs the graph and sets up its schema.
 - **`db`**: Postgres: offers, settings, memory and the runs' checkpoints.
 
-A CLI runs the same core on files, for development. Sources, outputs, models and memory are modules plugged in by configuration. The whole system on one diagram: [architecture](docs/architecture.svg).
+A CLI runs the core on files, for development. Sources, outputs, models and memory plug in by configuration. The whole system: [diagram](docs/architecture.svg).
 
 | Part | Built with |
 |---|---|
@@ -94,7 +95,7 @@ git checkout "$(git describe --tags --abbrev=0 --match 'v*')"
 ./start.sh
 ```
 
-This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`, then import your LinkedIn profile or fill it in. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
+This runs the latest release. `start.sh` asks for your key, writes `.env` with generated passwords, starts everything and opens the app: sign in with the password from `.env`. `./stop.sh` stops it; the database lives in a Docker volume, outside the folder ([more](docs/deployment.md#where-the-data-lives)).
 
 > [!TIP]
 > No proxy is needed on your own computer. On a server, or a cloud machine an AI assistant set up, some sites may refuse or slow down a data centre's address: set `HTTP_PROXY` to a residential proxy ([deployment](docs/deployment.md#the-variables)).

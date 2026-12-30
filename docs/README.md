@@ -21,7 +21,7 @@ Each part of the [architecture diagram](architecture.svg) has a section here und
 
 **The parts**, as on the diagram
 
-- Entry points and screens: [CLI](#cli) · [API](#api) · [Interface](#interface)
+- Entry points and screens: [CLI](#cli) · [API](#api) · [MCP server](#mcp-server) · [Interface](#interface)
 - The run: [Parameters](#parameters) · [Run graph](#run-graph) · [Sources](#sources) · [Models and costs](#models-and-costs) · [Memory](#memory) · [Outputs](#outputs)
 - Storage and running it: [Database](#database) · [Deployment](#deployment)
 
@@ -118,7 +118,7 @@ Memory is what the runs learned, the results what the user sees and decides on, 
 
 **A request's path.** The browser reaches the interface's nginx, the one published port (`127.0.0.1:8080` by default), which serves the built interface and sends `/api/` to the API (`indijobhunter api`, port 8000 on the compose network, alias `indijobhunter-api`). Only the API reaches Postgres (schemas `app` and `langgraph`) and, outward, the sites, OpenRouter, LangSmith and Resend ([deployment](#deployment)).
 
-**Inside the API's process**, FastAPI answers the routes, each run goes in a thread of its own, one at a time (`RunManager`), and the daily run, the morning report and the retention of offers are background tasks over `api/periodic_check.py`, so nothing else is scheduled ([API](#api)).
+**Inside the API's process**, each run goes in a thread of its own, one at a time, and the background tasks run beside the routes ([API](#api)).
 
 ### How the parts talk during a run
 
@@ -287,23 +287,17 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 **How it works**
 
 - **One address.** The API is served behind the interface's address, under `/api/`, so it allows no other origin and sends no CORS header. A write a browser sends from another page is refused with `403` (`api/same_origin.py`, by `Sec-Fetch-Site`, else `Origin`).
-- **Sign-in.** `POST /session` checks the app's password (`api/auth.py`, `AppPassword`, 15 characters at least) and sets a session cookie of 30 days, HttpOnly and SameSite=Strict (`api/routes/session.py`):
-  - the cookie is its end date, signed with HMAC under a key drawn from the password with scrypt, so nothing is stored and a new password ends every session;
-  - each address may try 5 times a minute, every address together 20;
-  - every other route needs a valid session (`require_session`) and answers `401` without one, but on a demo instance, open to anyone; the app has one user and one profile, so no route names either.
+- **Sign-in.** `POST /session` checks the app's password (`api/auth.py`, 15 characters at least) and sets a signed session cookie of 30 days (`api/routes/session.py`), nothing stored; every other route needs it (`require_session`) and answers `401` without one, but on a demo instance. The app has one user and one profile, so no route names either.
 - **Parameters.** The profile, its keywords and the settings go through `PostgresParameterStore`, the database's `ParameterStore`, which stores of the settings only what differs from the defaults; a body is validated by the core's Pydantic models.
-- **Routes**, in `api/routes/`, error bodies and shared responses in `api/models.py`:
-  - the parameters (`/profile`, `/profile/keywords`, keyword generation, the LinkedIn PDF import, `/settings`) and the onboarding;
-  - the runs (start, stop, the last run), the inbox and history (`/offers`, one offer, its tracking status, the draft of an application to it and the CV tailored to it (`api/routes/tailored_cv.py`: written, changed, drawn as a PDF or an image of its page), the offers stored by tab and their deletion, `/stored-offers`, `/run-history`);
-  - the sources, the models a step can use (`/models`), the time zone and version (`/me`), and starting again from zero (`DELETE /data`).
+- **Routes**, in `api/routes/`: the parameters and the onboarding; the runs; the inbox, one offer, its tracking status, its application draft and tailored CV, the stored offers and the run history; the sources, the models (`/models`), `/me`, and starting again from zero (`DELETE /data`).
 - **The inbox is computed here**: `reporting/inbox.py` reads the offers, merges each one's facts (what the extraction read, else what the source stated), applies the filters and the order, and counts what each filter choice would show.
 - **A run's life.** `POST /runs` answers `202` once the graph starts, and `POST /runs/{run_id}/stop` ends a run at its next step:
   - `RunManager` (`api/run_manager.py`) runs it in a background thread, one at a time, and keeps in the process the status of its last 50 runs (`MAX_KEPT_RUNS`), which the banner polls;
   - `app.runs` keeps each run: `running`, then `completed`, `failed`, `stopped`, or `skipped` for a daily run refused and `interrupted` for one restarts gave up on.
-- **Errors.** A refused parameter is `422`, each problem on its field's path; a run already going `409`; a model step that failed outside a run (keyword generation, the LinkedIn import, the application draft, the tailored CV) `502`, with a fixed text and what it cost; anything unexpected a bare `500`, its cause in the logs only (`api/app.py`).
-- **Background tasks** in the same process, over `api/periodic_check.py`, in the user's time zone (the settings' `time_zone`): the daily run, checked every minute (`api/scheduler.py`); the morning report at 09:00 (`api/health_report.py`); once a day, the deletion of the offers published more than 30 days ago that the user did not apply to (`api/offer_retention.py`); on a demo instance, its synthetic data written again at start and every hour (`api/demo.py`).
-- **Restarts.** On SIGTERM (a redeployment), the runs going pause at their next step, keeping their checkpoints, and the API waits up to 60 seconds for them (`PAUSE_WAIT_SECONDS`), within the compose file's grace period of 120. At start, `api/run_recovery.py` takes them up, and records `interrupted` a run it cannot take up or took up five times already (`MAX_RESUMES`).
-- **Limits.** The one user has every right; only the caps the models validate bound a run (10 keywords, 5 places, a week read back: `MAX_KEYWORDS`, `MAX_COUNTRIES`, `MAX_LOOKBACK_DAYS`), and `api/limits.py` caps the requests and sign-in attempts of one address.
+- **Errors.** A refused parameter is `422` on its field's path, a run already going `409`, a model step that failed outside a run `502`, anything unexpected a bare `500`, its cause in the logs only (`api/app.py`).
+- **Background tasks** in the same process, over `api/periodic_check.py`, in the user's time zone: the daily run (`api/scheduler.py`), the morning report (`api/health_report.py`), the retention of offers (`api/offer_retention.py`), and a demo's data written again every hour (`api/demo.py`).
+- **Restarts.** On SIGTERM, the runs going pause at their next step, keeping their checkpoints (`PAUSE_WAIT_SECONDS`); at start, `api/run_recovery.py` takes them up, or records `interrupted` one it cannot (`MAX_RESUMES`).
+- **Limits.** The models' caps bound a run (`MAX_KEYWORDS`, `MAX_COUNTRIES`, `MAX_LOOKBACK_DAYS`), and `api/limits.py` caps the requests and sign-in attempts of one address.
 - **Assembly of the app.** `indijobhunter api` first brings the schema up to date (`apply_migrations`), then `create_app` (`api/app.py`) takes its services as arguments (`api/services.py`), so the tests build it with fakes; it adds the security headers and maps the core's errors to HTTP answers.
 
 **Key choices**
@@ -312,6 +306,26 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 - One password of the app, its session in a cookie ([the password](decisions.md#one-password-of-the-app-a-session-in-a-cookie)).
 
 **Go deeper**: [api.md](api.md), every route, the limits, the restarts, and working on the code.
+
+## MCP server
+
+**What it is for**: the app's search for an AI client (Claude Code, Codex, Claude Desktop), on the user's machine, its AI steps answered by the client's own model, nothing paid by the app.
+
+**How it works**
+
+- **`indijobhunter mcp`** serves over stdio (`mcp_server/server.py`).
+- **The setup** is the onboarding, imposed: `start_search` refuses until the model has asked the user each question of `get_setup` and saved the profile, keywords and sites (`mcp_server/setup.py`).
+- **A search** (`mcp_server/search.py`) is the run graph over the last 24 hours, every source capped to its first page, in a thread of the server's process.
+- **The AI steps** go through `DelegatedLLMClient` (`llm/delegated.py`): each call waits in a queue as a judgement, which the client takes in batches of one step's shared instructions, on a lease, and answers against the step's schema.
+- **Workers**: the Claude Code plugin (`plugins/indijobhunter/`) starts several agents at once, the relevance batches on a light model, so no conversation re-reads every batch.
+- **The report** is Markdown laid out by code (`mcp_server/report.py`), the same every day.
+- **Its data** stay in one folder (`~/.indijobhunter`): the CLI's parameter files and memory in SQLite.
+
+**Key choices**
+
+- The client's model answers the steps, through tools rather than the protocol's sampling ([why](decisions.md#the-mcp-server)).
+
+**Go deeper**: [mcp-server.md](mcp-server.md), the tools, the setup, the judgements' queue, the report and the data folder.
 
 ## Interface
 

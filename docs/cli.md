@@ -37,6 +37,7 @@ Each run prints its steps as they go, for a person to read: a blank line and a s
 | `keywords` | Shows the profile's keywords; `--generate` proposes a list from the profile (one LLM call, never traced) and writes its first 10, the most a file holds (the others printed), `--overwrite` replaces an existing file ([parameters](parameters.md#the-search-keywords)). |
 | `collect-sample`, `benchmark-models` | The model benchmark: a sample of offers from the real sources, then each candidate model against a reference ([models and costs](models-and-costs.md#model-benchmark)). |
 | `api` | Serves the HTTP API for the web interface, behind its address; needs the database and the app's password, and reads no settings file: its settings are in the database ([API](api.md)). |
+| `mcp` | Serves the MCP server over stdio, for an AI client on this machine: its tools, its folder (`INDIJOBHUNTER_HOME`, `~/.indijobhunter`) and its logs on stderr ([MCP server](mcp-server.md)). |
 | `openapi` | Writes the API's OpenAPI schema to `web/src/api/openapi.json` (`--out` for another file), from which the interface generates its types ([codebase](codebase.md#after-changing-the-api)). |
 
 The API, the interface and the database are not needed for any command but `api`, which needs the database. The whole app, on a laptop or a server, is one compose file ([deployment](deployment.md)); `api` started by hand serves [working on the code](api.md#working-on-the-code).

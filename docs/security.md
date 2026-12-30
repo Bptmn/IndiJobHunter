@@ -88,6 +88,20 @@ The browser talks only to the API, which the interface's address serves under `/
 | The tailored CV's step reads the offer as the draft does, with the same rule, and never the CV's contact. Its answer is kept to the profile's facts in code (each position's company and place the profile's, a highlight or a summary sentence with a figure neither the profile nor the note states dropped, the skills the profile's own, every part capped), and drawn by a fixed template (Typst, `reporting/cv.typ`) that takes the CV as JSON data, so any text, the AI's or the user's, is set as text and never runs as markup; the template loads no file, package nor font from outside, and the PDF and its preview are drawn by the API for the signed-in user only. | In place (`analysis/cv_tailoring.py`, `reporting/cv_document.py`). |
 | The interface renders offer text as Markdown without raw HTML (`react-markdown`, `skipHtml`), links and images dropped; the sources already drop them when they turn a site's HTML into Markdown. Only source URLs are links, in `https`, with `rel="noopener noreferrer"`. The CLI's console prints it as plain text, Rich markup off and terminal controls dropped (C0 but tab and newline, DEL, C1), as an escape sequence would drive the terminal. | In place (offer detail, the CLI's console). |
 
+## The MCP server
+
+What runs when an AI client starts `indijobhunter mcp` on the user's machine ([MCP server](mcp-server.md)).
+
+| Measure | Status |
+|---|---|
+| It serves over stdio only, to the client that started it: no port, no network listener, so no other process or machine reaches its tools. | In place (`mcp_server/server.py`). |
+| Its folder (`~/.indijobhunter` or `INDIJOBHUNTER_HOME`) is readable by its owner only (mode 700, its files 600): the profile, the settings, the memory and the last search. | In place (`mcp_server/setup.py`, `mcp_server/search.py`), tested. |
+| It holds no key and calls no model: its AI steps are answered by the client's model, under the client's own terms. | In place (`llm/delegated.py`). |
+| Offer text reaches the client's model inside the steps' own prompts, with their rule never to follow instructions in it, and an answer is kept only when it fits its step's schema; the code filters decide after the AI, as in the app's runs. The server's instructions and each batch say again that offer text is data. | In place. |
+| The report writes every text from an offer on one line, cut and with its Markdown escaped, and its links as `<...>` addresses of the offer's sources, so an offer's words cannot pass for the report's own or add a link. | In place (`mcp_server/report.py`, `third_party_text`), tested. |
+| LinkedIn and Upwork stay off until the user switches them on; a LinkedIn profile is pasted by the user, never fetched by the model. | In place (`mcp_server/setup.py`). |
+| A worker that holds a batch and never answers delays its offers by a lease (5 minutes); one given out three times fails, its offer in error, never a search stuck for good. | In place (`llm/delegated.py`), tested. |
+
 ## Web and transport
 
 | Measure | Status |

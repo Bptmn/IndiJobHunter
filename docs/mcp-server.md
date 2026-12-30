@@ -1,0 +1,193 @@
+# MCP server
+
+`indijobhunter mcp` runs the app's search on the user's own machine for an AI client (Claude
+Code, Codex, Claude Desktop), over stdio: the same graph, steps, prompts and code filters as the
+app's runs, its AI steps answered by the client's own model instead of models the app pays for
+through OpenRouter. No database, no Docker, no account, no key.
+
+## What it offers beside a model's own search
+
+- **The sources' modules**: each site read through its API or pages with precise keywords, as
+  the app's runs do ([sources](sources.md)), not a web search.
+- **The funnel**: the run graph's steps in their order ([run graph](run-graph.md)), with the code
+  filters before and after the AI's.
+- **Code and AI together**: the AI rates relevance, reads the facts of the text and rates the
+  criteria; code deduplicates, excludes on the facts and weighs the score.
+- **A score on constant criteria**: the app's criteria and weights, the same at every search
+  (`analysis/criteria.py`). The ratings come from the client's model: two searches compare as
+  long as it stays the same.
+- **A memory**: an offer judged on an earlier day, or listed by several sites, is judged once.
+
+## Installing it
+
+| Client | How |
+|---|---|
+| Claude Code | `/plugin install indijobhunter --marketplace Bptmn/IndiJobHunter` (2.1.275 or later; before, `/plugin marketplace add Bptmn/IndiJobHunter`, then `/plugin install indijobhunter@indijobhunter`): the server, the judging agents and the `daily-search` skill. |
+| Codex, the ChatGPT desktop app's Codex chats | `codex mcp add indijobhunter -- uvx --from git+https://github.com/Bptmn/IndiJobHunter indijobhunter mcp`; set `tool_timeout_sec = 60` or more for it. |
+| Claude Desktop | Settings, Developer, Edit Config: the same command under `mcpServers` in `claude_desktop_config.json`. |
+| Claude and ChatGPT on the web or a phone | Not supported: they reach only remote servers, and this one runs on the user's machine. |
+
+`uvx` (from [uv](https://docs.astral.sh/uv/)) installs Python and the package on first use, which
+takes a minute or two (the package's dependencies); a client that times its servers' start (Claude
+Code's `MCP_TIMEOUT`, Codex's `startup_timeout_sec`) may need to be started again once, or the
+package installed beforehand with `uvx --from git+https://github.com/Bptmn/IndiJobHunter
+indijobhunter --help`.
+
+The search runs on the user's machine: a scheduled task of the client (Claude Code's desktop
+scheduled tasks, Codex's) runs it only while the machine is awake and the client open.
+
+## The tools
+
+All named `indijobhunter_*`, with their annotations (read-only, idempotent, open-world for the
+one that reads the sites).
+
+| Tool | What it does |
+|---|---|
+| `get_setup` | The questions left, in order, each with the fields it fills and why it is not answered; what is saved; the sites offered. `ready` once a search can start. |
+| `find_city` | A city's id for the home area, by its name. |
+| `save_profile` | The profile, the app's `Profile` model as its input, checked as the app checks it. |
+| `save_search` | The keywords (10 at most) and the sites, with the server's caps on each site. |
+| `start_search` | Starts the search of the last 24 hours, refused until the setup is done. |
+| `get_judgements` | A batch of the judgements the search asks for, waiting up to 25 s for one. |
+| `submit_judgements` | A batch's answers, each checked against its step's schema. |
+| `get_search_status` | The state, each site's count, the offers judged, the judgements waiting by step. |
+| `stop_search` | Stops it: nothing recorded, the next search reads the same offers. |
+| `get_report` | The report, in pages of offers, waiting up to 25 s for a search going. |
+
+A tool's error (a setup not finished, a refused field) comes back as a tool error whose text says
+what to do. The waits stay under 25 seconds, below Codex's default tool timeout of 60.
+
+## The setup
+
+The app's onboarding, imposed by the server: `start_search` refuses until `get_setup` has no
+question left (`mcp_server/setup.py`, `SETUP_QUESTIONS`, `setup_problems`). The questions, in
+order:
+
+1. **Identity**: the user pastes their LinkedIn profile's text, the content of its PDF export or
+   their CV, and the model fills the identity. A LinkedIn address alone is not fetched: LinkedIn's
+   `robots.txt` disallows every agent (`User-agent: *`, `Disallow: /`, read on 2026-12-30).
+2. **What they look for** (`looking_for`).
+3. **What they avoid** (`avoid`) and the title words that rule an offer out (`title_exclusions`).
+4. **Work mode and places**: the modes accepted, the countries or regions (5 at most), the
+   country they live in, and the home area for hybrid or onsite work.
+5. **Conditions**: contracts, durations, the lowest daily rate and project budget.
+6. **Keywords**, proposed by the model from the profile, changed by the user.
+7. **Sites**: LinkedIn and Upwork stay off unless the user switches them on (LinkedIn's terms
+   forbid automated collection; Upwork is read through a browser's fingerprint,
+   [sources](sources.md)).
+
+The checks are the app's: the `Profile` model and `check_profile_for_a_run`. The server cannot
+tell an answer from a guess, so the questions and the tools' descriptions tell the model to fill
+only what the user said.
+
+## A search
+
+`mcp_server/search.py` runs `run_watch_pass_with_parameters` in a thread of the server's
+process, one search at a time:
+
+- **The window only**: every source reads the last 24 hours, whatever it read before
+  (`RunOptions.window_only`, `lookback_days=1`): a day missed is not read back.
+- **Capped sources**: the first page of each search (`SOURCE_CAPS`), so a broad keyword cannot
+  bring hundreds of offers. No other cap: an offer the code keeps is judged, none waits for the
+  next day.
+- **The memory** of the offers seen, in `memory.sqlite` (LangGraph's `SqliteStore`,
+  `open_sqlite_store`): an offer judged on an earlier day is set aside, as in the app's runs
+  ([memory](memory.md)). No checkpoint: a search cut short records nothing and the next one
+  reads its offers again.
+- **No triage summary**: there is no inbox to learn from, as in a CLI run.
+- **The folder's lock**: a second conversation on the same folder cannot search at the same time
+  (POSIX systems).
+
+## The judgements
+
+`llm/delegated.py`: `DelegatedLLMClient` is the run's `LLMClient`, and each call of a step
+becomes a judgement in a `JudgementQueue`, its thread waiting for the answer as it would for a
+model:
+
+- **A batch** holds the judgements of one step that share their instructions (a prompt's system
+  part, the same for every call of a step in a run), sent once, then each one's own part:
+  `MAX_BATCH_ITEMS` (15) at most, about `MAX_BATCH_CHARS` (28,000) characters, under the 10,000
+  tokens past which Claude Code warns of a large result and the 25,000 past which it saves it to
+  a file.
+- **The answer schema** is the step's own Pydantic model (`model_json_schema`); an answer that
+  does not fit is refused with the field's problem, to correct in the same batch.
+- **The lease**: a batch is its worker's for `LEASE_SECONDS` (5 minutes), then goes back to the
+  queue; a judgement given out `MAX_CLAIMS` (3) times without an answer, or waiting
+  `ANSWER_TIMEOUT_SECONDS` (30 minutes), fails as a model call that never answered, and its offer
+  is in error, taken again the next day.
+- **Several workers at once**: the graph keeps up to 32 calls going (`MAX_CONCURRENCY`), so
+  several workers find work while the offers' ways go. A worker of its own context re-reads only
+  its few batches, where one conversation answering every batch would re-read them all at each
+  round.
+
+## The workers
+
+The Claude Code plugin (`plugins/indijobhunter/`, listed by the repository's
+`.claude-plugin/marketplace.json`) holds, besides the server:
+
+- **`relevance-judge`**, on Haiku: the relevance batches, the bulk of a search, for at most 5
+  batches;
+- **`offer-analyst`**, on the conversation's model: extraction, effort and score;
+- **the `daily-search` skill**: the setup, the search, 3 relevance judges and 2 analysts started
+  at once, more while judgements wait, then the report shown as it is.
+
+A client without subagents (Claude Desktop's chat) answers the batches in the conversation
+itself, as the server's instructions say. Codex's subagents inherit its MCP servers and may use
+a lighter model (`agents.default_subagent_model`); its plugin is not written yet.
+
+## The report
+
+`mcp_server/report.py`, Markdown laid out by code, the same every day:
+
+1. a title with the day, the window and the keywords;
+2. **Sites**: each one's offers read and kept, or failed;
+3. **Funnel**: collected, merged, already judged, then each step's exclusions with their reasons
+   (the `console` output's words), the offers in error, the offers kept;
+4. **Offers kept, best first**, `OFFERS_PER_PAGE` (10) a page: the same card for each (title and
+   score, client and sites, pay, work mode, duration, place, published, why, the criteria's
+   ratings, what the offer leaves unstated, links).
+
+Every text from an offer is put on one line, cut and its Markdown escaped
+(`third_party_text`), so it cannot pass for the report's own words. The tool's description and
+the server's instructions ask the model to show the report as it is; a client may still reword
+it.
+
+## Where it keeps its data
+
+One folder, `INDIJOBHUNTER_HOME` (`~/.indijobhunter` by default), mode 700, its files 600:
+
+| File | What it holds |
+|---|---|
+| `mcp.profile.yaml`, `mcp.keywords.yaml`, `settings.yaml` | The profile, its keywords and the settings, in the CLI's formats ([parameters](parameters.md)), through `FileParameterStore`. |
+| `memory.sqlite` | The memory of the offers seen, under the profile's key `mcp`. |
+| `last-search.json` | The last search's result (`RunResult`), which `get_report` reads. |
+| `search.lock` | The lock a search holds. |
+
+Nothing leaves the machine but the sources' requests, and the offers' text the client sends to its
+own model, under its own terms ([privacy](privacy.md)).
+
+## Volume
+
+The client's model is what bounds a search, not the protocol (whose stdio transport sets no size)
+nor the server: each offer past the code filters costs a relevance answer, each relevant one an
+extraction and a score. The caps keep a day to some tens of offers to judge for a profile of a few
+keywords; a broad profile costs more of the user's plan, which they narrow with fewer or
+sharper keywords ([a trial](#a-trial)).
+
+## A trial
+
+On 2026-12-30 a search ran through the real stdio server on a Mac, from a synthetic profile (an
+AI engineer near Lyon, remote or hybrid, four keywords: `IA`, `LLM`, `RAG`, `Python IA`) on six
+sites, LinkedIn and Upwork off. Claude Code subagents answered its judgements through the tools,
+as the plugin's agents do: Haiku for relevance, Sonnet for the other steps.
+
+- **The funnel**: 91 offers collected, 5 merged, 49 set aside by code (46 on the work mode or the
+  place), 37 rated by the AI, 32 judged off-topic, 2 set aside on the facts read, 3 kept.
+- **The judgements**: 47, in 13 batches of 1 to 15; none refused, none failed. The largest batch
+  was 35,394 characters, which led to the cap of 28,000; the report, 3,066.
+- **The time**: 11 minutes from start to report, about 5 of them a batch that a worker took and
+  never answered, until its lease ended. That led to the 5-minute lease and to the agents' rule
+  never to take a batch before submitting the last.
+- **The client's side**: each worker held about 100,000 tokens of context by its end, its own
+  instructions included; six workers, so some 600,000 tokens of the user's plan for a day of
+  37 offers rated.

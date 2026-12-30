@@ -53,7 +53,7 @@ Two distinctions matter:
 ## Layers
 
 ```
-Entry points         CLI · API (with the daily-run scheduler)
+Entry points         CLI · API (with the daily-run scheduler) · MCP server
         │
 Assembly (runner)    builds the modules → checks the parameters → plugs in the storage
         │            → runs the core → returns the result and streams the progress
@@ -63,8 +63,8 @@ Core (graph)         steps ── call ──────> source modules · mod
         ▼
 Result               returned to the caller ──> output modules (optional)
 
-Origin of the parameters: files (CLI) · the database (API)
-Storage of memory: in RAM (CLI) · Postgres (API)
+Origin of the parameters: files (CLI, MCP server) · the database (API)
+Storage of memory: in RAM (CLI) · Postgres (API) · SQLite (MCP server)
 Schema of the database: database/ (its migrations, which the API applies at its start)
 ```
 
