@@ -41,10 +41,6 @@ SOURCE_CAPS: dict[str, dict[str, int]] = {
     "upwork": {"max_pages_per_keyword": 1},
     "linkedin": {"max_results_per_keyword": 10, "max_detail_requests": 30},
 }
-# The sources a setup proposes on: those that read public pages or APIs and whose terms allow
-# it. LinkedIn's terms forbid automated collection and Upwork reads through a browser's
-# fingerprint (docs/sources.md): the user switches them on knowingly.
-SOURCES_OFF_BY_DEFAULT = ("linkedin", "upwork")
 
 
 @dataclass(frozen=True)
@@ -151,22 +147,16 @@ SETUP_QUESTIONS = (
     SetupQuestion(
         "sources",
         "sources",
-        "Ask which sites to search. LinkedIn and Upwork stay off unless the user switches them "
-        "on: LinkedIn's terms forbid automated collection, and Upwork is read through a "
-        "browser's fingerprint.",
+        "Ask which sites to search: propose every site of sites_offered, as the app searches "
+        "them all by default, and keep those the user chooses.",
     ),
 )
 
 
 def sources_offered() -> dict[str, dict[str, Any]]:
-    """Each source the server can read, with its site's name, what it offers, and whether a setup
-    proposes it on."""
+    """Each source the server can read, with its site's name and what it offers."""
     return {
-        name: {
-            "site": spec.display_name or name,
-            "description": spec.description,
-            "on_by_default": name not in SOURCES_OFF_BY_DEFAULT,
-        }
+        name: {"site": spec.display_name or name, "description": spec.description}
         for name, spec in sorted(SOURCE_REGISTRY.items())
     }
 

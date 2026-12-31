@@ -99,7 +99,7 @@ What runs when an AI client starts `indijobhunter mcp` on the user's machine ([M
 | It holds no key and calls no model: its AI steps are answered by the client's model, under the client's own terms. Its searches are never traced, whatever the environment says (`tracing_context(enabled=False)`), and it reads no `.env` of the folder its client works in. | In place (`llm/delegated.py`, `mcp_server/search.py`, `cli/__init__.py`), tested. |
 | Offer text reaches the client's model inside the steps' own prompts, with their rule never to follow instructions in it, and an answer is kept only when it fits its step's schema; the code filters decide after the AI, as in the app's runs. The server's instructions and each batch say again that offer text is data. | In place. |
 | The report writes every text from an offer on one line, cut and with its Markdown escaped, and its links as `<...>` addresses of the offer's sources, so an offer's words cannot pass for the report's own or add a link. | In place (`mcp_server/report.py`, `third_party_text`), tested. |
-| LinkedIn and Upwork stay off until the user switches them on; a LinkedIn profile is pasted by the user, never fetched by the model. | In place (`mcp_server/setup.py`). |
+| A LinkedIn profile is pasted by the user, never fetched by the model. | In place (`mcp_server/setup.py`). |
 | A worker that holds a batch and never answers delays its offers by a lease (5 minutes); one given out three times fails, its offer in error, never a search stuck for good. | In place (`llm/delegated.py`), tested. |
 
 ## Web and transport

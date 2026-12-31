@@ -73,9 +73,8 @@ order:
    country they live in, and the home area for hybrid or onsite work.
 5. **Conditions**: contracts, durations, the lowest daily rate and project budget.
 6. **Keywords**, proposed by the model from the profile, changed by the user.
-7. **Sites**: LinkedIn and Upwork stay off unless the user switches them on (LinkedIn's terms
-   forbid automated collection; Upwork is read through a browser's fingerprint,
-   [sources](sources.md)).
+7. **Sites**: every site proposed, as the app searches them all by default; the user keeps those
+   they choose ([sources](sources.md)).
 
 The checks are the app's: the `Profile` model and `check_profile_for_a_run`. A profile's question
 counts as answered only once `save_profile` names it in `answered` (kept in `setup.json`): a
