@@ -16,7 +16,8 @@ description: Run IndiJobHunter's search of the day's freelance missions and job 
    agents. When they have all ended, call `indijobhunter_get_search_status`: while its state is
    `collecting` or `judging`, start again as many agents as the judgements waiting call for
    (relevance ones for `relevance`, analysts for the others; at least one of each while the
-   search goes), and repeat. Do not answer judgements yourself while agents can.
+   search goes), and repeat. Never answer judgements yourself: the plugin refuses the judgement
+   tools in this conversation, whose context would hold every offer.
 4. **Report.** Once the state is `finished`, call `indijobhunter_get_report` and show it to the
    user exactly as it is, in full: no rewording, summary, reordering or table of your own. If it
    says more offers follow, show the next pages the same way when the user asks.
