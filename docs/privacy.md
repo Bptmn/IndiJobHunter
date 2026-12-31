@@ -15,6 +15,8 @@ Test fixtures in the repository are synthetic: no real offer, company or person.
 
 ## What leaves your machine
 
+**From the MCP server**, the sites' requests alone: the offers and the profile go to the AI client's own model, under that client's terms (its provider, its plan, its retention), never to OpenRouter nor LangSmith; its folder stays on the machine ([MCP server](mcp-server.md#where-it-keeps-its-data)).
+
 **To OpenRouter's catalogue**, nothing of the user's: the API reads its public list of models, at most once a day and without a key, for the Settings page.
 
 **To OpenRouter, at each `./start.sh`**, the key alone: the script asks OpenRouter whether it takes it, reading the key's own details ([first start](deployment.md#first-start)).

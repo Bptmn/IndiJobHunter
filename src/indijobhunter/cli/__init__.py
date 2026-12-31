@@ -1,6 +1,6 @@
 """Command-line interface (Typer): validate the parameters, run a watch pass, collect a sample and
 benchmark the models, show or generate the search keywords (the developers' and agents' tools,
-over parameter files), serve the API and export its OpenAPI schema.
+over parameter files), serve the API and export its OpenAPI schema, and serve the MCP server.
 """
 
 import json
@@ -57,14 +57,17 @@ SettingsFile = Annotated[Path, typer.Option("--settings", help="Settings YAML fi
 
 
 @app.callback()
-def main() -> None:
+def main(context: typer.Context) -> None:
     """Load `.env` before any command runs: the one of the folder the command runs in, or of a
-    folder above it (not of the installed package's folder, which differs in Docker).
+    folder above it (not of the installed package's folder, which differs in Docker). Not for
+    `mcp`, which an AI client starts in whatever folder it works in: a `.env` there holds an
+    app's keys and tracing, nothing the MCP server reads.
 
     A warning of a command (a site that refuses a request for now, a source that failed) shows
     under the step it happens in, marked: Python's last-resort handler prints it, as no command
     but `api` sets logging up, and `api` replaces it with its own format."""
-    load_dotenv(find_dotenv(usecwd=True))
+    if context.invoked_subcommand != "mcp":
+        load_dotenv(find_dotenv(usecwd=True))
     if logging.lastResort is not None:
         logging.lastResort.setFormatter(logging.Formatter("   ❗ %(message)s"))
 
@@ -429,6 +432,22 @@ def _langsmith_project_url() -> str | None:
         )
         raise typer.Exit(code=1)
     return url
+
+
+@app.command("mcp")
+def serve_mcp_command() -> None:
+    """Serve the MCP server over stdio, for an AI client (Claude Code, Codex, Claude Desktop): the
+    day's search on this machine, its AI steps answered by the client's model, its profile and
+    memory in INDIJOBHUNTER_HOME (~/.indijobhunter by default); see docs/mcp-server.md.
+    """
+    # Stdout carries the protocol: every message of the process goes to stderr, which the client
+    # keeps as the server's log.
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    from indijobhunter.mcp_server.server import run_server  # the protocol's stack, here only
+
+    run_server()
 
 
 @app.command("api")

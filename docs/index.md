@@ -11,6 +11,7 @@ The three levels use the same names: the [architecture diagram](architecture.exc
 | [README.md](README.md) | The guide, the page a person reads, which GitHub shows when the folder is opened: the whole project, one section per part explained well enough to be understood alone, with the choices that shape it. | Get the big picture, or the summary of a part before its page. |
 | [architecture.excalidraw](architecture.excalidraw) | The diagram: one zone per part, each linked to its section of the guide. [architecture.svg](architecture.svg) is its export, linked from the README and shown in the guide. | Change a zone or a flow (then follow the diagram's editing rules, and export it again). |
 | [cli.md](cli.md) | The commands: `run`, `validate`, `keywords`, the benchmark's (the developers' tools, on files), `api`, `openapi`. | Run or change a command. |
+| [mcp-server.md](mcp-server.md) | The MCP server: running the search from an AI client on the user's machine, its tools, the setup, the judgements' queue, the workers, the report and the data folder. | Change the MCP server, its tools, the plugin or its report. |
 | [api.md](api.md) | The FastAPI routes, sign-in, working on the code with the API and the interface from the checkout, the limits, the runs and their restarts, the daily run and the background tasks. | Add or change a route, a limit, the scheduler; run the API and the interface from the checkout. |
 | [interface.md](interface.md) | The web interface: pages, design rules, texts, how to run it. | Change a screen, a text, the look. |
 | [parameters.md](parameters.md) | Profile, keywords and settings: formats, the settings' defaults and what is stored over them, validation, where they come from. | Add or change a parameter or a setting. |
@@ -40,7 +41,7 @@ Outside `docs/`:
 
 ## The architecture in brief
 
-- **Entry points** (the CLI, the API) call the **assembly** (`runner.py`), which builds the modules, checks the parameters, plugs in storage and runs the **core**.
+- **Entry points** (the CLI, the API, the MCP server) call the **assembly** (`runner.py`), which builds the modules, checks the parameters, plugs in storage and runs the **core**.
 - **The core** is the run graph and what its nodes call: sources, analysis steps, the LLM client, memory, outputs. It knows only interfaces, never the CLI, the API or the database ([layers](codebase.md#layers), checked by `tests/test_layers.py`).
 - **Modules are plugged in by configuration**, behind a registry or an interface: sources, outputs, memory backends, parameter stores, a model per step.
 - **The interface talks only to the API**; the API alone reaches the database (Postgres), as its owner, and applies its migrations at its start.
@@ -72,7 +73,8 @@ src/indijobhunter/
               (cv_tailoring.py);
               prompts/ are the Markdown prompts, which prompting.py loads as ChatPromptTemplates
   llm/        RoutedLLMClient (model per step, retry, fallback), cost accounting and
-              OpenRouter's list of models (openrouter_catalog.py)
+              OpenRouter's list of models (openrouter_catalog.py); delegated.py: the MCP
+              server's client, each call a judgement its AI client answers
   graph/      LangGraph run graph: state.py, nodes.py, build.py, progress.py (what the steps that
               read the sites tell of each source while they go)
   sinks/      outputs (json_files, console, postgres_results)
@@ -95,17 +97,22 @@ src/indijobhunter/
   evals/      model benchmark only (sample from the sources, comparison with a reference model;
               no labelled dataset, no LangSmith experiment)
   dedup.py    exact keys and similar-title matching
-  memory.py   the memory facade (core); memory_backends.py: the API's memory in Postgres (the CLI's is in RAM)
+  memory.py   the memory facade (core); memory_backends.py: the API's memory in Postgres, the MCP server's in SQLite (the CLI's is in RAM)
   database/   the schema: migrations/ (numbered SQL files, never edited once a deployed branch holds
               them) and __init__.py (apply_migrations, run by the API at its start)
   runner.py   the assembly: builds modules, checks parameters, plugs storage, runs the core
   cli/        Typer commands, the developers' tools over parameter files and the API's start;
               run_progress.py: a run's steps; stopping.py: Ctrl+C stops a run at its next step
+  mcp_server/ the MCP server for an AI client (`indijobhunter mcp`): server.py (its tools),
+              setup.py (the questions and the data folder), search.py (a search in a thread),
+              report.py (the report laid out by code)
 tests/       offline and database tests, conftest.py (the shared profile), fakes.py (test
              doubles), graph_runs.py (a whole run on fakes), sign_in.py, linkedin_pdf.py and
              svg_bounds.py (helpers), fixtures/ (synthetic), the source conformance kit
              (codebase.md)
 evals/       benchmark-models.yaml (the benchmark's models); data/real/ (ignored by Git)
+plugins/     indijobhunter/: the Claude Code plugin (the MCP server, its judging agents, the
+             daily-search skill), listed by .claude-plugin/marketplace.json
 profiles/    example profiles and keywords only (real ones are never committed)
 web/         the web interface (React, Vite, shadcn/ui): src/pages/ one folder per page with its
              own pieces, src/components/ what several pages share (ui/ are shadcn files

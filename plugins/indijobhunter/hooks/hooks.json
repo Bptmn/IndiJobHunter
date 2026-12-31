@@ -1,0 +1,13 @@
+{
+  "description": "The judgement tools answer only in the plugin's subagents, so the conversation's context never holds the day's offers.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_indijobhunter_indijobhunter__indijobhunter_(get|submit)_judgements",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/judgements-in-subagents-only.sh" }
+        ]
+      }
+    ]
+  }
+}

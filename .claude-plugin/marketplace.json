@@ -1,0 +1,14 @@
+{
+  "name": "indijobhunter",
+  "description": "IndiJobHunter's plugins for AI clients.",
+  "owner": {
+    "name": "IndiJobHunter"
+  },
+  "plugins": [
+    {
+      "name": "indijobhunter",
+      "source": "./plugins/indijobhunter",
+      "description": "The day's freelance missions and job offers, searched on several sites, filtered in code and judged by your own model."
+    }
+  ]
+}

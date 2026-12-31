@@ -1,0 +1,10 @@
+{
+  "name": "indijobhunter",
+  "displayName": "IndiJobHunter",
+  "version": "0.5.0",
+  "description": "The day's freelance missions and job offers, searched on several sites, filtered in code and judged by your own model, with a report laid out the same way every day.",
+  "homepage": "https://indijobhunter.bvelabs.dev",
+  "repository": "https://github.com/Bptmn/IndiJobHunter",
+  "license": "MIT",
+  "keywords": ["jobs", "freelance", "missions", "search"]
+}

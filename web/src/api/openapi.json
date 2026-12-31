@@ -4918,6 +4918,13 @@
             "type": "array",
             "title": "Failed Sources"
           },
+          "truncated_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Truncated Sources"
+          },
           "cost_by_step": {
             "additionalProperties": {
               "type": "number"

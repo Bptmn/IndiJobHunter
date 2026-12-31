@@ -110,6 +110,10 @@ class RunOptions:
     # `MAX_LOOKBACK_DAYS` at most (`plan_collection`). The run's own: never a setting, and a run
     # taken up after a restart reads the last day, unless its checkpoints hold its plan already.
     lookback_days: int = DEFAULT_LOOKBACK_DAYS
+    # Read only the lookback window, every source from `lookback_days` before the run's start,
+    # whatever its cursor: the MCP server's runs, each one day's offers, however long ago the
+    # last ran. Memory still sets aside the offers seen.
+    window_only: bool = False
     # The run's id, when the caller names it before it starts (the API names each of its runs, so
     # the interface follows it from the click, and a run taken up keeps its own); otherwise the run
     # gets a new UUIDv7.
@@ -586,6 +590,7 @@ def run_watch_pass_with_parameters(
                     dry_run=options.dry_run,
                     limit=options.limit,
                     lookback_days=options.lookback_days,
+                    window_only=options.window_only,
                     rerun_of=options.rerun_of,
                     recent_triage=parameters.recent_triage,
                     stop_requested=stop_requested,

@@ -169,6 +169,8 @@ class RunContext:
     # How many days back a source with no cursor, or that reads its window again, reads
     # (`RunOptions.lookback_days`).
     lookback_days: int = DEFAULT_LOOKBACK_DAYS
+    # Read only the lookback window, cursors ignored (`RunOptions.window_only`).
+    window_only: bool = False
     # The summary of the ended run this one completes, reading again its failed sources under
     # its id (`RunOptions.rerun_of`): `emit_and_commit` adds this run's totals to it.
     rerun_of: RunSummary | None = None

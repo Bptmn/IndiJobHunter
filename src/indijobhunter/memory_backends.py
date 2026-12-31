@@ -12,12 +12,17 @@ The core reads and writes memory through LangGraph's `BaseStore`; it never knows
   assembly builds), dropped at the end of the run: no offer is known, every source reads the last
   day (`DEFAULT_LOOKBACK_DAYS`), and nothing is kept. It has no checkpoints: a CLI run that stops
   starts again.
+- **The MCP server's runs** keep it in a SQLite file of the user's data folder (LangGraph's
+  `SqliteStore`, opened by `open_sqlite_store`), so each day's run sets aside the offers the
+  days before judged; one process at a time runs there, and it keeps no checkpoints.
 """
 
 import os
+import sqlite3
 import time
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -25,6 +30,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.store.base import BaseStore
 from langgraph.store.postgres import PostgresStore
+from langgraph.store.sqlite import SqliteStore
 from psycopg import Connection
 from psycopg.rows import DictRow, dict_row
 
@@ -66,6 +72,19 @@ def open_postgres_store(url: str) -> Iterator[BaseStore]:
         store = PostgresStore(connection)
         store.setup()
         yield store
+
+
+@contextmanager
+def open_sqlite_store(path: Path) -> Iterator[BaseStore]:
+    """Open the SQLite store of `path`, creating the file and its tables (LangGraph tracks its
+    own). The run's branches reach it from their threads: the store serializes them itself."""
+    connection = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+    try:
+        store = SqliteStore(connection)
+        store.setup()
+        yield store
+    finally:
+        connection.close()
 
 
 @contextmanager

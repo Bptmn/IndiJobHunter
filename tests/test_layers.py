@@ -21,7 +21,7 @@ ASSEMBLY = (
     "config.parameter_store",
     "config.postgres_parameter_store",
 )
-ENTRY_POINTS = ("cli", "api")
+ENTRY_POINTS = ("cli", "api", "mcp_server")
 TOOLS = ("evals", "reporting")
 # The contracts of the module families: what the core may know of them.
 CONTRACTS = ("sources", "sources.base", "sinks", "sinks.base", "llm.client")

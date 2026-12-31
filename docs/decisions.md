@@ -140,6 +140,24 @@ The CLI serves the developers and the agents who work on the project: a run on p
 - **Parameters in files, written by hand** from the commented examples, read through the same `ParameterStore` interface as the API's database ([modules plugged in](#modules-plugged-in-by-configuration)); `validate` reports every problem at once.
 - **uv only**: one tool for Python and the locked dependencies.
 
+### The MCP server
+
+*2026-12-30.*
+
+A second way to run the search, for someone who uses an AI client and wants no install, no key and no cost: `indijobhunter mcp`, on their own machine, the run graph unchanged, its AI steps answered by the client's own model ([mcp-server.md](mcp-server.md)).
+
+- **The steps through tools, not the protocol's sampling.** Sampling, the protocol's way for a server to ask the client's model, is deprecated in its version of 2026-07-28 ("New implementations SHOULD NOT adopt it"), has no answer schema and asks the user to approve each call. A queue of judgements behind an `LLMClient` (`llm/delegated.py`) keeps every step, prompt and filter of the graph as they are, and any client with tools answers it.
+- **Batches on a lease, for several workers.** A batch holds one step's calls under their shared instructions, sent once; a lease brings back what a worker left. One conversation answering every batch re-reads its whole history at each round; workers of their own context (a client's subagents) re-read only their few batches, and the relevance step, the bulk of a search, suits a light model.
+- **The window only, each site read as in the app, no other limit.** A search reads the last 24 hours, whatever it read before: an offer days old has often found its freelancer, so a day missed is not read back. Each site reads its day as the app does: a first page per search held a trial to a quarter of the app's offers, LinkedIn's and Collective's bulk left out; no further cap, as one that left offers for the next day would judge them when they are older still. `RunOptions.limit`, a dry run, is the CLI's.
+- **Files and SQLite, not Postgres.** The user's parameters are the CLI's YAML files and memory LangGraph's `SqliteStore`, in one folder of theirs: nothing to start, and the same files serve every client on the machine. [Postgres alone](#postgres-alone-its-schema-applied-by-the-api) stays the app's choice.
+- **The onboarding imposed.** A search does not start until the setup's questions are answered, as the app's onboarding: a search on defaults the user never chose would show nothing of what the app gives them ([no guided set-up in the CLI](#the-cli-is-a-developers-tool)). A LinkedIn profile is pasted, never fetched: its `robots.txt` disallows every agent.
+- **Every site proposed, as in the app**: LinkedIn and Upwork too, each read as the app reads it ([which sites](#which-sites-and-how-they-are-read)); a setup that left them off by default would have shown less than the app on the sites that bring most offers.
+- **The report laid out by code**, the same every day, its offers' text escaped: the model is asked to show it as it is, which no server can enforce.
+- **The plugin pins a release**: its server is the release its version names (`uvx --from git+...@v<version>`), and its version moves with each release, so a user updates from release to release as a self-hoster does ([an install's data](#what-an-update-does-to-an-installs-data)), never to whatever commit `main` stands at.
+- **The folder's files follow the same policy, without migrations**: the profile and settings are the CLI's formats, read through the same models; a file an update can no longer read is not deleted but asked for again (the setup's questions it answered), the last search's result, rewritten by the next search, is left aside, and memory follows memory's own records ([memory](memory.md)).
+- **The judgements in subagents, enforced where the client allows it.** A conversation that answers the batches itself holds every offer it rates: a trial's read some 17 million tokens and was compacted. The server's instructions and `start_search`'s answer ask for subagents; in Claude Code the plugin's hook refuses the judgement tools outside one (a tool call from a subagent carries an `agent_id`), as a model may skip both. A client without subagents answers them itself.
+- **The setup counts a question answered only when the conversation says so** (`answered` in `save_profile`): a valid profile may hold the defaults of questions never asked, and the server cannot tell them from answers.
+
 ## Sources
 
 ### Sources as standalone modules
