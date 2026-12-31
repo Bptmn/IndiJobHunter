@@ -12,7 +12,13 @@ import re
 from collections import Counter
 from datetime import datetime
 
-from indijobhunter.domain.output import FilterStage, OfferStatus, QualifiedOffer, RunResult
+from indijobhunter.domain.output import (
+    FilterStage,
+    OfferStatus,
+    QualifiedOffer,
+    RunResult,
+    RunSummary,
+)
 from indijobhunter.sinks.console import STAGE_REASONS, WORK_MODE_NAMES, WORK_MODE_REASONS
 from indijobhunter.sources import SOURCE_REGISTRY
 
@@ -135,6 +141,20 @@ def _offer_card(rank: int, offer: QualifiedOffer) -> list[str]:
     return lines
 
 
+def _keywords(summary: RunSummary) -> list[str]:
+    """What each keyword found and kept, all sites together: a keyword that finds nothing, or
+    only offers set aside, is one to change."""
+    if not summary.search_keywords:
+        return []
+    lines = ["## Keywords", "", "| Keyword | Offers found | Kept |", "|---|---:|---:|"]
+    for keyword in summary.search_keywords:
+        yields = [by[keyword] for by in summary.keywords_by_source.values() if keyword in by]
+        found = sum(y.found for y in yields)
+        kept = sum(y.qualified for y in yields)
+        lines.append(f"| {third_party_text(keyword, 60)} | {found} | {kept} |")
+    return [*lines, ""]
+
+
 def _funnel(result: RunResult) -> list[str]:
     summary = result.summary
     collected = sum(summary.items_by_source.values())
@@ -199,11 +219,21 @@ def render_report(result: RunResult, offset: int = 0, limit: int = OFFERS_PER_PA
                 failed = "failed; a search within a day reads it again"
                 lines.append(f"| {_site(source)} | {failed} | - |")
             else:
-                read = summary.items_by_source.get(source, 0)
+                read = f"{summary.items_by_source.get(source, 0)}"
+                if source in summary.truncated_sources:
+                    read += " (stopped early)"
                 lines.append(
                     f"| {_site(source)} | {read} | {summary.qualified_by_source.get(source, 0)} |"
                 )
         lines.append("")
+        if stopped := [_site(s) for s in summary.truncated_sources]:
+            lines += [
+                f"Stopped early: {', '.join(stopped)}. The site refused the next requests, or its "
+                "page limit came first, so it did not read all of its offers; a search within a "
+                "day reads it again.",
+                "",
+            ]
+        lines += _keywords(summary)
         lines += _funnel(result)
         excluded = [o for o in result.offers if o.status is OfferStatus.EXCLUDED]
         if where := _work_mode_reasons(excluded):

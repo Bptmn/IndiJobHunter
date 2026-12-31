@@ -225,6 +225,9 @@ class RunSummary(BaseModel):
     # `offers_by_status`) less those stopped at it and before it.
     stopped_by_step: dict[str, dict[str, int]]
     failed_sources: list[str]
+    # Sources that stopped before reading their whole window, keeping what they had read: the
+    # site refused the next requests, or its page limit came first.
+    truncated_sources: list[str] = Field(default_factory=list)
     # What the run was billed, in dollars, per LLM step (`triage_summary`, `relevance`, `extract`,
     # `score`).
     cost_by_step: dict[str, float]
@@ -297,6 +300,9 @@ class RunSummary(BaseModel):
                 },
                 "failed_sources": sorted(
                     (set(self.failed_sources) - read_again) | set(rerun.failed_sources)
+                ),
+                "truncated_sources": sorted(
+                    (set(self.truncated_sources) - read_again) | set(rerun.truncated_sources)
                 ),
                 "cost_by_step": cost_by_step,
                 "total_cost_usd": self.total_cost_usd + rerun.total_cost_usd,

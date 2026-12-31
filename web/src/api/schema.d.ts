@@ -1939,6 +1939,8 @@ export interface components {
             };
             /** Failed Sources */
             failed_sources: string[];
+            /** Truncated Sources */
+            truncated_sources?: string[];
             /** Cost By Step */
             cost_by_step: {
                 [key: string]: number;

@@ -895,6 +895,7 @@ def _build_run_summary(
         already_seen_count=state.get("already_seen_count", 0),
         stopped_by_step=_stopped_by_step(state, results),
         failed_sources=failed_sources,
+        truncated_sources=sorted(set(state.get("truncated_sources", [])) - set(failed_sources)),
         cost_by_step=dict(cost_by_step),
         total_cost_usd=sum(cost_by_step.values()),
         triage_learning=state["triage_learning"],
