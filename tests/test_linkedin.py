@@ -421,6 +421,21 @@ def test_refusal_after_some_offers_keeps_them_and_holds_the_cursor() -> None:
     assert result.truncated is True
 
 
+def test_a_refused_keyword_leaves_the_next_ones_searched() -> None:
+    """LinkedIn refuses guest searches at random: a keyword refused through its retries is one
+    keyword lost, not the collection."""
+
+    def handler(sent: httpx.Request) -> httpx.Response:
+        if sent.url.params.get("keywords", "").startswith("IA"):
+            return httpx.Response(429)
+        return httpx.Response(200, text=RESULTS_PAGE)
+
+    result = make_source(handler).fetch_offers(search("IA", "LLM", scope=FRANCE))
+    assert keyword_hits(result) == {"LLM": 3}
+    assert result.new_cursor is None  # the next run reads the window again
+    assert result.truncated is True
+
+
 # --- fetch_offer_details ----------------------------------------------------------------------
 
 

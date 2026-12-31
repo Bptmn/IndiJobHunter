@@ -23,8 +23,9 @@ rest of the collection. What was measured of both searches is in `docs/sources.m
 LinkedIn rate-limits guest traffic: requests are spaced by a random delay and sent one at a
 time (the graph also asks for detail pages one at a time), a refusal (HTTP 429, 999 or a
 redirect to the sign-in wall) is retried after a pause and, refused a third time, sent through
-the operator's proxy when `HTTP_PROXY` is set, as every source's (`sources/http.py`); a persistent
-refusal stops the requests, keeping what was already read. Signed-in searches are spaced like a
+the operator's proxy when `HTTP_PROXY` is set, as every source's (`sources/http.py`); a search
+refused through that loses its keyword and the next one is still asked, as LinkedIn refuses
+guest searches at random, keeping what was already read. Signed-in searches are spaced like a
 person browsing, in a random order of keywords and places, never retried and never sent through
 the proxy.
 """
@@ -326,6 +327,7 @@ class LinkedInSource(BaseSource):
         if signed_in is not None:
             signed_in.start_collection()
         cards: dict[str, _OfferCard] = {}
+        refused_searches = 0
         try:
             places = [self._place_linkedin_finds(place) for place in search_places(request.scope)]
             searches = [(keyword, place) for keyword in keywords for place in places]
@@ -344,10 +346,23 @@ class LinkedInSource(BaseSource):
                     except SourceError as exc:
                         signed_in = None
                         _log_signed_in_failure(exc)
-                self._search_offers(keyword, place, window, started, request.scope, cards)
-        except SourceError as exc:  # a refusal: keep what was already read
+                try:
+                    self._search_offers(keyword, place, window, started, request.scope, cards)
+                except SourceError as exc:
+                    # LinkedIn refuses guest searches at random rather than past a rate: from a
+                    # home address three in four, at a search every 3, 10 or 20 seconds alike
+                    # (docs/sources.md, "From a home address"). A refused search is one keyword
+                    # lost, so the next one is still asked.
+                    refused_searches += 1
+                    logger.warning(
+                        "linkedin: a search refused (%s), the next one goes on", exc.message
+                    )
+            self._refused = refused_searches == len(searches)
+        except SourceError as exc:  # a refused place lookup: keep what was already read
             self._refused = True
             logger.warning("linkedin: search stopped, %s (%d offers kept)", exc.message, len(cards))
+        if refused_searches:
+            logger.warning("linkedin: %d searches of %d refused", refused_searches, len(searches))
         if self._refused and not cards:
             raise SourceError(SourceErrorKind.NETWORK, "LinkedIn refused the guest search")
 
@@ -356,10 +371,11 @@ class LinkedInSource(BaseSource):
         # stopped early, so the next run reads the whole window again (the dedup drops what
         # was already seen). The window is capped at a year: older offers are left out, which
         # the run reports as a truncated collection.
+        incomplete = self._refused or refused_searches > 0
         return FetchResult(
             items=[self._offer_from_card(card, keywords) for card in distinct],
-            new_cursor=None if self._refused else started,
-            truncated=self._refused or wanted > _MAX_WINDOW,
+            new_cursor=None if incomplete else started,
+            truncated=incomplete or wanted > _MAX_WINDOW,
         )
 
     def fetch_offer_details(self, offer: OfferCandidate) -> OfferCandidate:
