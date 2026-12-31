@@ -140,7 +140,9 @@ The Claude Code plugin (`plugins/indijobhunter/`, listed by the repository's
   at once, more while judgements wait, then the report shown as it is.
 
 A client without subagents (Claude Desktop's chat) answers the batches in the conversation
-itself, as the server's instructions say. Codex's subagents inherit its MCP servers and may use
+itself, as the server's instructions say. Where it can start them, the answer of
+`start_search` says again to delegate, at the moment it matters: a conversation that skips the
+skill reads only the instructions, which a light model may pass over (the second trial below). Codex's subagents inherit its MCP servers and may use
 a lighter model (`agents.default_subagent_model`); the project has no Codex plugin, so a Codex
 conversation starts its workers itself.
 
@@ -202,3 +204,16 @@ as the plugin's agents do: Haiku for relevance, Sonnet for the other steps.
 - **The client's side**: each worker held about 100,000 tokens of context by its end, its own
   instructions included; six workers, so some 600,000 tokens of the user's plan for a day of
   37 offers rated.
+
+A second trial, on 2026-12-31, ran through a local plugin whose server ran from a checkout,
+from a real profile, the conversation on Haiku, all eight sites on. The model went to the tools
+without the `daily-search` skill and answered every batch itself:
+
+- **The funnel**: 145 offers collected, 85 set aside by code, 59 rated by the AI, 19 kept.
+- **The time**: under 6 minutes from start to report, 21 batches answered in the conversation.
+- **The client's side**: the conversation read some 17 million tokens from its cache and was
+  compacted once, as each batch's offers stayed in its context. That led to the delegation said
+  again in `start_search`'s answer.
+- **The setup**: the model asked every question at once, then filled the countries the user had
+  not answered; and saving the sites before the profile failed with no message. That led to the
+  instructions' rule to ask again for a part left open, and to a refusal that names the profile.

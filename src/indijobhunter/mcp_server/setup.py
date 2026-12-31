@@ -224,6 +224,9 @@ def save_profile(home: Home, profile: Profile, answered: list[str]) -> None:
 def save_search(home: Home, keywords: list[str], sources: list[str]) -> None:
     """Save the keywords and the sites to search, with the server's caps on each site; a
     `ConfigError` (unknown site, too many keywords...) keeps nothing."""
+    if not home.profile_path.exists():
+        # The keywords are kept beside the profile: checked here, before any file is written.
+        raise ValueError("save the profile first, with indijobhunter_save_profile")
     home.ensure()
     store = home.parameter_store()
     unknown = sorted(set(sources) - set(SOURCE_REGISTRY))

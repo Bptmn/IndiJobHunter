@@ -178,9 +178,9 @@ def test_a_batch_stops_at_its_size_and_leaves_the_rest_for_the_next() -> None:
 # The server, through its tools ------------------------------------------------------------------
 
 
-def test_a_kept_offer_whose_place_was_not_checked_says_so() -> None:
-    """A hybrid offer whose place is too vague for the home area is kept, as the inbox keeps it,
-    and its card names what the user should check."""
+def _kept_offer(
+    extracted: ExtractedOffer, work_mode: WorkModeVerdict | None = None
+) -> QualifiedOffer:
     now = datetime.now(UTC)
     candidate = OfferCandidate(
         candidate_id="demo:1",
@@ -191,7 +191,7 @@ def test_a_kept_offer_whose_place_was_not_checked_says_so() -> None:
         title="AI engineer",
         text="",
     )
-    offer = QualifiedOffer(
+    return QualifiedOffer(
         offer_id="1",
         run_id="r",
         title="AI engineer",
@@ -200,15 +200,31 @@ def test_a_kept_offer_whose_place_was_not_checked_says_so() -> None:
         urls_by_source={},
         candidate=candidate,
         status=OfferStatus.QUALIFIED,
-        extracted=ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.HYBRID)),
-        work_mode=WorkModeVerdict(
-            status=WorkModeStatus.UNCERTAIN, missing=["place"], explanation="kept"
-        ),
+        extracted=extracted,
+        work_mode=work_mode,
+    )
+
+
+def test_a_kept_offer_whose_place_was_not_checked_says_so() -> None:
+    """A hybrid offer whose place is too vague for the home area is kept, as the inbox keeps it,
+    and its card names what the user should check."""
+    offer = _kept_offer(
+        ExtractedOffer(work_mode=WorkMode(remote_policy=RemotePolicy.HYBRID)),
+        WorkModeVerdict(status=WorkModeStatus.UNCERTAIN, missing=["place"], explanation="kept"),
     )
 
     card = "\n".join(_offer_card(1, offer))
 
     assert "to check:** where it is, against your home area" in card
+
+
+def test_a_pay_whose_currency_the_offer_does_not_state_shows_none() -> None:
+    remote = WorkMode(remote_policy=RemotePolicy.FULL_REMOTE)
+    facts = ExtractedOffer(work_mode=remote, budget_min=500, budget_max=500)
+
+    card = "\n".join(_offer_card(1, _kept_offer(facts)))
+
+    assert "**Pay:** 500/project" in card
 
 
 @pytest.fixture
@@ -314,6 +330,20 @@ async def test_a_search_does_not_start_before_the_setup_is_answered(client: Clie
 
 
 @pytest.mark.anyio
+async def test_the_sites_saved_before_the_profile_are_refused_with_what_to_do(
+    client: Client, home: Path
+) -> None:
+    result = await client.call_tool(
+        "indijobhunter_save_search", {"keywords": ["agents IA"], "sites": ["free_work"]}
+    )
+
+    assert result.is_error
+    assert isinstance(result.content[0], TextContent)
+    assert "save the profile first" in result.content[0].text
+    assert not (home / "settings.yaml").exists()
+
+
+@pytest.mark.anyio
 async def test_the_setup_saves_the_profile_keywords_and_sites_with_the_servers_caps(
     client: Client, home: Path, profile: Profile
 ) -> None:
@@ -339,6 +369,7 @@ async def test_a_search_is_judged_through_the_tools_then_reported_and_remembered
 
     status = await _call(client, "indijobhunter_start_search")
     assert status["state"] in ("collecting", "judging")
+    assert "subagents" in status["next"]  # said where a model reads it, not only in instructions
     answered = await _answer_until_the_search_ends(client)
     report = await _call(client, "indijobhunter_get_report")
 

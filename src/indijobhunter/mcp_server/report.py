@@ -75,7 +75,8 @@ def _pay(offer: QualifiedOffer) -> str:
             amount = f"{high if low is None else low:,.0f}"
         else:
             amount = f"{low:,.0f}–{high:,.0f}"
-        return f"{amount} {third_party_text(currency or '', 8)}/{unit}".replace(" /", "/")
+        unit_text = f"{third_party_text(currency, 8)}/{unit}" if currency else f"/{unit}"
+        return f"{amount} {unit_text}".replace(" /", "/")
     return "not stated"
 
 
