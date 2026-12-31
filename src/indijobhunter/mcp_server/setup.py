@@ -1,5 +1,5 @@
-"""The MCP server's parameters: where they live on the user's machine, the questions the setup
-asks, and the sources' caps of its runs.
+"""The MCP server's parameters: where they live on the user's machine and the questions the
+setup asks.
 
 Everything is in one folder of the user's (`INDIJOBHUNTER_HOME`, `~/.indijobhunter` by default):
 the profile, its keywords and the settings as the CLI's YAML files, read and written through
@@ -28,19 +28,6 @@ from indijobhunter.sources import SOURCE_REGISTRY
 HOME_ENV = "INDIJOBHUNTER_HOME"
 # The profile's name in the folder: its memory is under it.
 PROFILE_KEY = "mcp"
-
-# What each source reads in one of the server's runs: the first page of each search, which a
-# day's offers rarely fill, so a broad keyword cannot bring hundreds of offers for the user's
-# model to judge (docs/mcp-server.md, "Volume"). An option a source has not is left to its default.
-SOURCE_CAPS: dict[str, dict[str, int]] = {
-    "free_work": {"max_pages": 1},
-    "collective": {"max_pages_per_keyword": 1},
-    "himalayas": {"max_pages_per_search": 1},
-    "welcome_to_the_jungle": {"max_pages_per_keyword": 1},
-    "codeur": {"max_pages": 1},
-    "upwork": {"max_pages_per_keyword": 1},
-    "linkedin": {"max_results_per_keyword": 10, "max_detail_requests": 30},
-}
 
 
 @dataclass(frozen=True)
@@ -222,7 +209,7 @@ def save_profile(home: Home, profile: Profile, answered: list[str]) -> None:
 
 
 def save_search(home: Home, keywords: list[str], sources: list[str]) -> None:
-    """Save the keywords and the sites to search, with the server's caps on each site; a
+    """Save the keywords and the sites to search, each read as the app reads it; a
     `ConfigError` (unknown site, too many keywords...) keeps nothing."""
     if not home.profile_path.exists():
         # The keywords are kept beside the profile: checked here, before any file is written.
@@ -236,10 +223,7 @@ def save_search(home: Home, keywords: list[str], sources: list[str]) -> None:
             + (f" (unknown: {', '.join(unknown)})" if unknown else "")
         )
     changes = {
-        "sources": {
-            name: {"enabled": name in sources, **SOURCE_CAPS.get(name, {})}
-            for name in SOURCE_REGISTRY
-        },
+        "sources": {name: {"enabled": name in sources} for name in SOURCE_REGISTRY},
         # The server keeps its results itself and writes nothing on the terminal, whose output
         # is the protocol's.
         "sinks": [],

@@ -47,7 +47,7 @@ one that reads the sites).
 | `get_setup` | The questions left, in order, each with the fields it fills and why it is not answered; what is saved; the sites offered. `ready` once a search can start. |
 | `find_city` | A city's id for the home area, by its name. |
 | `save_profile` | The profile, the app's `Profile` model as its input, checked as the app checks it, and the questions the user answered for it (`answered`). |
-| `save_search` | The keywords (10 at most) and the sites, with the server's caps on each site. |
+| `save_search` | The keywords (10 at most) and the sites, each read as the app reads it; refused before the profile. |
 | `start_search` | Starts the search of the last 24 hours, refused until the setup is done. |
 | `get_judgements` | A batch of the judgements the search asks for, waiting up to 25 s for one. |
 | `submit_judgements` | A batch's answers, each checked against its step's schema. |
@@ -92,9 +92,8 @@ process, one search at a time:
 
 - **The window only**: every source reads the last 24 hours, whatever it read before
   (`RunOptions.window_only`, `lookback_days=1`): a day missed is not read back.
-- **Capped sources**: the first page of each search (`SOURCE_CAPS`), so a broad keyword cannot
-  bring hundreds of offers. No other cap: an offer the code keeps is judged, none waits for the
-  next day.
+- **Each site read as the app reads it** ([volume](#volume)). No other cap: an offer the code
+  keeps is judged, none waits for the next day.
 - **The memory** of the offers seen, in `memory.sqlite` (LangGraph's `SqliteStore`,
   `open_sqlite_store`): an offer judged on an earlier day is set aside, as in the app's runs
   ([memory](memory.md)). No checkpoint: a search cut short records nothing, and a search started
@@ -137,12 +136,16 @@ The Claude Code plugin (`plugins/indijobhunter/`, listed by the repository's
   batches;
 - **`offer-analyst`**, on the conversation's model: extraction, effort and score;
 - **the `daily-search` skill**: the setup, the search, 3 relevance judges and 2 analysts started
-  at once, more while judgements wait, then the report shown as it is.
+  at once, more while judgements wait, then the report shown as it is;
+- **a hook** (`hooks/hooks.json`): it refuses `get_judgements` and `submit_judgements` in the
+  main conversation, which Claude Code tells from a subagent by the `agent_id` it gives a hook
+  only inside one, and names the agents to start instead.
 
 A client without subagents (Claude Desktop's chat) answers the batches in the conversation
 itself, as the server's instructions say. Where it can start them, the answer of
 `start_search` says again to delegate, at the moment it matters: a conversation that skips the
-skill reads only the instructions, which a light model may pass over (the second trial below). Codex's subagents inherit its MCP servers and may use
+skill reads only the instructions, which a light model may pass over (the second trial below);
+in Claude Code the hook leaves it no other way. Codex's subagents inherit its MCP servers and may use
 a lighter model (`agents.default_subagent_model`); the project has no Codex plugin, so a Codex
 conversation starts its workers itself.
 
@@ -151,10 +154,14 @@ conversation starts its workers itself.
 `mcp_server/report.py`, Markdown laid out by code, the same every day:
 
 1. a title with the day, the window and the keywords;
-2. **Sites**: each one's offers read and kept, or failed;
-3. **Funnel**: collected, merged, already judged, then each step's exclusions with their reasons
+2. **Sites**: each one's offers read and kept, or failed; a site that stopped before the end of
+   its window (`RunSummary.truncated_sources`: a refusal, or its page limit) is marked and named
+   below the table;
+3. **Keywords**: what each keyword found and kept, all sites together, to tell one that finds
+   nothing;
+4. **Funnel**: collected, merged, already judged, then each step's exclusions with their reasons
    (the `console` output's words), the offers in error, the offers kept;
-4. **Offers kept, best first**, `OFFERS_PER_PAGE` (10) a page: the same card for each (title and
+5. **Offers kept, best first**, `OFFERS_PER_PAGE` (10) a page: the same card for each (title and
    score, client and sites, pay, work mode, duration, place, published, why, the criteria's
    ratings, what the offer leaves unstated, links).
 
@@ -183,9 +190,17 @@ own model, under its own terms ([privacy](privacy.md)).
 
 The client's model is what bounds a search, not the protocol (whose stdio transport sets no size)
 nor the server: each offer past the code filters costs a relevance answer, each relevant one an
-extraction and a score. The caps keep a day to some tens of offers to judge for a profile of a few
-keywords; a broad profile costs more of the user's plan, which they narrow with fewer or
-sharper keywords ([a trial](#a-trial)).
+extraction and a score. Each site reads its day as in the app, a few hundred offers for ten
+keywords, most set aside by code; the subagents keep them out of the conversation's context, and
+a broad profile costs more of the user's plan, which they narrow with fewer or sharper keywords
+([the trials](#a-trial)). A first page per search, tried first, held a day to a quarter of the
+app's offers and left LinkedIn's and Collective's bulk out.
+
+From a home address, without a session or a proxy, LinkedIn serves only some of its guest
+searches, at random ([measured](sources.md#from-a-home-address)): a refused search loses its
+keyword, the next ones are still asked, and the report marks LinkedIn as stopped early. Its
+signed-in search, with the user's session, is the app's way past it; the server reads no `.env`,
+so it has none.
 
 ## A trial
 
@@ -213,7 +228,7 @@ without the `daily-search` skill and answered every batch itself:
 - **The time**: under 6 minutes from start to report, 21 batches answered in the conversation.
 - **The client's side**: the conversation read some 17 million tokens from its cache and was
   compacted once, as each batch's offers stayed in its context. That led to the delegation said
-  again in `start_search`'s answer.
+  again in `start_search`'s answer, and to the plugin's hook.
 - **The setup**: the model asked every question at once, then filled the countries the user had
   not answered; and saving the sites before the profile failed with no message. That led to the
   instructions' rule to ask again for a part left open, and to a refusal that names the profile.

@@ -315,9 +315,9 @@ me.profile.yaml: work_mode.acepted — Extra inputs are not permitted
 
 - **`indijobhunter mcp`** serves over stdio (`mcp_server/server.py`).
 - **The setup** is the onboarding, imposed: `start_search` refuses until the model has asked the user each question of `get_setup` and saved the profile, keywords and sites (`mcp_server/setup.py`).
-- **A search** (`mcp_server/search.py`) is the run graph over the last 24 hours, every source capped to its first page, in a thread of the server's process.
+- **A search** (`mcp_server/search.py`) is the run graph over the last 24 hours, each site read as in the app, in a thread of the server's process.
 - **The AI steps** go through `DelegatedLLMClient` (`llm/delegated.py`): each call waits in a queue as a judgement, which the client takes in batches of one step's shared instructions, on a lease, and answers against the step's schema.
-- **Workers**: the Claude Code plugin (`plugins/indijobhunter/`) starts several agents at once, the relevance batches on a light model, so no conversation re-reads every batch.
+- **Workers**: the Claude Code plugin (`plugins/indijobhunter/`) starts several agents at once, relevance on a light model; its hook keeps the judgements out of the conversation.
 - **The report** is Markdown laid out by code (`mcp_server/report.py`), the same every day.
 - **Its data** stay in one folder (`~/.indijobhunter`): the CLI's parameter files and memory in SQLite.
 

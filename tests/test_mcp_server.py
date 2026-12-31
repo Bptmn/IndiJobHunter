@@ -32,7 +32,7 @@ from indijobhunter.llm.delegated import LEASE_SECONDS, MAX_CLAIMS, JudgementQueu
 from indijobhunter.mcp_server import search as search_module
 from indijobhunter.mcp_server import server as server_module
 from indijobhunter.mcp_server.report import _offer_card, third_party_text
-from indijobhunter.mcp_server.setup import HOME_ENV, PROFILE_TOPICS, SOURCE_CAPS
+from indijobhunter.mcp_server.setup import HOME_ENV, PROFILE_TOPICS
 
 # The judgements' queue -----------------------------------------------------------------------
 
@@ -355,7 +355,7 @@ async def test_the_setup_saves_the_profile_keywords_and_sites_with_the_servers_c
     assert setup["saved"]["keywords"] == ["agents IA"]
     assert setup["saved"]["sites"] == ["free_work"]
     settings = (home / "settings.yaml").read_text()
-    assert f"max_pages: {SOURCE_CAPS['free_work']['max_pages']}" in settings
+    assert "linkedin:\n    enabled: false" in settings
     assert (home / "mcp.profile.yaml").stat().st_mode & 0o077 == 0  # the owner's only
 
 
@@ -389,6 +389,25 @@ async def test_a_search_is_judged_through_the_tools_then_reported_and_remembered
     # newest offer, three hours old).
     assert len(source.fetch_calls) == 2
     assert source.fetch_calls[1] < datetime.now(UTC) - timedelta(hours=23)
+
+
+@pytest.mark.anyio
+async def test_the_report_names_a_site_that_stopped_early_and_what_each_keyword_found(
+    client: Client, monkeypatch: pytest.MonkeyPatch, profile: Profile
+) -> None:
+    source = new_offers_source(2)
+    source.truncated = True  # refused by the site before the end of its window
+    source.items = [item.model_copy(update={"keywords": ["agents IA"]}) for item in source.items]
+    _reading(monkeypatch, [source])
+    await _set_up(client, profile)
+
+    await _call(client, "indijobhunter_start_search")
+    await _answer_until_the_search_ends(client)
+    report = await _call(client, "indijobhunter_get_report")
+
+    assert "| Free-Work | 2 (stopped early) | 2 |" in report
+    assert "Stopped early: Free-Work." in report
+    assert "| agents IA | 2 | 2 |" in report
 
 
 @pytest.mark.anyio
