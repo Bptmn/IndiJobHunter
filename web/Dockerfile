@@ -1,7 +1,7 @@
 # The web interface: a static build served by nginx with its security headers, and the API behind
 # the same address, under /api/ (docs/deployment.md). The build embeds no address nor key. Each
 # image by its tag and its digest, which Dependabot moves when the tag is rebuilt.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /web
 COPY package.json package-lock.json ./
 RUN npm ci
